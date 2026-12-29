@@ -1,6 +1,6 @@
 import * as THREE from '../vendor/three.min.js';
-import { ROAD, clamp, lerp, noise, rng, smooth } from './track.js?v=5';
-import { canvasTexture, mesh, sceneryGeometry, voxMat } from './models.js?v=5';
+import { ROAD, clamp, lerp, noise, rng, smooth } from './track.js?v=6';
+import { canvasTexture, mesh, sceneryGeometry, voxMat } from './models.js?v=6';
 
 const CH = 60, ROW = 3;
 const LATS = [-250, -170, -115, -80, -56, -40, -28, -20, -14, -9.5, -6.8, -5.2, 5.2, 6.8, 9.5, 14, 20, 28, 40, 56, 80, 115, 170, 250];
@@ -392,7 +392,7 @@ export class World {
       });
       const hard = { fir: 1.1, firSnow: 1.1, pi: 0.45, olivera: 0.5, xiprer: 0.6 }[name], soft = { vinya: 0.45, mata: 0.6, flor: 0.5 }[name];
       list.forEach(([s, u, sc], k) => {
-        if (Math.abs(u) > 34) return;
+        if (Math.abs(u) > 48) return;
         if (hard) chunk.solids.push({ kind: 'tree', s, u, r: hard * sc, rs: 1, h: 6, im, k });
         else if (soft) chunk.solids.push({ kind: name, s, u, r: soft * sc, rs: name === 'vinya' ? 1.7 : 0.9, h: 1, im, k });
         else if (name.startsWith('roca') && sc > 0.35) chunk.solids.push({ kind: 'rock', s, u, r: 0.85 * sc, rs: 0.6 + sc * 0.6, h: sc * 0.9, im, k });
