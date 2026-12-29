@@ -46,7 +46,7 @@ const riderHome = bike.rider.position.clone();
 bike.root.rotation.order = 'YXZ';
 scene.add(bike.root);
 const glow = new THREE.Mesh(new THREE.CircleGeometry(0.16, 12), new THREE.MeshBasicMaterial({ color: 0xff5020, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false }));
-glow.position.set(0, 0.84, 0.33); bike.chassis.add(glow);
+glow.position.set(0, 0.91, 0.38); bike.chassis.add(glow);
 const solid = new Particles(scene, 260, new THREE.MeshLambertMaterial());
 const fire = new Particles(scene, 120, new THREE.MeshBasicMaterial());
 
@@ -257,7 +257,7 @@ function dust(n, strong) {
 function flames() {
   const h = track.heading(G.s);
   for (const x of [-0.23, 0.23]) {
-    v1.set(x, 0.85, 0.42); bike.pitch.localToWorld(v1);
+    v1.set(x, 0.93, 0.45); bike.pitch.localToWorld(v1);
     v2.set(RND(0.5) + Math.sin(h) * G.v * 0.86, RND(0.5) + 0.2, RND(0.5) - Math.cos(h) * G.v * 0.86);
     fire.emit(v1, v2, { life: 0.16 + Math.random() * 0.14, size: 0.13, grow: 0.05, grav: -2, color: [0xfff6c0, 0xffd040, 0xff8a1e, 0xf04414][Math.floor(Math.random() * 4)] });
   }

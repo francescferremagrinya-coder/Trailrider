@@ -55,8 +55,8 @@ function wheelVox(R, w) {
   return v;
 }
 
-// Yamaha XT660Z Ténéré del 2009 en blanc
-const BIKE = { white: 0xf4f5f5, white2: 0xdfe2e4, plastic: 0x1b1b1d, frame: 0x101012, rim: 0x19191b, accent: 0xc8201c };
+// Yamaha XT660Z Ténéré blanca del 2009, feta a partir de fotos de la moto real
+const BIKE = { white: 0xf4f5f5, grey: 0x4d5258, greyHi: 0x5c6167, plastic: 0x1b1b1d, frame: 0x101012, rim: 0x19191b, red: 0xc01f2a, alu: 0xb9bdc1 };
 
 export function makeBike() {
   const root = new THREE.Group();      // contacte de la roda del darrere amb el terra
@@ -69,86 +69,105 @@ export function makeBike() {
   steer.add(front);
 
   const B = BIKE, b = new Vox(0.025), radial = (y, z) => Math.hypot(y - 0.33, z);
-  // basculant, xassís, motor monocilíndric i cubrecàrter
-  b.box2(0.1, 0.29, -0.62, 0.14, 0.37, 0.05, B.frame);
-  b.box(-0.16, 0.36, -0.98, 0.16, 0.6, -0.5, (x, y) => (Math.abs(x) > 0.13 ? 0x55575a : C.dark));
-  b.box2(0.15, 0.4, -0.84, 0.2, 0.56, -0.64, 0x6a6c70);
-  b.box(-0.1, 0.6, -0.96, 0.1, 0.8, -0.72, (x, y) => (Math.floor(y / 0.05) % 2 ? C.mid : 0x55575a));
-  b.fill(-0.14, 0.2, -1.12, 0.14, 0.52, -0.5, (x, y, z) => { const h = z < -0.98 ? 0.23 + (-0.98 - z) * 1.9 : 0.23; return y > h && y < h + (z < -0.98 ? 0.11 : 0.09); }, C.silver);
-  b.cap2([0.13, 0.36, -0.52], [0.12, 0.88, -0.42], 0.03, 0.03, B.frame);
-  b.cap2([0.11, 0.42, -1.0], [0.09, 1.0, -1.16], 0.028, 0.028, B.frame);
-  b.cap2([0.12, 0.84, -0.42], [0.1, 0.86, 0.2], 0.026, 0.026, B.frame);
-  b.box2(0.13, 0.64, -1.14, 0.2, 0.86, -1.08, 0x2c3034);
-  // dipòsit de 23 litres: centre negre i costats blancs fins al carenat
-  b.fill(-0.14, 0.82, -1.14, 0.14, 1.12, -0.5, (x, y, z) => y < 0.98 + Math.min(0.12, -0.5 - z), B.plastic);
-  b.fill(-0.25, 0.68, -1.3, 0.25, 1.12, -0.5, (x, y, z) => {
-    const e = Math.abs(x), k = (z + 1.3) / 0.8;                       // 0 davant, 1 seient
-    const hi = 1.1 - Math.max(0, k - 0.55) * 0.42, lo = 0.72 + k * 0.14, wide = 0.24 - Math.abs(k - 0.35) * 0.1;
-    return e > 0.13 && e < wide && y > lo && y < hi;
-  }, (x, y, z) => {
-    const k = (z + 1.3) / 0.8, lo = 0.72 + k * 0.14;
-    return y < lo + 0.075 ? B.plastic : y < lo + 0.1 ? B.accent : B.white;
-  });
-  // seient de dos nivells i tapes laterals
-  b.box(-0.13, 0.86, -0.56, 0.13, 0.925, -0.12, C.dark);
-  b.box(-0.13, 0.88, -0.14, 0.13, 0.975, 0.16, C.dark);
-  b.fill(-0.19, 0.72, -0.5, 0.19, 0.9, 0.24, (x, y, z) => { const k = (z + 0.5) / 0.74; return Math.abs(x) > 0.12 && Math.abs(x) < 0.18 - k * 0.03 && y > 0.72 + k * 0.11 && y < 0.87 + k * 0.05; },
-    (x, y, z) => (z < -0.38 ? B.plastic : B.white));
-  // portapaquets, anses i parafang llarg
-  b.box(-0.1, 0.92, 0.16, 0.1, 0.95, 0.34, B.plastic);
-  b.cap2([0.15, 0.93, -0.08], [0.15, 0.96, 0.32], 0.018, 0.018, B.plastic);
-  b.cap([-0.15, 0.96, 0.32], [0.15, 0.96, 0.32], 0.018, 0.018, B.plastic);
-  b.box(-0.1, 0.8, -0.1, 0.1, 0.88, 0.28, B.plastic);
-  b.fill(-0.075, 0.42, 0.22, 0.075, 0.84, 0.42, (x, y, z) => radial(y, z) > 0.36 && Math.abs(z - (0.4 - Math.max(0, y - 0.6) * 0.35)) < 0.03, B.plastic);
-  b.cap2([0.07, 0.72, 0.36], [0.19, 0.72, 0.35], 0.016, 0.016, B.plastic);
-  // dos silenciadors alts, un per banda
-  b.cap2([0.08, 0.62, -0.98], [0.16, 0.5, -0.5], 0.026, 0.026, 0x6a5a48);
-  b.cap2([0.16, 0.5, -0.5], [0.18, 0.68, -0.28], 0.028, 0.028, 0x6a5a48);
-  b.cap2([0.19, 0.69, -0.26], [0.225, 0.83, 0.28], 0.062, 0.066, (x, y, z) => {
-    if (z > 0.24) return B.plastic;
-    return Math.abs(x) > 0.215 && z < 0.12 && z > -0.2 ? B.plastic : C.silver;
-  });
-  b.cap2([0.228, 0.84, 0.32], [0.232, 0.85, 0.4], 0.027, 0.027, -1);
+  // basculant, xassís, motor monocilíndric i cubrecàrter gris
+  b.box2(0.1, 0.28, -0.62, 0.145, 0.375, 0.06, (x, y, z) => (z > 0 ? B.alu : B.greyHi));
+  b.box(-0.15, 0.36, -0.98, 0.15, 0.6, -0.5, C.dark);
+  b.fill(-0.2, 0.36, -0.84, 0.2, 0.6, -0.54, (x, y, z) => Math.abs(x) > 0.14 && Math.hypot(y - 0.47, z + 0.69) < 0.115, (x, y, z) => (Math.hypot(y - 0.47, z + 0.69) < 0.06 ? 0x85898d : 0x64686c));
+  b.box2(0.13, 0.6, -0.96, 0.19, 0.74, -0.7, B.grey);
+  b.fill(-0.14, 0.2, -1.12, 0.14, 0.52, -0.5, (x, y, z) => { const h = z < -0.98 ? 0.23 + (-0.98 - z) * 1.9 : 0.23; return y > h && y < h + (z < -0.98 ? 0.11 : 0.09); }, B.greyHi);
+  b.box(-0.12, 0.6, -1.1, 0.12, 0.88, -1.06, 0x25282b);
+  b.cap2([0.13, 0.36, -0.52], [0.12, 0.86, -0.42], 0.034, 0.034, B.frame);
+  b.cap2([0.12, 0.84, -0.42], [0.1, 0.9, 0.2], 0.03, 0.03, B.frame);
+  b.fill(-0.15, 0.6, -0.5, 0.15, 0.88, -0.2, (x, y, z) => y > 0.6 + (z + 0.5) * 0.7, B.plastic);
+  // franja "speedblock" de Yamaha: blocs vermells entre línies negres
+  const band = (z) => 0.915 + (z + 1.4) * 0.3;
+  const speed = (y, z) => {
+    const d = Math.floor((y - band(z)) / 0.025);
+    if (d === 0 || d === 4) return C.black;
+    return d > 0 && d < 4 ? (((Math.floor(z / 0.025) % 4) + 4) % 4 === 0 ? B.white : B.red) : null;
+  };
+  // plàstics laterals del carenat, foscos a sota i blancs a dalt
+  b.fill(-0.27, 0.72, -1.4, 0.27, 1.1, -0.92, (x, y, z) => {
+    const e = Math.abs(x), w = 0.255 - Math.max(0, -1.3 - z) * 0.8, lo = 0.73 + Math.max(0, -1.22 - z) * 0.9;
+    return e > 0.13 && e < w && y > lo && y < band(z) + 0.2;
+  }, (x, y, z) => speed(y, z) ?? (y > band(z) ? B.white : B.grey));
+  // dipòsit blanc de 23 litres, baixant en punta fins al seient
+  b.fill(-0.24, 0.74, -1.14, 0.24, 1.16, -0.44, (x, y, z) => {
+    const k = (z + 1.14) / 0.7, hi = 1.17 - 0.23 * k * k, lo = 0.98 - 0.25 * k, w = 0.237 - Math.max(0, k - 0.45) * 0.11 - Math.max(0, y - hi + 0.09) * 0.9;
+    return Math.abs(x) < w && y > lo && y < hi;
+  }, B.white);
+  b.box(-0.05, 1.14, -0.94, 0.05, 1.19, -0.84, B.plastic);
+  // seient i cua fosca
+  b.box(-0.13, 0.87, -0.54, 0.13, 0.93, -0.12, C.dark);
+  b.box(-0.13, 0.88, -0.14, 0.13, 0.985, 0.2, C.dark);
+  b.fill(-0.16, 0.8, -0.42, 0.16, 0.97, 0.3, (x, y, z) => { const k = (z + 0.42) / 0.72; return Math.abs(x) > 0.11 && y > 0.79 + k * 0.09 && y < 0.88 + k * 0.09; }, B.greyHi);
+  b.box(-0.11, 0.84, 0.14, 0.11, 0.97, 0.33, B.plastic);
+  // portapaquets d'alumini
+  b.fill(-0.13, 1.0, 0.04, 0.13, 1.025, 0.44, (x, y, z) => Math.abs(x) > 0.1 || ((Math.floor(z / 0.025) % 4) + 4) % 4 < 2, B.alu);
+  b.box2(0.08, 0.96, 0.24, 0.11, 1.0, 0.3, B.plastic);
+  // portamatrícules penjat
+  b.cap([0, 0.86, 0.32], [0, 0.66, 0.45], 0.035, 0.035, B.plastic);
+  b.box(-0.09, 0.71, 0.4, 0.09, 0.8, 0.44, B.plastic);
+  b.cap2([0.07, 0.79, 0.42], [0.2, 0.79, 0.42], 0.016, 0.016, B.plastic);
+  // dos silenciadors alts, negres amb la puntera platejada
+  b.cap2([0.1, 0.62, -0.98], [0.16, 0.52, -0.52], 0.026, 0.026, 0x6a5038);
+  b.cap2([0.16, 0.52, -0.52], [0.17, 0.78, -0.24], 0.028, 0.028, 0x4a3a2c);
+  b.cap2([0.19, 0.8, -0.18], [0.215, 0.925, 0.27], 0.068, 0.078, B.plastic);
+  b.fill(-0.31, 0.83, 0.25, 0.31, 1.03, 0.37, (x, y) => { const e = Math.abs(Math.abs(x) - 0.217), h = Math.abs(y - 0.932); return e < 0.085 && h < 0.085 && e + h < 0.125; },
+    (x, y, z) => (z > 0.33 && Math.hypot(Math.abs(x) - 0.217, y - 0.932) < 0.04 ? -1 : B.alu));
+  b.fill(-0.3, 0.88, 0.3, 0.3, 0.99, 0.335, (x, y) => Math.hypot(Math.abs(x) - 0.217, y - 0.932) < 0.04, C.black);
   b.box2(0.15, 0.36, -0.58, 0.32, 0.39, -0.53, C.grey);
-  // carenat de raid: alt, estret i amb morro
-  b.fill(-0.19, 0.93, -1.52, 0.19, 1.34, -1.14, (x, y, z) => {
-    const t = (y - 0.93) / 0.41, nose = -1.5 + t * 0.17, w = 0.13 + 0.055 * Math.sin(Math.min(1, t * 1.15) * Math.PI) - Math.max(0, -1.38 - z) * 0.35;
-    return Math.abs(x) < w && z > nose && (z < nose + 0.09 || Math.abs(x) > w - 0.045);
-  }, (x, y, z) => {
-    const t = (y - 0.93) / 0.41, nose = -1.5 + t * 0.17;
-    if (Math.abs(x) < 0.09 && z < nose + 0.07) return 0x15181b;
-    return t < 0.1 ? B.plastic : B.white;
+  // defenses tubulars amb bossetes
+  const bar = [[0.13, 0.36, -0.96], [0.255, 0.58, -1.04], [0.285, 0.8, -1.12], [0.28, 0.87, -1.28], [0.2, 0.86, -1.42]];
+  for (let n = 0; n < bar.length - 1; n++) b.cap2(bar[n], bar[n + 1], 0.02, 0.02, B.frame);
+  b.cap([-0.2, 0.86, -1.42], [0.2, 0.86, -1.42], 0.02, 0.02, B.frame);
+  b.fill(-0.32, 0.68, -1.2, 0.32, 0.87, -0.94, (x, y, z) => Math.abs(x) > 0.25 && y > 0.68 + Math.abs(z + 1.06) * 0.9 && y < 0.87, (x, y, z) => {
+    const edge = y - 0.68 - Math.abs(z + 1.06) * 0.9 < 0.03 || y > 0.85;
+    return Math.abs(x) > 0.295 && edge ? 0xc9ccd0 : 0x131315;
   });
-  b.box(-0.12, 1.16, -1.24, 0.12, 1.3, -1.19, (x, y) => (Math.abs(x) < 0.09 && y > 1.19 && y < 1.27 ? 0x8fa39a : B.plastic));
-  b.cap2([0.15, 1.02, -1.3], [0.25, 1.02, -1.29], 0.015, 0.015, B.plastic);
+  // carenat del far: morro blanc en V, tapa gris i laterals foscos
+  const nose = (y) => -1.52 + (y - 0.98) * 0.46, lensW = (y) => 0.058 + (y - 1.04) * 0.17;
+  b.fill(-0.2, 0.98, -1.53, 0.2, 1.38, -1.12, (x, y, z) => {
+    const w = Math.min(0.165, 0.075 + (y - 0.98) * 0.42), d = z - nose(y);
+    if (d < 0.03 && y > 1.05 && y < 1.31 && Math.abs(x) < lensW(y)) return false;
+    return Math.abs(x) < w && d > 0 && (d < 0.1 || (Math.abs(x) > w - 0.045 && z < -1.14 - (1.38 - y) * 0.1));
+  }, (x, y, z) => {
+    if (y > 1.05 && y < 1.31 && Math.abs(x) < lensW(y) + 0.012 && z < nose(y) + 0.09) return C.black;
+    if (z > nose(y) + 0.12) return B.grey;
+    return y > 1.3 ? 0x9a9fa5 : B.white;
+  });
+  b.box(-0.13, 1.14, -1.24, 0.13, 1.3, -1.19, (x, y) => (Math.hypot(x + 0.03, y - 1.225) < 0.05 ? 0x8fb4d8 : B.plastic));
+  b.cap2([0.13, 1.04, -1.36], [0.24, 1.05, -1.36], 0.015, 0.015, B.plastic);
 
   const lights = new Vox(0.025);
-  lights.box(-0.065, 0.81, 0.27, 0.065, 0.875, 0.31, (x, y) => (Math.abs(x) < 0.03 ? C.tail : C.tailLo));
-  lights.box2(0.185, 0.695, 0.33, 0.24, 0.745, 0.38, 0xf67917);
-  lights.box2(0.24, 0.995, -1.32, 0.29, 1.045, -1.27, 0xf67917);
+  lights.box(-0.075, 0.87, 0.325, 0.075, 0.955, 0.36, (x) => (Math.abs(x) < 0.026 ? 0x5a1014 : Math.abs(x) < 0.05 ? C.tail : C.tailLo));
+  lights.box2(0.19, 0.765, 0.4, 0.245, 0.815, 0.45, 0xf67917);
+  lights.box2(0.23, 1.025, -1.39, 0.3, 1.075, -1.34, 0xffa040);
   const tail = mesh(lights, glowMat);
 
-  // dos fars, un sobre l'altre
-  const lamp = new Vox(0.0225);
-  for (const [y, z] of [[1.035, -1.475], [1.18, -1.415]]) {
-    lamp.fill(-0.07, y - 0.07, z - 0.03, 0.07, y + 0.07, z + 0.02, (x, yy) => Math.hypot(x, yy - y) < 0.064, (x, yy) => (Math.hypot(x, yy - y) < 0.045 ? 0xfff6d8 : 0xb9c4cc));
-  }
+  // òptica trapezoïdal amb dues làmpades i graella protectora
+  const lamp = new Vox(0.0125);
+  lamp.fill(-0.12, 1.05, -1.53, 0.12, 1.31, -1.33, (x, y, z) => Math.abs(x) < lensW(y) && Math.abs(z - nose(y) + 0.012) < 0.016, (x, y) => {
+    if (((Math.floor(x / 0.0125) % 5) + 5) % 5 === 0 || Math.floor(y / 0.0125) % 5 === 0) return 0x101113;
+    const r = Math.min(Math.hypot(x, y - 1.105), Math.hypot(x, y - 1.225));
+    return r < 0.03 ? 0xfffbe6 : r < 0.05 ? 0xf3ead0 : 0x8b979f;
+  });
 
-  // pantalla transparent i alta
-  const glass = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.34, 6, 1), new THREE.MeshLambertMaterial({ color: 0xa9c0cf, transparent: true, opacity: 0.42, side: THREE.DoubleSide, depthWrite: false }));
+  // pantalla alta transparent
+  const glass = new THREE.Mesh(new THREE.PlaneGeometry(0.36, 0.38, 6, 1), new THREE.MeshLambertMaterial({ color: 0xc4d3dc, transparent: true, opacity: 0.4, side: THREE.DoubleSide, depthWrite: false }));
   const gp = glass.geometry.attributes.position;
-  for (let i = 0; i < gp.count; i++) { const x = gp.getX(i) * (gp.getY(i) > 0 ? 0.74 : 1); gp.setX(i, x); gp.setZ(i, x * x * 3.4); }
+  for (let i = 0; i < gp.count; i++) { const x = gp.getX(i) * (gp.getY(i) > 0 ? 0.68 : 1); gp.setX(i, x); gp.setZ(i, x * x * 3.6); }
   glass.geometry.computeVertexNormals();
-  glass.position.set(0, 1.47, -1.265); glass.rotation.x = -0.36;
+  glass.position.set(0, 1.5, -1.3); glass.rotation.x = -0.4;
 
   const label = (w, h, draw) => new THREE.MeshLambertMaterial({ map: canvasTexture(w, h, draw), transparent: true, alphaTest: 0.4 });
-  const plate = new THREE.Mesh(new THREE.PlaneGeometry(0.29, 0.18), label(62, 38, (g, w, h) => {
+  const plate = new THREE.Mesh(new THREE.PlaneGeometry(0.27, 0.19), label(62, 42, (g, w, h) => {
     g.fillStyle = '#0a0a0a'; g.fillRect(0, 0, w, h);
     g.fillStyle = '#e6e6e4'; g.fillRect(2, 2, w - 4, h - 4);
     g.fillStyle = '#111'; g.font = 'bold 17px monospace'; g.textAlign = 'center';
-    g.fillText('TR·CAT', w / 2, 25, w - 8);
+    g.fillText('TR·CAT', w / 2, 27, w - 8);
   }));
-  plate.position.set(0, 0.55, 0.445); plate.rotation.x = -0.1;
+  plate.position.set(0, 0.63, 0.53); plate.rotation.x = -0.32;
   const name = label(128, 26, (g, w) => {
     g.fillStyle = '#17181a'; g.font = 'italic 900 23px Arial, sans-serif'; g.textAlign = 'center'; g.fillText('TÉNÉRÉ', w / 2, 23, w - 6);
   });
@@ -156,20 +175,28 @@ export function makeBike() {
   const chassis = new THREE.Group();
   chassis.add(mesh(b), tail, mesh(lamp, glowMat), glass, plate);
   for (const sd of [-1, 1]) {
-    const t = new THREE.Mesh(new THREE.PlaneGeometry(0.44, 0.09), name);
-    t.position.set(sd * 0.253, 0.965, -0.97); t.rotation.y = sd * Math.PI / 2;
+    const t = new THREE.Mesh(new THREE.PlaneGeometry(0.24, 0.05), name);
+    t.position.set(sd * 0.245, 1.0, -0.77); t.rotation.set(0, sd * Math.PI / 2, 0);
     chassis.add(t);
   }
 
-  // direcció: forquilla llarga, parafang blanc baix, manillar ample i retrovisors
+  // direcció: forquilla negra amb manxes, parafang blanc, paramans i retrovisors
   const f = new Vox(0.025);
-  f.cap2([0.095, 0.365, -0.3], [0.095, 0.72, -0.17], 0.034, 0.034, B.plastic);
-  f.cap2([0.095, 0.72, -0.17], [0.095, 1.06, -0.03], 0.027, 0.027, C.silver);
-  f.fill(-0.075, 0.5, -0.75, 0.075, 0.86, 0.14, (x, y, z) => { const r = Math.hypot(y - 0.365, z + 0.3), a = Math.atan2(z + 0.3, y - 0.365); return r > 0.39 && r < 0.425 && a > -1.05 && a < 1.2; }, B.white);
+  f.cap2([0.095, 0.365, -0.3], [0.095, 0.66, -0.19], 0.036, 0.036, (x, y) => (y > 0.47 && y < 0.55 && Math.abs(x) > 0.105 ? 0xe8402c : B.plastic));
+  f.cap2([0.095, 0.66, -0.19], [0.095, 0.98, -0.07], 0.036, 0.036, (x, y) => (Math.floor(y / 0.025) % 2 ? C.mid : C.black));
+  f.box(-0.14, 0.98, -0.1, 0.14, 1.02, -0.02, B.alu);
+  f.fill(-0.1, 0.5, -0.8, 0.1, 0.86, 0.14, (x, y, z) => {
+    const r = Math.hypot(y - 0.365, z + 0.3), a = Math.atan2(z + 0.3, y - 0.365), e = Math.abs(x);
+    if (e < 0.075) return r > 0.39 && r < 0.425 && a > -0.95 && a < 1.0;
+    return r > 0.29 && r < 0.425 && a > -0.3 && a < 0.42;
+  }, B.white);
   f.cap2([0, 1.08, 0.04], [0.3, 1.13, 0.13], 0.022, 0.022, B.plastic);
-  f.cap2([0.28, 1.125, 0.13], [0.42, 1.13, 0.17], 0.03, 0.03, C.black);
-  f.cap2([0.33, 1.13, 0.11], [0.41, 1.35, 0.06], 0.014, 0.014, C.black);
-  f.box2(0.35, 1.33, 0.02, 0.51, 1.43, 0.08, (x, y, z) => (z > 0.05 && x > 0.37 && x < 0.49 && y > 1.345 && y < 1.415 ? 0x9fb4c4 : z > 0.05 && x < -0.37 && x > -0.49 && y > 1.345 && y < 1.415 ? 0x9fb4c4 : C.dark));
+  f.cap2([0.28, 1.125, 0.13], [0.46, 1.13, 0.17], 0.03, 0.03, C.black);
+  f.fill(-0.5, 1.04, 0.0, 0.5, 1.23, 0.09, (x, y, z) => { const e = Math.abs(x); return e > 0.27 && e < 0.49 && y > 1.05 + (e - 0.27) * 0.12 && y < 1.215 - Math.abs(e - 0.36) * 0.35 && z > 0.01 + (e - 0.27) * 0.16 && z < 0.055 + (e - 0.27) * 0.16; },
+    (x, y) => (y > 1.17 ? C.mid : C.dark));
+  f.cap2([0.3, 1.13, 0.1], [0.4, 1.36, 0.06], 0.014, 0.014, C.black);
+  f.fill(-0.54, 1.33, 0.02, 0.54, 1.46, 0.085, (x, y) => ((Math.abs(x) - 0.44) / 0.09) ** 2 + ((y - 1.395) / 0.062) ** 2 < 1,
+    (x, y, z) => (z > 0.055 && ((Math.abs(x) - 0.44) / 0.068) ** 2 + ((y - 1.395) / 0.044) ** 2 < 1 ? 0x9fb4c4 : C.dark));
   steer.add(mesh(f));
   pitch.add(rear, steer, chassis);
 
