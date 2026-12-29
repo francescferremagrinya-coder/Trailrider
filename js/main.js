@@ -1,10 +1,10 @@
 import * as THREE from '../vendor/three.min.js';
-import { ROAD, Track, clamp, lerp, rng, smooth } from './track.js?v=4';
-import { World } from './world.js?v=4';
-import { makeBike, obstacleGeometries, voxMat } from './models.js?v=4';
-import { Particles } from './fx.js?v=4';
-import { audio, sfx } from './audio.js?v=4';
-import { Post } from './post.js?v=4';
+import { ROAD, Track, clamp, lerp, rng, smooth } from './track.js?v=5';
+import { World } from './world.js?v=5';
+import { makeBike, obstacleGeometries, voxMat } from './models.js?v=5';
+import { Particles } from './fx.js?v=5';
+import { audio, sfx } from './audio.js?v=5';
+import { Post } from './post.js?v=5';
 
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -80,14 +80,15 @@ function draw() {
 // Posició al món seguint el terreny quan se surt del camí
 function spot(s, lat, out) { track.pos(s, lat, out); out.y += world.height(s, lat); return out; }
 
+let markN = 0;
 function freshRun() {
   G?.obs?.forEach(removeObs);
-  solid.clear(); fire.clear();
+  solid.clear(); fire.clear(); if (markN) { markN = 0; clearMarks(); }
   bike.rider.position.copy(riderHome); bike.rider.rotation.set(0, 0, 0);
   bike.root.rotation.set(0, 0, 0); bike.pitch.rotation.set(0, 0, 0);
   G = {
     s: 8, lat: 0, vlat: 0, v: 0, y: 0, vy: 0, air: false, airT: 0, wheelie: 0, stamina: 1, tired: false, lean: 0,
-    hp: 7, inv: 0, nitro: 0, score: 0, combo: 0, comboT: 0, maxCombo: 0, jumps: 0, wheelieM: 0, t: 0, shake: 0, flash: 0, heal: 0,
+    hp: 7, inv: 0, nitro: 0, score: 0, combo: 0, comboT: 0, maxCombo: 0, jumps: 0, slide: 0, slideV: 0, push: 0, driftM: 0, driftT: 0, markS: 0, wheelieM: 0, t: 0, shake: 0, flash: 0, heal: 0,
     obs: [], next: 0, plan: planObstacles(), endT: 0, count: 0, off: false, crash: null,
   };
   camPos.set(0, 0, 0);
@@ -126,7 +127,7 @@ function planObstacles() {
     if (type === set[0] && theme === 'muntanya') { o.oncoming = r() < 0.65; o.lat = o.oncoming ? -2.3 : 2.3; o.v = o.oncoming ? -13 : 13; o.skin = Math.floor(r() * 3); }
     if (type === set[0] && theme === 'terra') o.vlat = (r() < 0.5 ? -1 : 1) * (0.7 + r() * 0.8);
     if (type === 'ciclista') { o.v = 6; o.lat = lerp(-0.6, 3.6, r()); }
-    s += lerp(66, 46, p) + r() * 28;
+    s += lerp(76, 54, p) + r() * 32;
   }
   return out;
 }
@@ -157,7 +158,7 @@ function spawn(plan) {
 function removeObs(o) { scene.remove(o.g); }
 
 function updateObstacles(dt) {
-  while (G.next < G.plan.length && G.plan[G.next].s < G.s + 240) {
+  while (G.next < G.plan.length && G.plan[G.next].s < G.s + 270) {
     const p = { ...G.plan[G.next++] };
     // els vehicles arrenquen desplaçats perquè es creuin amb tu al seu punt
     if (p.v) p.s += p.v * 4.9;
@@ -303,14 +304,27 @@ function step(dt) {
   G.off = Math.abs(G.lat) > ROAD + 0.1 && !G.air;
   const turbo = G.nitro > 0;
   if (turbo) G.nitro = Math.max(0, G.nitro - dt / 4.6);
-  let top = lerp(36, 52, smooth(G.t / 65));
-  if (turbo) top = 62; if (G.off) top *= 0.72;
-  G.v += clamp(top - G.v, -(turbo ? 10 : 20) * dt, (turbo ? 34 : 13) * dt);
+  let top = lerp(42, 59, smooth(G.t / 60));
+  if (turbo) top = 70; if (G.off) top *= 0.72;
+  G.v += clamp(top - G.v, -(turbo ? 10 : 20) * dt, (turbo ? 36 : 15) * dt);
   G.s += G.v * dt;
 
   const curv = track.curvature(G.s), grip = G.air ? 0.25 : 1;
   G.vlat += (steer * lerp(8.6, 12.5, clamp(G.v / 60, 0, 1)) * (1 - G.wheelie * 0.25) - G.vlat) * Math.min(1, 9 * grip * dt);
-  G.lat += (G.vlat - (G.air ? 0 : curv * G.v * G.v * 0.09)) * dt;
+  // força centrífuga: si no gires, la moto surt recta de la corba
+  const load = curv * G.v * G.v, cent = G.air ? load * 0.05 : clamp(load * 0.2, -9.2, 9.2) * smooth((G.s - 60) / 60);
+  G.push = G.vlat - cent;
+  G.lat += G.push * dt;
+  // la cua derrapa a les corbes fortes i fa la culejada en redreçar-se
+  const bend = Math.sign(curv), into = steer * bend > 0 ? 1 : 0.35, loose = theme === 'terra' || G.off ? 1 : 0.8;
+  const slideT = G.air || G.wheelie > 0.3 ? 0 : bend * smooth((Math.abs(load) - 13) / 20) * 0.62 * into * loose + (G.off ? steer * 0.16 : 0);
+  G.slideV += ((slideT - G.slide) * 70 - G.slideV * 5.2) * dt; G.slide = clamp(G.slide + G.slideV * dt, -0.75, 0.75);
+  const sl = Math.abs(G.slide), sliding = sl > 0.2 && !G.air;
+  if (sliding) {
+    G.v -= G.v * sl * 0.045 * dt; G.driftM += G.v * dt; G.driftT += dt; G.score += dt * 60 * sl;
+    if (Math.random() < dt * 90 * sl) dust(2, true);
+    if (G.s - G.markS > 0.55) { G.markS = G.s; skid(); }
+  } else if (G.driftT && sl < 0.12) { if (G.driftT > 0.7) { const p = Math.round(G.driftT * 60); G.score += p; pop('DERRAPADA! +' + p); } G.driftT = 0; }
   roam(dt); if (state !== 'play') return;
 
   if (G.air) {
@@ -331,8 +345,13 @@ function roam(dt) {
   const L = track.length, open = smooth((G.s - 45) / 30) * (1 - smooth((G.s - L + 190) / 110)), wide = 5.3 + open * (theme === 'terra' ? 24 : 15);
   const hi = theme === 'muntanya' ? 5.2 : wide;
   if (G.lat > hi || G.lat < -wide) {
-    const rail = G.lat > hi && theme === 'muntanya', push = Math.abs(G.vlat);
+    const rail = G.lat > hi && theme === 'muntanya', push = Math.abs(G.push);
     G.lat = clamp(G.lat, -wide, hi); if (G.vlat * G.lat > 0) G.vlat = 0;
+    if (rail && push > 6 && G.inv <= 0) {
+      G.hp--; G.inv = 1.4; G.shake = 0.8; G.flash = 1; G.combo = 0; G.v *= 0.72; G.vlat = -7; sfx.hit(); navigator.vibrate?.(80);
+      if (G.hp <= 0) return crash({ type: 'rail', lat: 5.6, k: {} });
+      pop('-1 VIDA', 'bad');
+    }
     if (rail && push > 2) {
       G.v *= 1 - 0.5 * dt; G.shake = Math.max(G.shake, 0.25);
       for (let i = 0; i < 2; i++) { track.pos(G.s + RND(0.6), 5.6, v1); v1.y += 0.6; const h = track.heading(G.s); fire.emit(v1, v2.set(RND(3) + Math.sin(h) * G.v * 0.6, 1 + Math.random() * 3, RND(3) - Math.cos(h) * G.v * 0.6), { life: 0.35, size: 0.06, grav: 12, color: i ? 0xffe9a0 : 0xffa030 }); }
@@ -355,6 +374,17 @@ function roam(dt) {
   if (o.kind === 'sign') { G.v *= 0.9; G.shake = 0.35; spray(12, 0x17202c, 7, 0.14); G.score += 15; } else { G.v *= o.kind === 'vinya' ? 0.985 : 0.97; spray(9, o.kind === 'vinya' ? 0x7c9a2c : theme === 'terra' ? 0x98863a : 0x558838, 5, 0.15); G.score += 5; }
 }
 
+// Marques de roda de les derrapades
+const MARKS = 260, marks = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.17, 0.75).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x1c120c, transparent: true, opacity: 0.42, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), MARKS);
+const markM = new THREE.Matrix4(), markQ = new THREE.Quaternion(), markE = new THREE.Euler(), markS = new THREE.Vector3(1, 1, 1);
+marks.frustumCulled = false; scene.add(marks); clearMarks();
+function clearMarks() { markM.makeScale(0, 0, 0); for (let i = 0; i < MARKS; i++) marks.setMatrixAt(i, markM); marks.instanceMatrix.needsUpdate = true; }
+function skid() {
+  spot(G.s, G.lat - Math.sin(G.slide) * 0.75, v1); v1.y += 0.035;
+  markQ.setFromEuler(markE.set(Math.atan(track.slope(G.s)), -track.heading(G.s) - G.slide * 0.25, 0, 'YXZ'));
+  marks.setMatrixAt(markN++ % MARKS, markM.compose(v1, markQ, markS)); marks.instanceMatrix.needsUpdate = true;
+}
+
 function cruise(dt, vTarget) {
   G.v += clamp(vTarget - G.v, -14 * dt, 6 * dt); G.s += G.v * dt;
   G.vlat = lerp(G.vlat, -G.lat * 1.2, Math.min(1, 4 * dt)); G.lat += G.vlat * dt;
@@ -373,7 +403,7 @@ function finish(won) {
   if (rec) store.set(key, pts);
   $('endTitle').textContent = won ? 'HAS ARRIBAT!' : G.reason === 'vaca' ? "T'HA ENVESTIT UNA VACA!" : G.reason === 'arbre' ? "T'HAS MENJAT UN ARBRE!" : G.reason === 'cotxe' ? "T'HA ENVESTIT UN COTXE!" : 'GAME OVER';
   $('endSub').textContent = won ? track.theme.dest : 'Et faltaven ' + Math.max(1, Math.round(track.length - G.s)) + ' m';
-  const rows = [['Punts', pts], ['Temps', Math.floor(G.t / 60) + ':' + String(Math.floor(G.t % 60)).padStart(2, '0')], ['Millor combo', 'x' + G.maxCombo], ['Salts', G.jumps], ['Wheelie', Math.round(G.wheelieM) + ' m']];
+  const rows = [['Punts', pts], ['Temps', Math.floor(G.t / 60) + ':' + String(Math.floor(G.t % 60)).padStart(2, '0')], ['Millor combo', 'x' + G.maxCombo], ['Salts', G.jumps], ['Wheelie', Math.round(G.wheelieM) + ' m'], ['Derrapades', Math.round(G.driftM) + ' m']];
   $('endStats').replaceChildren(...rows.flatMap(([a, b]) => { const t = document.createElement('dt'), d = document.createElement('dd'); t.textContent = a; d.textContent = b; return [t, d]; }));
   $('endBest').textContent = rec ? 'NOU RÈCORD!' : 'Rècord: ' + best;
   setState('end');
@@ -383,7 +413,8 @@ function finish(won) {
 function poseBike(dt) {
   const h = track.heading(G.s), c = G.crash;
   if (c) return poseCrash(dt, c);
-  spot(G.s, G.lat, bike.root.position); bike.root.position.y += G.y + 0.02;
+  const slide = state === 'play' ? G.slide : (G.slide *= Math.exp(-5 * dt));
+  spot(G.s, G.lat - Math.sin(slide) * 0.75, bike.root.position); bike.root.position.y += G.y + 0.02;
   // inclinacions del terreny fora del camí
   const gh = world.height(G.s, G.lat), away = Math.abs(G.lat) > ROAD - 0.5 && !G.air;
   const side = away ? Math.atan((world.height(G.s, G.lat + 0.5) - world.height(G.s, G.lat - 0.5))) : 0, rise = away ? Math.atan((world.height(G.s + 1.4, G.lat) - gh) / 1.4) : 0;
@@ -392,15 +423,15 @@ function poseBike(dt) {
   const leanT = clamp(Math.atan(curv * G.v * G.v / 22) + G.vlat * 0.055, -0.72, 0.72);
   G.lean += (leanT - G.lean) * Math.min(1, 9 * dt);
   const rough = G.air ? 0 : (G.off ? 0.05 : theme === 'terra' ? 0.02 : 0.005) * Math.min(1, G.v / 20);
-  bike.root.rotation.set(Math.atan(track.slope(G.s)) * (G.air ? 0.4 : 1) + G.rise, -h - clamp(G.vlat / Math.max(G.v, 12), -0.3, 0.3) * 0.75, -G.lean + G.side * 0.6);
+  bike.root.rotation.set(Math.atan(track.slope(G.s)) * (G.air ? 0.4 : 1) + G.rise, -h - clamp(G.vlat / Math.max(G.v, 12), -0.3, 0.3) * 0.75 - slide, -G.lean + G.side * 0.6);
   const flight = G.air ? clamp(G.vy * 0.035, -0.22, 0.3) : 0;
   bike.pitch.rotation.x = Math.max(G.wheelie * 0.62, 0) + flight + Math.sin(time * 31) * rough * 0.5;
   bike.pitch.position.y = Math.abs(Math.sin(time * 23)) * rough;
   bike.rear.rotation.x -= G.v * dt / 0.33; bike.front.rotation.x -= G.v * dt / 0.35;
-  bike.steer.rotation.y = clamp(-G.vlat * 0.022 - curv * 9, -0.3, 0.3);
+  bike.steer.rotation.y = clamp(-G.vlat * 0.022 - curv * 9 + slide * 1.15, -0.55, 0.55);
   bike.rider.rotation.z = -clamp(G.vlat * 0.012, -0.12, 0.12);
   bike.rider.position.y = riderHome.y + (G.air ? 0.07 : 0);
-  bike.head.rotation.set(-bike.pitch.rotation.x * 0.7, -clamp(curv * 28 + G.vlat * 0.03, -0.55, 0.55), G.lean * 0.55);
+  bike.head.rotation.set(-bike.pitch.rotation.x * 0.7, -clamp(curv * 28 + G.vlat * 0.03 - slide * 0.7, -0.55, 0.55), G.lean * 0.55);
   bike.root.visible = !(G.inv > 0 && state === 'play' && Math.floor(G.inv * 14) % 2);
   glow.scale.setScalar(state === 'win' || G.v < 5 ? 2.2 : 1.2);
 }
@@ -450,7 +481,7 @@ function poseCamera(dt) {
     if (camPos.lengthSq() === 0) { camPos.copy(v1); camLook.copy(v2); }
     camPos.x = v1.x; camPos.z = v1.z; camPos.y += (v1.y - camPos.y) * Math.min(1, stiff * dt);
     camLook.lerp(v2, G.crash ? Math.min(1, stiff * dt) : 1);
-    fov = 61 + clamp((G.v - 34) * 0.62, 0, 18);
+    fov = 61 + clamp((G.v - 40) * 0.6, 0, 18);
   }
   camera.position.copy(camPos);
   if (G.shake > 0) { camera.position.x += RND(G.shake * 0.16); camera.position.y += RND(G.shake * 0.12); }
@@ -540,6 +571,7 @@ function tick(dt) {
   poseCamera(dt);
   world.update(G.s, camera, time, isHigh() ? (touch ? 9 : 12) : 7);
   if (state === 'play' || state === 'count') audio.engine(state === 'count' ? 3 + Math.abs(Math.sin(time * 5)) * 5 : G.v, (G.nitro > 0 ? 1 : 0) + G.wheelie * 0.3);
+  if (state === 'play') audio.skid(G.air ? 0 : smooth((Math.abs(G.slide) - 0.12) / 0.4), theme === 'muntanya' && !G.off);
   else if (state === 'win') audio.engine(G.v, 0, G.v > 2);
   drawHud(dt);
 }

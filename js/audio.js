@@ -16,7 +16,10 @@ function init() {
   out.gain.value = 0; lp.type = 'lowpass'; lp.frequency.value = 500; a.type = 'sawtooth'; b.type = 'square'; bg.gain.value = 0.5;
   a.connect(lp); b.connect(bg).connect(lp); lp.connect(out).connect(ctx.destination);
   a.start(); b.start();
-  engine = { out, lp, a, b };
+  const skid = ctx.createGain(), bp = ctx.createBiquadFilter(), src = ctx.createBufferSource();
+  skid.gain.value = 0; bp.type = 'bandpass'; bp.frequency.value = 900; bp.Q.value = 1.4; src.buffer = noiseBuf; src.loop = true;
+  src.connect(bp).connect(skid).connect(ctx.destination); src.start();
+  engine = { out, lp, a, b, skid, bp };
 }
 
 function tone(freq, to, dur, type = 'square', vol = 0.12, delay = 0) {
@@ -57,8 +60,14 @@ export const audio = {
   setMuted(m) { muted = m; if (m) { bgm.pause(); this.engine(0, 0, false); } },
   get playing() { return playing; },
   setMotor(on) { motor = on; if (!on) this.engine(0, 0, false); },
+  skid(amount, road) {
+    if (!engine) return;
+    engine.bp.frequency.setTargetAtTime(road ? 1500 : 700, ctx.currentTime, 0.05);
+    engine.skid.gain.setTargetAtTime(muted ? 0 : amount * 0.4, ctx.currentTime, 0.05);
+  },
   engine(speed, load, on = true) {
     if (!engine) return;
+    if (!on) this.skid(0);
     const t = ctx.currentTime, gears = [0, 9, 17, 26, 36, 48, 200];
     let g = 0; while (speed > gears[g + 1]) g++;
     const rpm = 0.35 + 0.65 * (speed - gears[g]) / (Math.min(gears[g + 1], 74) - gears[g]), f = 48 + rpm * 78 + load * 26;
