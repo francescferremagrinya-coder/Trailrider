@@ -1,7 +1,8 @@
 import * as THREE from '../vendor/three.min.js';
-import { Vox } from './voxel.js';
+import { Vox } from './voxel.js?v=4';
 
 export const voxMat = new THREE.MeshLambertMaterial({ vertexColors: true });
+const glossMat = new THREE.MeshPhongMaterial({ vertexColors: true, specular: 0x5a5550, shininess: 38 });
 const glowMat = new THREE.MeshBasicMaterial({ vertexColors: true });
 
 const rnd = (x, y, z) => { const n = Math.sin(x * 91.7 + y * 47.3 + z * 63.1) * 9631.7; return n - Math.floor(n); };
@@ -173,7 +174,7 @@ export function makeBike() {
   });
 
   const chassis = new THREE.Group();
-  chassis.add(mesh(b), tail, mesh(lamp, glowMat), glass, plate);
+  chassis.add(mesh(b, glossMat), tail, mesh(lamp, glowMat), glass, plate);
   for (const sd of [-1, 1]) {
     const t = new THREE.Mesh(new THREE.PlaneGeometry(0.24, 0.05), name);
     t.position.set(sd * 0.245, 1.0, -0.77); t.rotation.set(0, sd * Math.PI / 2, 0);
@@ -197,7 +198,7 @@ export function makeBike() {
   f.cap2([0.3, 1.13, 0.1], [0.4, 1.36, 0.06], 0.014, 0.014, C.black);
   f.fill(-0.54, 1.33, 0.02, 0.54, 1.46, 0.085, (x, y) => ((Math.abs(x) - 0.44) / 0.09) ** 2 + ((y - 1.395) / 0.062) ** 2 < 1,
     (x, y, z) => (z > 0.055 && ((Math.abs(x) - 0.44) / 0.068) ** 2 + ((y - 1.395) / 0.044) ** 2 < 1 ? 0x9fb4c4 : C.dark));
-  steer.add(mesh(f));
+  steer.add(mesh(f, glossMat));
   pitch.add(rear, steer, chassis);
 
   // pilot
@@ -241,21 +242,31 @@ export function makeBike() {
   rider.add(mesh(r));
 
   const head = new THREE.Group(); head.position.set(0, 1.56, -0.46);
-  const h = new Vox(0.025);
-  h.fill(-0.16, -0.06, -0.21, 0.16, 0.32, 0.18, (x, y, z) => {
-    const chin = y < 0.08 && z < -0.02 ? 0.02 : 0;
-    return (x / 0.152) ** 2 + ((y - 0.13) / 0.172) ** 2 + ((z + 0.01) / (0.18 + chin)) ** 2 <= 1;
+  // casc trail negre, vermell i taronja, amb visera i ulleres de vidre taronja
+  const h = new Vox(0.02), HB = 0x141416, HR = 0xd3202a, HO = 0xf4641e;
+  h.fill(-0.17, -0.07, -0.26, 0.17, 0.33, 0.2, (x, y, z) => {
+    const shell = (x / 0.152) ** 2 + ((y - 0.14) / 0.172) ** 2 + ((z + 0.005) / 0.182) ** 2 <= 1;
+    const chin = z < -0.04 && y > -0.05 && y < 0.075 && (x / (0.128 + (z + 0.26) * 0.09)) ** 2 + ((z + 0.05) / 0.205) ** 2 <= 1;
+    return shell || chin;
   }, (x, y, z) => {
-    const e = Math.abs(x);
-    if (z < -0.1 && y > 0.07 && y < 0.19 && e < 0.125) return y > 0.16 ? 0x55677a : 0x1a222b;
-    if (z > 0.02 && y < 0.14 && e < 0.118) return y < 0.03 ? C.black : y > 0.115 ? C.dark : 0x2c2c2d;
-    if (y < 0.0) return C.dark;
-    if (e < 0.026) return C.orange;
-    if (e < 0.066) return C.redHot;
-    if (e > 0.125 && y > 0.06 && y < 0.12) return C.redHot;
-    return y < 0.08 ? C.white2 : C.white;
+    const e = Math.abs(x), t = z + 0.18;
+    if (z < -0.085 && y > 0.075 && y < 0.2 && e < 0.118) return e > 0.1 || y < 0.092 || y > 0.183 ? HB : y > 0.14 ? 0xffb21c : 0xff7a18;
+    if (y < 0.075 && z < -0.05) return e > 0.05 && y > 0.0 && y < 0.05 && z < -0.12 ? HR : HB;
+    if (y < 0.0) return HB;
+    // cinta de les ulleres
+    if (y > 0.115 && y < 0.155) return e > 0.115 && z > -0.03 && z < 0.05 ? 0xe9e9ea : 0x232326;
+    // ones vermelles i taronges que pugen cap enrere
+    const w = y - 0.155 - t * 0.2;
+    if (y > 0.155 && e > 0.035 && w > -0.02 && w < 0.034) return HO;
+    if (y > 0.155 && e > 0.05 && w >= 0.034 && w < 0.075) return HR;
+    if (y > 0.03 && y < 0.09 && z > -0.02) return y > 0.07 ? HO : HR;
+    return HB;
   });
-  head.add(mesh(h));
+  h.fill(-0.12, 0.2, -0.36, 0.12, 0.31, -0.08, (x, y, z) => {
+    const c = 0.262 + (z + 0.12) * -0.1 - x * x * 2.6;
+    return Math.abs(x) < 0.112 - Math.max(0, -0.28 - z) * 0.5 && Math.abs(y - c) < 0.014;
+  }, (x) => (Math.abs(x) > 0.05 && Math.abs(x) < 0.08 ? HR : HB));
+  head.add(mesh(h, glossMat));
   rider.add(head);
   pitch.add(rider);
 
@@ -461,6 +472,13 @@ const churchVox = () => {
   v.fill(-3, 7, -0.5, 3, 12, 0.6, (x, y) => Math.hypot(x, y - 9.5) < 2.4, (x, y) => Math.floor(Math.atan2(y - 9.5, x) * 4) % 2 ? 0xffc860 : 0x5a86b8);
   return v;
 };
+const chimneyVox = () => new Vox(0.4)
+  .fill(-2, -2, -2, 2, 24, 2, (x, y, z) => Math.hypot(x, z) < 1.7 - y * 0.032 + (y > 23 ? 0.3 : 0), (x, y, z) => (Math.floor(y / 0.4) % 9 === 0 ? 0x8a5a44 : pick([0xa8583a, 0x96492e, 0xb86a48], rnd(x, y, z))))
+  .box(-9, -2, 3, 5, 4.2, 9, (x, y, z) => pick(STONE_WARM, rnd(Math.floor(x), Math.floor(y * 2), Math.floor(z))))
+  .fill(-9.6, 4.2, 2.4, 5.6, 7, 9.6, (x, y, z) => y - 4.2 < (3.6 - Math.abs(z - 6)) * 0.6, (x, y, z) => pick([0xb85424, 0xa8481f, 0xc8622e], rnd(x, y, z)));
+const gliderVox = () => new Vox(0.3)
+  .fill(-6, 0, -1.2, 6, 4, 1.2, (x, y) => { const r = Math.hypot(x, y + 4.2); return r > 7 && r < 7.7; }, (x) => (Math.abs(x) > 5.2 ? 0x2a2a2e : Math.floor(Math.abs(x) / 1.4) % 3 === 2 ? 0xf6f2ee : 0xe0403c))
+  .cap2([5, 2, 0], [0.2, -5.5, 0], 0.1, 0.1, 0x55504c).box(-0.45, -6.8, -0.45, 0.45, -5.2, 0.45, 0x1c1c20);
 const personVox = (shirt, hair) => () => new Vox(0.09)
   .box2(0.02, 0, -0.08, 0.17, 0.75, 0.08, 0x2c3a58).box(-0.2, 0.75, -0.12, 0.2, 1.35, 0.12, shirt)
   .cap2([0.25, 1.28, 0], [0.38, 1.78, 0.05], 0.065, 0.06, (x, y) => y > 1.5 ? 0xe0a880 : shirt)
@@ -472,6 +490,7 @@ const SCENERY = {
   roca: (rockVox([0x7a5a3a, 0x96724a, 0xb08a5c, 0xc8a472])), rocaGris: (rockVox([0x55585c, 0x6e7276, 0x8a8e90, 0xa8acac])),
   casa1: (houseVox(8, 6.5, 9, STONE_WARM, 1)), casa2: (houseVox(7, 7.5, 8, [0xe2cfa4, 0xd8bc92, 0xe8d8b4], 2)), casa3: (houseVox(9, 6, 10, STONE_WARM, 3)),
   refugi: (houseVox(10, 6.5, 14, STONE_GREY, 5)), porta: (gateVox), esglesia: (churchVox),
+  xemeneia: (chimneyVox), parapent: (gliderVox),
   gent1: (personVox(0xd6600f, 0x2a1a10)), gent2: (personVox(0x2d8a5a, 0xc89040)), gent3: (personVox(0xe8c020, 0x40281a)),
 };
 const built = {};

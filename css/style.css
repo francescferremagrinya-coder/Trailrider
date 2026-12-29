@@ -102,3 +102,4 @@ dd{text-align:right;color:var(--gold)}
   #hearts svg{width:19px}
 }
 @media (prefers-reduced-motion:reduce){body.nitro #lines{animation:none}#hearts.low svg{animation:none!important}}
+#ver{font-size:8px;color:#fdf4ecb0;text-align:center}

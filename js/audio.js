@@ -41,6 +41,7 @@ export const sfx = {
   nitro: () => { tone(200, 1400, 0.6, 'sawtooth', 0.12); burst(0.9, 3000, 0.25); },
   jump: () => tone(240, 720, 0.28, 'square', 0.1), land: () => burst(0.18, 500, 0.4),
   hit: () => { burst(0.3, 1600, 0.45); tone(180, 60, 0.25, 'square', 0.14); },
+  brush: () => burst(0.14, 2200, 0.16),
   crash: () => { burst(1.1, 2600, 0.7); tone(240, 30, 0.9, 'sawtooth', 0.2); },
   moo: () => { tone(170, 105, 0.9, 'sawtooth', 0.12, 0.25); }, horn: () => { tone(415, 410, 0.5, 'square', 0.07); tone(520, 515, 0.5, 'square', 0.07); }, bell: () => { tone(1900, 1850, 0.25, 'sine', 0.14); tone(1900, 1850, 0.3, 'sine', 0.14, 0.14); },
   win: () => [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone(f, f, 0.22, 'square', 0.12, i * 0.14)),

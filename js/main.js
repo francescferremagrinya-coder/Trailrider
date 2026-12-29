@@ -1,9 +1,10 @@
 import * as THREE from '../vendor/three.min.js';
-import { ROAD, Track, clamp, lerp, rng, smooth } from './track.js';
-import { World } from './world.js';
-import { makeBike, obstacleGeometries, voxMat } from './models.js';
-import { Particles } from './fx.js';
-import { audio, sfx } from './audio.js';
+import { ROAD, Track, clamp, lerp, rng, smooth } from './track.js?v=4';
+import { World } from './world.js?v=4';
+import { makeBike, obstacleGeometries, voxMat } from './models.js?v=4';
+import { Particles } from './fx.js?v=4';
+import { audio, sfx } from './audio.js?v=4';
+import { Post } from './post.js?v=4';
 
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -19,6 +20,7 @@ try { renderer = new THREE.WebGLRenderer({ canvas: $('c'), antialias: true, powe
 catch (e) { $('fatal').hidden = false; $('fatal').textContent = 'Aquest navegador no pot mostrar gràfics 3D (WebGL). Prova-ho amb la versió més recent de Chrome, Safari o Firefox.'; throw e; }
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
+const post = new Post(renderer);
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(62, 1, 0.3, 3200);
 const sun = new THREE.DirectionalLight(), hemi = new THREE.HemisphereLight(), fill = new THREE.DirectionalLight();
 sun.castShadow = true;
@@ -34,6 +36,7 @@ function resize() {
   const ratio = opts.pixel ? Math.min(1, 300 / Math.min(w, h)) : Math.min(devicePixelRatio || 1, high ? 2 : 1) * (opts.quality === 'auto' ? Math.max(0.75, autoLevel) : 1);
   renderer.setPixelRatio(ratio); renderer.setSize(w, h, false);
   camera.aspect = w / h;
+  post.resize();
   document.body.classList.toggle('pixel', opts.pixel);
   const sm = high ? 2048 : 1024;
   if (sun.shadow.mapSize.x !== sm) { sun.shadow.mapSize.set(sm, sm); sun.shadow.map?.dispose(); sun.shadow.map = null; }
@@ -67,6 +70,15 @@ function loadTheme(name) {
   hemi.color.setHex(t.hemi[0]); hemi.groundColor.setHex(t.hemi[1]); hemi.intensity = t.hemi[2];
   fill.color.setHex(t.fill[0]); fill.intensity = t.fill[1];
 }
+
+const usePost = () => post.ok && (opts.quality === 'alta' || (opts.quality === 'auto' && autoLevel > 0.8));
+const sunDir = new THREE.Vector3();
+function draw() {
+  if (!usePost()) { renderer.setRenderTarget(null); renderer.render(scene, camera); return; }
+  post.render(scene, camera, sunDir.set(...track.theme.sunSky).normalize(), theme === 'terra' ? 0.5 : 0.3, state === 'play' && G.nitro > 0 ? 0.03 : 0.006);
+}
+// Posició al món seguint el terreny quan se surt del camí
+function spot(s, lat, out) { track.pos(s, lat, out); out.y += world.height(s, lat); return out; }
 
 function freshRun() {
   G?.obs?.forEach(removeObs);
@@ -107,12 +119,14 @@ function planObstacles() {
     last = type;
     const o = { type, s, lat: KIND[type].ramp ? 0 : lerp(-3.4, 3.4, r()) };
     out.push(o);
+    // alguns Red Bull són fora del camí, per qui s'hi atreveixi
+    if (type === 'nitro' && r() < 0.45) o.lat = theme === 'muntanya' ? -7.5 - r() * 2.5 : (r() < 0.5 ? -1 : 1) * (7.5 + r() * 3);
     // a mesura que avances, matolls i ciclistes surten en parella
     if (type === set[3] && r() < p * 0.8) out.push({ type, s: s + 1.5 + r() * 2, lat: o.lat > 0 ? o.lat - 3 - r() * 0.6 : o.lat + 3 + r() * 0.6 });
     if (type === set[0] && theme === 'muntanya') { o.oncoming = r() < 0.65; o.lat = o.oncoming ? -2.3 : 2.3; o.v = o.oncoming ? -13 : 13; o.skin = Math.floor(r() * 3); }
     if (type === set[0] && theme === 'terra') o.vlat = (r() < 0.5 ? -1 : 1) * (0.7 + r() * 0.8);
     if (type === 'ciclista') { o.v = 6; o.lat = lerp(-0.6, 3.6, r()); }
-    s += lerp(50, 34, p) + r() * 24;
+    s += lerp(66, 46, p) + r() * 28;
   }
   return out;
 }
@@ -143,10 +157,10 @@ function spawn(plan) {
 function removeObs(o) { scene.remove(o.g); }
 
 function updateObstacles(dt) {
-  while (G.next < G.plan.length && G.plan[G.next].s < G.s + 210) {
+  while (G.next < G.plan.length && G.plan[G.next].s < G.s + 240) {
     const p = { ...G.plan[G.next++] };
     // els vehicles arrenquen desplaçats perquè es creuin amb tu al seu punt
-    if (p.v) p.s += p.v * 5.5;
+    if (p.v) p.s += p.v * 4.9;
     if (p.s > G.s + 30) spawn(p);
   }
   let near = null;
@@ -162,7 +176,7 @@ function updateObstacles(dt) {
       if (Math.abs(o.lat) > 3.7 && o.vlat) { o.lat = clamp(o.lat, -3.7, 3.7); o.vlat *= -1; }
     }
     const yaw = -track.heading(o.s);
-    track.pos(o.s, o.lat, o.g.position); o.g.rotation.set(Math.atan(track.slope(o.s)), yaw, 0, 'YXZ');
+    spot(o.s, o.lat, o.g.position); o.g.rotation.set(Math.atan(track.slope(o.s)), yaw, 0, 'YXZ');
     if (o.type === 'cow') { o.body.rotation.y = o.vlat > 0 ? -Math.PI / 2 : Math.PI / 2; o.body.rotation.z = Math.sin(time * 6 + o.s) * 0.03; }
     if (o.type === 'cotxe' && o.oncoming) o.body.rotation.y = Math.PI;
     if (o.type === 'cabirol') { o.body.rotation.y = 0.9; o.body.position.y = Math.max(0, Math.sin(time * 7 + o.s)) * 0.12; }
@@ -209,7 +223,7 @@ function hit(o) {
     spray(16, 0xffe040, 5, 0.1);
   } else if (k.ramp) {
     if (G.wheelie > 0.45) {
-      G.vy = 6.6 + G.v * 0.045; G.air = true; G.airT = 0; G.jumps++; G.combo++; G.comboT = 5;
+      G.vy = 6.5 + G.v * 0.03; G.air = true; G.airT = 0; G.jumps++; G.combo++; G.comboT = 5;
       award(25, 'SALT!'); sfx.jump(); dust(14, true);
     } else { G.shake = 0.7; G.v *= 0.72; G.vy = 2.2; G.air = true; G.airT = 0; sfx.land(); pop('SOTRAC!', 'bad'); dust(14, true); }
   } else if (G.nitro > 0 && o.type === 'bush') {
@@ -240,7 +254,7 @@ const RND = (a) => (Math.random() - 0.5) * 2 * a;
 function spray(n, color, pow, size) {
   const h = track.heading(G.s);
   for (let i = 0; i < n; i++) {
-    track.pos(G.s + 0.8, G.lat + RND(0.5), v1); v1.y += G.y + 0.4;
+    spot(G.s + 0.8, G.lat + RND(0.5), v1); v1.y += G.y + 0.4;
     v2.set(RND(pow) + Math.sin(h) * G.v * 0.7, 1.5 + Math.random() * pow, RND(pow) - Math.cos(h) * G.v * 0.7);
     solid.emit(v1, v2, { life: 0.5 + Math.random() * 0.6, size: size * (0.6 + Math.random() * 0.8), color, grav: 15 });
   }
@@ -249,7 +263,7 @@ const DUST = { terra: [0xb98350, 0xcf9c66, 0x9c6a3c], muntanya: [0x9a9a9c, 0xb4b
 function dust(n, strong) {
   const c = DUST[G.off ? 'herba' : theme], h = track.heading(G.s);
   for (let i = 0; i < n; i++) {
-    track.pos(G.s - 0.25, G.lat + RND(0.14), v1); v1.y += 0.12;
+    spot(G.s - 0.25, G.lat + RND(0.14), v1); v1.y += 0.12;
     v2.set(RND(1.1) + Math.sin(h) * G.v * 0.35, 0.7 + Math.random() * (strong ? 3.4 : 1.5), RND(1.1) - Math.cos(h) * G.v * 0.35);
     solid.emit(v1, v2, { life: 0.4 + Math.random() * 0.45, size: 0.06 + Math.random() * 0.08, grow: strong ? 0.26 : 0.17, grav: 1.6, drag: 2.2, color: c[Math.floor(Math.random() * 3)] });
   }
@@ -289,15 +303,15 @@ function step(dt) {
   G.off = Math.abs(G.lat) > ROAD + 0.1 && !G.air;
   const turbo = G.nitro > 0;
   if (turbo) G.nitro = Math.max(0, G.nitro - dt / 4.6);
-  let top = lerp(25, 39, smooth(G.t / 75));
-  if (G.off) top *= 0.55; else if (turbo) top = 62;
-  G.v += clamp(top - G.v, -(turbo ? 10 : 20) * dt, (turbo ? 34 : 9) * dt);
+  let top = lerp(36, 52, smooth(G.t / 65));
+  if (turbo) top = 62; if (G.off) top *= 0.72;
+  G.v += clamp(top - G.v, -(turbo ? 10 : 20) * dt, (turbo ? 34 : 13) * dt);
   G.s += G.v * dt;
 
   const curv = track.curvature(G.s), grip = G.air ? 0.25 : 1;
-  G.vlat += (steer * lerp(8.6, 11.5, clamp(G.v / 60, 0, 1)) * (1 - G.wheelie * 0.25) - G.vlat) * Math.min(1, 9 * grip * dt);
+  G.vlat += (steer * lerp(8.6, 12.5, clamp(G.v / 60, 0, 1)) * (1 - G.wheelie * 0.25) - G.vlat) * Math.min(1, 9 * grip * dt);
   G.lat += (G.vlat - (G.air ? 0 : curv * G.v * G.v * 0.09)) * dt;
-  if (Math.abs(G.lat) > 5.3) { G.lat = clamp(G.lat, -5.3, 5.3); if (G.vlat * G.lat > 0) G.vlat = 0; }
+  roam(dt); if (state !== 'play') return;
 
   if (G.air) {
     G.airT += dt; G.vy -= 15 * dt; G.y += G.vy * dt;
@@ -310,6 +324,35 @@ function step(dt) {
   if (turbo && Math.random() < dt * 90) flames();
   updateObstacles(dt);
   if (state === 'play' && G.s >= L) win();
+}
+
+// Fora del camí: marges, barrera, arbres, roques i vinyes
+function roam(dt) {
+  const L = track.length, open = smooth((G.s - 45) / 30) * (1 - smooth((G.s - L + 190) / 110)), wide = 5.3 + open * (theme === 'terra' ? 24 : 15);
+  const hi = theme === 'muntanya' ? 5.2 : wide;
+  if (G.lat > hi || G.lat < -wide) {
+    const rail = G.lat > hi && theme === 'muntanya', push = Math.abs(G.vlat);
+    G.lat = clamp(G.lat, -wide, hi); if (G.vlat * G.lat > 0) G.vlat = 0;
+    if (rail && push > 2) {
+      G.v *= 1 - 0.5 * dt; G.shake = Math.max(G.shake, 0.25);
+      for (let i = 0; i < 2; i++) { track.pos(G.s + RND(0.6), 5.6, v1); v1.y += 0.6; const h = track.heading(G.s); fire.emit(v1, v2.set(RND(3) + Math.sin(h) * G.v * 0.6, 1 + Math.random() * 3, RND(3) - Math.cos(h) * G.v * 0.6), { life: 0.35, size: 0.06, grav: 12, color: i ? 0xffe9a0 : 0xffa030 }); }
+    }
+  }
+  if (G.off && !G.wasOff && G.s > 60) { pop('FORA PISTA!'); G.shake = Math.max(G.shake, 0.2); }
+  G.wasOff = G.off;
+  if (Math.abs(G.lat) < ROAD + 0.4) return;
+  const o = world.touch(G.s, G.lat, G.y);
+  if (!o) return;
+  if (o.kind === 'tree') return crash({ type: 'tree', lat: o.u, k: { deadly: 'arbre' } });
+  if (o.kind === 'rock') {
+    if (G.inv > 0) return;
+    G.hp--; G.inv = 1.1; G.shake = 0.8; G.flash = 1; G.combo = 0; G.v *= 0.6; G.vy = 3.5; G.air = true; G.airT = 0;
+    sfx.hit(); spray(20, 0x96866e, 6, 0.14); navigator.vibrate?.(80);
+    if (G.hp <= 0) return crash({ type: 'rock', lat: o.u, k: {} });
+    return pop('-1 VIDA', 'bad');
+  }
+  world.flatten(o); sfx.brush();
+  if (o.kind === 'sign') { G.v *= 0.9; G.shake = 0.35; spray(12, 0x17202c, 7, 0.14); G.score += 15; } else { G.v *= o.kind === 'vinya' ? 0.985 : 0.97; spray(9, o.kind === 'vinya' ? 0x7c9a2c : theme === 'terra' ? 0x98863a : 0x558838, 5, 0.15); G.score += 5; }
 }
 
 function cruise(dt, vTarget) {
@@ -328,7 +371,7 @@ function win() {
 function finish(won) {
   const pts = Math.round(G.score), key = 'best.' + theme, best = store.get(key, 0), rec = pts > best;
   if (rec) store.set(key, pts);
-  $('endTitle').textContent = won ? 'HAS ARRIBAT!' : G.reason === 'vaca' ? "T'HA ENVESTIT UNA VACA!" : G.reason === 'cotxe' ? "T'HA ENVESTIT UN COTXE!" : 'GAME OVER';
+  $('endTitle').textContent = won ? 'HAS ARRIBAT!' : G.reason === 'vaca' ? "T'HA ENVESTIT UNA VACA!" : G.reason === 'arbre' ? "T'HAS MENJAT UN ARBRE!" : G.reason === 'cotxe' ? "T'HA ENVESTIT UN COTXE!" : 'GAME OVER';
   $('endSub').textContent = won ? track.theme.dest : 'Et faltaven ' + Math.max(1, Math.round(track.length - G.s)) + ' m';
   const rows = [['Punts', pts], ['Temps', Math.floor(G.t / 60) + ':' + String(Math.floor(G.t % 60)).padStart(2, '0')], ['Millor combo', 'x' + G.maxCombo], ['Salts', G.jumps], ['Wheelie', Math.round(G.wheelieM) + ' m']];
   $('endStats').replaceChildren(...rows.flatMap(([a, b]) => { const t = document.createElement('dt'), d = document.createElement('dd'); t.textContent = a; d.textContent = b; return [t, d]; }));
@@ -340,12 +383,16 @@ function finish(won) {
 function poseBike(dt) {
   const h = track.heading(G.s), c = G.crash;
   if (c) return poseCrash(dt, c);
-  track.pos(G.s, G.lat, bike.root.position); bike.root.position.y += G.y + (Math.abs(G.lat) > ROAD ? -0.04 : 0.02);
+  spot(G.s, G.lat, bike.root.position); bike.root.position.y += G.y + 0.02;
+  // inclinacions del terreny fora del camí
+  const gh = world.height(G.s, G.lat), away = Math.abs(G.lat) > ROAD - 0.5 && !G.air;
+  const side = away ? Math.atan((world.height(G.s, G.lat + 0.5) - world.height(G.s, G.lat - 0.5))) : 0, rise = away ? Math.atan((world.height(G.s + 1.4, G.lat) - gh) / 1.4) : 0;
+  G.side = lerp(G.side || 0, side, Math.min(1, 10 * dt)); G.rise = lerp(G.rise || 0, rise, Math.min(1, 10 * dt));
   const curv = track.curvature(G.s);
   const leanT = clamp(Math.atan(curv * G.v * G.v / 22) + G.vlat * 0.055, -0.72, 0.72);
   G.lean += (leanT - G.lean) * Math.min(1, 9 * dt);
-  const rough = G.air ? 0 : (theme === 'terra' || G.off ? 0.02 : 0.005) * Math.min(1, G.v / 20);
-  bike.root.rotation.set(Math.atan(track.slope(G.s)) * (G.air ? 0.4 : 1), -h - clamp(G.vlat / Math.max(G.v, 12), -0.3, 0.3) * 0.75, -G.lean);
+  const rough = G.air ? 0 : (G.off ? 0.05 : theme === 'terra' ? 0.02 : 0.005) * Math.min(1, G.v / 20);
+  bike.root.rotation.set(Math.atan(track.slope(G.s)) * (G.air ? 0.4 : 1) + G.rise, -h - clamp(G.vlat / Math.max(G.v, 12), -0.3, 0.3) * 0.75, -G.lean + G.side * 0.6);
   const flight = G.air ? clamp(G.vy * 0.035, -0.22, 0.3) : 0;
   bike.pitch.rotation.x = Math.max(G.wheelie * 0.62, 0) + flight + Math.sin(time * 31) * rough * 0.5;
   bike.pitch.position.y = Math.abs(Math.sin(time * 23)) * rough;
@@ -359,8 +406,8 @@ function poseBike(dt) {
 }
 function poseCrash(dt, c) {
   bike.root.visible = true;
-  c.vb = Math.max(0, c.vb - 17 * dt); G.s += c.vb * dt; G.v = c.vb; G.lat = clamp(G.lat - c.spin * c.vb * 0.06 * dt, -5.3, 5.3);
-  track.pos(G.s, G.lat, bike.root.position); bike.root.position.y += 0.12;
+  c.vb = Math.max(0, c.vb - 17 * dt); G.s += c.vb * dt; G.v = c.vb; G.lat -= c.spin * c.vb * 0.05 * dt;
+  spot(G.s, G.lat, bike.root.position); bike.root.position.y += 0.12;
   const k = smooth(G.endT / 0.45);
   bike.root.rotation.set(0, -c.h + c.spin * smooth(G.endT / 1.1) * 1.9, c.spin * k * 1.4);
   bike.pitch.rotation.x = Math.max(0, 0.5 * (1 - G.endT * 2));
@@ -368,7 +415,7 @@ function poseCrash(dt, c) {
   if (c.t === undefined) { scene.attach(r); c.t = 0; c.p0 = r.position.clone(); c.fwd = new THREE.Vector3(Math.sin(c.h), 0, -Math.cos(c.h)); c.s0 = G.s; }
   c.t += dt;
   const land = 1.05, tt = Math.min(c.t, land), slide = Math.min(Math.max(0, c.t - land), 0.6), d = -c.rv.z * (tt + slide * (1 - slide * 0.7) * 0.8);
-  const floor = track.elevation(c.s0 + d);
+  const floor = track.elevation(c.s0 + d) + world.height(c.s0 + d, G.lat);
   r.position.copy(c.p0).addScaledVector(c.fwd, d);
   r.position.y = Math.max(c.p0.y + c.rv.y * tt - 8.4 * tt * tt, floor + 0.12);
   r.rotation.set(-tt / land * Math.PI * 1.5, -c.h, 0, 'YXZ');
@@ -393,15 +440,17 @@ function poseCamera(dt) {
     camPos.set(Math.sin(h + a) * d, lerp(2.4, 1.7, k), -Math.cos(h + a) * d).add(v1); camLook.copy(v1); camLook.y += 1.1;
   } else {
     const back = lerp(5.6, 6.8, G.nitro > 0 ? 1 : 0);
-    if (G.crash) { track.pos(G.s - 6, G.lat * 0.5, v1); v1.y += 3; track.pos(G.s + 3, G.lat, v2); v2.y += 0.5; stiff = 5; } else {
-      track.pos(G.s - back, G.lat * 0.82, v1); v1.y += 3.15 + G.y * 0.45;
-      track.pos(G.s + 13, G.lat * 0.55, v2); v2.y += 0.35 + G.y * 0.25;
+    if (G.crash) { spot(G.s - 6, G.lat * 0.75, v1); v1.y += 3; spot(G.s + 3, G.lat, v2); v2.y += 0.5; stiff = 5; } else {
+      const cl = Math.abs(G.lat) > 5 ? G.lat - Math.sign(G.lat) * 0.9 : G.lat * 0.82;
+      spot(G.s - back, cl, v1); v1.y = Math.max(v1.y, bike.root.position.y - G.y - 0.6) + 3.15 + G.y * 0.45;
+      const far = Math.abs(G.lat) > 5 ? G.lat * 0.8 - Math.sign(G.lat) * 1.25 : G.lat * 0.55;
+      track.pos(G.s + 13, far, v2); v2.y += world.height(G.s + 13, far) * 0.6; v2.y += 0.35 + G.y * 0.25;
     }
     // no seguim la pendent bruscament
     if (camPos.lengthSq() === 0) { camPos.copy(v1); camLook.copy(v2); }
     camPos.x = v1.x; camPos.z = v1.z; camPos.y += (v1.y - camPos.y) * Math.min(1, stiff * dt);
     camLook.lerp(v2, G.crash ? Math.min(1, stiff * dt) : 1);
-    fov = 60 + clamp((G.v - 25) * 0.45, 0, 18);
+    fov = 61 + clamp((G.v - 34) * 0.62, 0, 18);
   }
   camera.position.copy(camPos);
   if (G.shake > 0) { camera.position.x += RND(G.shake * 0.16); camera.position.y += RND(G.shake * 0.12); }
@@ -412,7 +461,7 @@ function poseCamera(dt) {
   camera.updateProjectionMatrix();
 
   // el sol segueix la moto, alineat a la graella del mapa d'ombres
-  track.pos(G.s + (state === 'play' ? 11 : 1), 0, v1);
+  spot(G.s + (state === 'play' ? 11 : 1), G.lat * 0.7, v1);
   const g = 52 / sun.shadow.mapSize.x * 8; v1.x = Math.round(v1.x / g) * g; v1.y = Math.round(v1.y / g) * g; v1.z = Math.round(v1.z / g) * g;
   sun.target.position.copy(v1); sun.position.copy(v1).addScaledVector(v2.set(...track.theme.sunLight).normalize(), 100);
   fill.target.position.copy(camLook); fill.position.copy(camera.position); fill.position.y += 3;
@@ -505,7 +554,7 @@ function loop(now) {
     const n = Math.max(1, Math.ceil(dt / (1 / 60) - 0.05));
     for (let i = 0; i < n; i++) tick(dt / n);
   }
-  renderer.render(scene, camera);
+  draw();
   // qualitat automàtica: baixa un graó si el dispositiu no arriba a ~40 fps
   if (opts.quality === 'auto' && state === 'play' && real < 0.25) {
     frames++; if (real > 0.025) slow++;
@@ -578,5 +627,5 @@ Promise.race([document.fonts?.load('24px "Press Start 2P"'), new Promise((r) => 
 });
 
 if (new URLSearchParams(location.search).has('debug')) {
-  window.TR = { get G() { return G; }, get state() { return state; }, get track() { return track; }, get world() { return world; }, IN, tick, renderer, scene, camera, startGame, toMenu, audio, KIND, draw: () => renderer.render(scene, camera), hold: () => { state = 'load'; } };
+  window.TR = { get G() { return G; }, get state() { return state; }, get track() { return track; }, get world() { return world; }, IN, tick, renderer, scene, camera, startGame, toMenu, audio, KIND, draw, post, hold: () => { state = 'load'; } };
 }

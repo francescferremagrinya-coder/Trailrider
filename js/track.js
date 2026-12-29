@@ -23,13 +23,13 @@ export function noise(x, y) {
 
 export const THEMES = {
   terra: {
-    name: 'Camí de terra', dest: 'VILA DE MONTBLANC', length: 3400, seed: 987654321, swing: 0.62,
+    name: 'Camí de terra', dest: 'VILA DE MONTBLANC', length: 4700, seed: 987654321, swing: 0.62,
     sky: { top: 0x4a5c80, mid: 0xd98a5c, low: 0xffc27a, sun: 0xffe9b0 }, sunSky: [-0.42, 0.13, -1], sunLight: [-0.9, 0.72, -0.12],
     fog: [90, 780], sun: [0xffc88a, 3.2], hemi: [0xffd8c0, 0x9a6a48, 1.75], fill: [0xffc0a0, 0.75],
     ridges: [0xc98d6c, 0xa36f58, 0x7a5448], cloud: [0xffd9b4, 0xe39a7e],
   },
   muntanya: {
-    name: 'Port de muntanya', dest: 'PORT DE LA BONAIGUA', length: 3900, seed: 20720815, swing: 0.95,
+    name: 'Port de muntanya', dest: 'PORT DE LA BONAIGUA', length: 5300, seed: 20720815, swing: 0.95,
     sky: { top: 0x2f74c4, mid: 0x78b2e4, low: 0xcfe4f2, sun: 0xfffbe8 }, sunSky: [0.5, 0.5, -1], sunLight: [0.75, 1.1, 0.35],
     fog: [130, 900], sun: [0xfff4dc, 3.0], hemi: [0xcfe4ff, 0x6a7458, 1.6], fill: [0xffffff, 0.35],
     ridges: [0xa3bdd6, 0x7f9dbb, 0x5f7f98], cloud: [0xffffff, 0xd4e2f0],

@@ -1,6 +1,6 @@
 import * as THREE from '../vendor/three.min.js';
-import { ROAD, clamp, lerp, noise, rng, smooth } from './track.js';
-import { canvasTexture, mesh, sceneryGeometry, voxMat } from './models.js';
+import { ROAD, clamp, lerp, noise, rng, smooth } from './track.js?v=4';
+import { canvasTexture, mesh, sceneryGeometry, voxMat } from './models.js?v=4';
 
 const CH = 60, ROW = 3;
 const LATS = [-250, -170, -115, -80, -56, -40, -28, -20, -14, -9.5, -6.8, -5.2, 5.2, 6.8, 9.5, 14, 20, 28, 40, 56, 80, 115, 170, 250];
@@ -52,7 +52,10 @@ void main(){ vec3 n = normalize(d); float y = max(n.y, 0.0);
   vec3 c = mix(low, mid, smoothstep(0.0, 0.16, y)); c = mix(c, top, smoothstep(0.1, 0.62, y));
   float a = max(dot(n, sunDir), 0.0);
   c += sun * (pow(a, 6.0) * 0.16 + pow(a, 60.0) * 0.28); c = mix(c, sun, smoothstep(0.99885, 0.9991, a));
-  gl_FragColor = vec4(c, 1.0); }`;
+  c = pow(clamp(c, 0.0, 1.0), vec3(2.2)) * (1.0 + smoothstep(0.99885, 0.9991, a) * 1.6);
+  gl_FragColor = vec4(c, 1.0);
+  #include <colorspace_fragment>
+}`;
 const raw = (hex) => new THREE.Vector3((hex >> 16 & 255) / 255, (hex >> 8 & 255) / 255, (hex & 255) / 255);
 
 export class World {
@@ -187,6 +190,11 @@ export class World {
   buildStart() {
     this.banner(26, 'TRAILRIDER.CAT', '#111114', '#ffffff', '#d6600f');
     this.people(4, 40, 12, 6.2);
+    if (this.mtn) for (const s of [700, 1750]) this.waterfall(s);
+    else {
+      for (const [s, u] of [[520, 48], [2300, -52]]) this.place('xemeneia', s, u, u > 0 ? -1.2 : 1.2);
+      this.glider = new THREE.Mesh(sceneryGeometry('parapent'), voxMat); this.glider.scale.setScalar(2.2); this.far.add(this.glider);
+    }
   }
 
   buildFinish() {
@@ -213,12 +221,12 @@ export class World {
   // ── TROSSOS DE CIRCUIT ─────────────────────────────
   buildChunk(i) {
     const s0 = i * CH, rows = CH / ROW, tr = this.track, W = LATS.length;
-    const chunk = { group: new THREE.Group(), geos: [], inst: [], s: s0 };
+    const chunk = { group: new THREE.Group(), geos: [], inst: [], solids: [], s: s0 };
     const pos = [], cs = [], uv = [], idx = [], pal = PAL[tr.themeName];
     for (let j = 0; j <= rows; j++) {
       const s = s0 + j * ROW, y = tr.elevation(s), climb = clamp(s / tr.length, 0, 1);
       for (let k = 0; k < W; k++) {
-        const u = tr.reach(s, LATS[k] + (Math.abs(LATS[k]) > 8 ? (noise(s * 0.3, k * 3) - 0.5) * 2.5 : 0)), h = tr.ground(s, u);
+        const u = this.latAt(s, k), h = tr.ground(s, u);
         tr.pos(s, u, _p); pos.push(_p.x, y + h - 0.07, _p.z); uv.push(u / 5, s / 5);
         const n = noise(s * 0.05 + 11, u * 0.06), n2 = noise(s * 0.21, u * 0.23 + 5);
         if (this.mtn) {
@@ -256,8 +264,88 @@ export class World {
     if (this.mtn && s0 < tr.length) { strip([5.75, 5.68, 5.75], 1, this.railMat, [0.5, 0.65, 0.8]); this.posts(chunk, s0); }
 
     this.scatter(chunk, i);
+    this.grass(chunk, s0, i);
     this.group.add(chunk.group);
     this.chunks.set(i, chunk);
+  }
+
+  latAt(s, k) { return this.track.reach(s, LATS[k] + (Math.abs(LATS[k]) > 8 ? (noise(s * 0.3, k * 3) - 0.5) * 2.5 : 0)); }
+
+  // Alçada de la malla del terreny respecte a la calçada, per poder-hi circular per sobre
+  height(s, u) {
+    if (Math.abs(u) <= ROAD) return 0;
+    const row = (r) => {
+      let k = 0; while (k < LATS.length - 2 && this.latAt(r, k + 1) < u) k++;
+      const a = this.latAt(r, k), b = this.latAt(r, k + 1), f = clamp((u - a) / (b - a || 1), 0, 1);
+      return lerp(this.track.ground(r, a), this.track.ground(r, b), f);
+    };
+    const s0 = Math.floor(s / ROW) * ROW, h = lerp(row(s0), row(s0 + ROW), (s - s0) / ROW) - 0.05;
+    return h * smooth((Math.abs(u) - ROAD) / 0.8);
+  }
+
+  // Objectes del paisatge que toca la moto
+  touch(s, u, y) {
+    for (const i of [Math.floor(s / CH), Math.floor((s + 1) / CH)]) for (const o of this.chunks.get(i)?.solids || []) {
+      if (o.off || y > o.h || Math.abs(o.s - s) > o.rs || Math.abs(o.u - u) > o.r + 0.28) continue;
+      o.off = true; return o;
+    }
+    return null;
+  }
+  flatten(o) { o.im.setMatrixAt(o.k, _m.makeScale(0, 0, 0)); o.im.instanceMatrix.needsUpdate = true; }
+
+  // Herba amb vent a banda i banda del camí
+  grass(chunk, s0, i) {
+    const tr = this.track, r = rng(i * 331 + 5), climb = s0 / tr.length, n = Math.round((this.mtn ? 900 : 620) * (this.mtn ? 1 - smooth((climb - 0.55) / 0.25) : 1));
+    if (!n || s0 > tr.length + 20) return;
+    if (!this.grassGeo) {
+      const p = [], c = [], nn = [];
+      for (let b = 0; b < 5; b++) {
+        const a = b * 1.26, x = Math.cos(a) * 0.13, z = Math.sin(a) * 0.13, h = 0.3 + (b % 3) * 0.12, w = 0.05, dx = Math.sin(a) * w, dz = Math.cos(a) * w;
+        p.push(x - dx, 0, z - dz, x + dx, 0, z + dz, x * 1.9, h, z * 1.9); c.push(0.55, 0.55, 0.55, 0.55, 0.55, 0.55, 1.15, 1.15, 1.15); nn.push(0, 1, 0, 0, 1, 0, 0, 1, 0);
+      }
+      const g = this.grassGeo = new THREE.BufferGeometry();
+      for (const [k, v] of [['position', p], ['color', c], ['normal', nn]]) g.setAttribute(k, new THREE.Float32BufferAttribute(v, 3));
+      this.wind = { value: 0 };
+      this.grassMat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+      this.grassMat.onBeforeCompile = (sh) => {
+        sh.uniforms.wind = this.wind;
+        sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', 'vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;');
+        sh.vertexShader = 'uniform float wind;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+          float gw = wind * 2.6 + instanceMatrix[3].x * 0.35 + instanceMatrix[3].z * 0.22;
+          transformed.x += (sin(gw) + sin(gw * 2.7) * 0.4) * position.y * 0.32;`);
+      };
+      this.own.push(g, this.grassMat);
+    }
+    const im = new THREE.InstancedMesh(this.grassGeo, this.grassMat, n), tint = this.mtn ? [0x5f9a3a, 0x7fb24a, 0x4b8432, 0xa8bc5a] : [0xc2a24a, 0xa8963c, 0x8a8a38, 0xd8b45c];
+    for (let k = 0; k < n; k++) {
+      const u = (r() < 0.5 ? -1 : 1) * (4.95 + r() ** 2.2 * 17), s = s0 + r() * CH;
+      tr.pos(s, u, _p); _p.y += this.height(s, u);
+      im.setMatrixAt(k, _m.compose(_p, _q.setFromEuler(_e.set(0, r() * 6.28, 0)), _s.set(1, 1, 1).multiplyScalar(0.7 + r() * 0.9)));
+      im.setColorAt(k, _c.setHex(tint[Math.floor(r() * 4)]));
+    }
+    im.receiveShadow = true; im.userData.noShadow = true;
+    chunk.group.add(im); chunk.inst.push(im);
+  }
+
+  // Cascada que baixa per la muntanya fins a la cuneta
+  waterfall(s) {
+    const tr = this.track, p = [], t = [], ix = [], n = 40, r = rng(3);
+    if (!this.fallMat) {
+      const tex = canvasTexture(16, 64, (g, w, h) => {
+        for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { g.fillStyle = ['#e4eef4', '#a9cde0', '#78aecb', '#4f8fb4'][Math.floor(r() * 4)]; g.fillRect(x, y, 1, 1 + r() * 5); }
+      });
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      this.fallMat = new THREE.MeshLambertMaterial({ map: tex, side: THREE.DoubleSide }); this.own.push(tex, this.fallMat);
+    }
+    for (let j = 0; j <= n; j++) {
+      const u = -7.4 - j * 1.9, c = s + Math.sin(j * 0.5) * 1.6, w = 2.5 - j * 0.03 + Math.sin(j * 1.7) * 0.45;
+      for (const d of [-w, w]) { tr.pos(c + d, u, _p); p.push(_p.x, _p.y + Math.max(this.height(c + d, u), this.height(c, u), this.height(c + d, u - 1), this.height(c + d, u + 1)) + 0.35, _p.z); t.push(d > 0 ? 1 : 0, j * 0.2); }
+      if (j < n) { const a = j * 2; ix.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(t, 2)); g.setIndex(ix); g.computeVertexNormals();
+    this.group.add(new THREE.Mesh(g, this.fallMat)); this.own.push(g);
+    for (let k = 0; k < 16; k++) this.place('rocaGris', s + (k % 2 ? 1 : -1) * (3 + r() * 1.4), -8 - k * 3.4, r() * 6, 0.7 + r() * 0.9, -0.2);
   }
 
   posts(chunk, s0) {
@@ -302,6 +390,13 @@ export class World {
         tr.pos(s, u, _p); _p.y += tr.ground(s, u) - 0.1;
         im.setMatrixAt(k, _m.compose(_p, _q.setFromEuler(_e.set(0, -tr.heading(s) + (rot ?? 0), 0)), _s.setScalar(sc)));
       });
+      const hard = { fir: 1.1, firSnow: 1.1, pi: 0.45, olivera: 0.5, xiprer: 0.6 }[name], soft = { vinya: 0.45, mata: 0.6, flor: 0.5 }[name];
+      list.forEach(([s, u, sc], k) => {
+        if (Math.abs(u) > 34) return;
+        if (hard) chunk.solids.push({ kind: 'tree', s, u, r: hard * sc, rs: 1, h: 6, im, k });
+        else if (soft) chunk.solids.push({ kind: name, s, u, r: soft * sc, rs: name === 'vinya' ? 1.7 : 0.9, h: 1, im, k });
+        else if (name.startsWith('roca') && sc > 0.35) chunk.solids.push({ kind: 'rock', s, u, r: 0.85 * sc, rs: 0.6 + sc * 0.6, h: sc * 0.9, im, k });
+      });
       im.receiveShadow = false;
       chunk.group.add(im); chunk.inst.push(im);
     }
@@ -317,6 +412,7 @@ export class World {
         tr.pos(s, u, _p); _p.y += 1.15;
         im.setMatrixAt(n, _m.compose(_p, _q.setFromEuler(_e.set(0, -tr.heading(s), k > 0 ? 0 : Math.PI)), _s.setScalar(1)));
       });
+      signs.forEach(([s, k], n) => chunk.solids.push({ kind: 'sign', s, u: k > 0 ? -6.3 : 6.3, r: 0.5, rs: 0.8, h: 1.8, im, k: n }));
       chunk.group.add(im); chunk.inst.push(im);
     }
   }
@@ -327,10 +423,13 @@ export class World {
     for (let i = Math.max(-1, a); i <= Math.min(b, lim); i++) if (!this.chunks.has(i) && (made < 1 || i < c + 4)) { this.buildChunk(i); made++; }
     for (const [i, ch] of this.chunks) {
       if (i < a || i > b) this.drop(i, ch);
-      else for (const m of ch.inst) m.castShadow = i <= c + 1;
+      else for (const m of ch.inst) m.castShadow = i <= c + 1 && !m.userData.noShadow;
     }
     this.far.position.copy(camera.position); this.far.position.y -= 14;
     this.clouds.rotation.y = time * 0.0035;
+    if (this.wind) this.wind.value = time;
+    if (this.fallMat) this.fallMat.map.offset.y = time * 1.1;
+    if (this.glider) { const a = time * 0.05; this.glider.position.set(-150 + Math.sin(a) * 60, 88 + Math.sin(a * 3) * 5, -330 + Math.cos(a) * 40); this.glider.rotation.set(0, Math.sin(a) * 0.5, Math.sin(a * 2) * 0.12); }
     for (const p of this.crowd) p.position.y = p.userData.y + Math.abs(Math.sin(time * p.userData.f + p.userData.p)) * 0.35;
   }
   drop(i, ch) {
