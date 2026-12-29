@@ -1,6 +1,6 @@
 import * as THREE from '../vendor/three.min.js';
-import { ROAD, clamp, lerp, noise, rng, smooth } from './track.js?v=6';
-import { canvasTexture, mesh, sceneryGeometry, voxMat } from './models.js?v=6';
+import { ROAD, clamp, lerp, noise, rng, smooth } from './track.js?v=7';
+import { canvasTexture, mesh, sceneryGeometry, voxMat } from './models.js?v=7';
 
 const CH = 60, ROW = 3;
 const LATS = [-250, -170, -115, -80, -56, -40, -28, -20, -14, -9.5, -6.8, -5.2, 5.2, 6.8, 9.5, 14, 20, 28, 40, 56, 80, 115, 170, 250];
@@ -291,7 +291,8 @@ export class World {
     }
     return null;
   }
-  flatten(o) { o.im.setMatrixAt(o.k, _m.makeScale(0, 0, 0)); o.im.instanceMatrix.needsUpdate = true; }
+  mend() { for (const [o, m] of this.flat || []) { o.off = false; o.im.setMatrixAt(o.k, m); o.im.instanceMatrix.needsUpdate = true; } this.flat = []; }
+  flatten(o) { const m = new THREE.Matrix4(); o.im.getMatrixAt(o.k, m); (this.flat ||= []).push([o, m]); o.im.setMatrixAt(o.k, _m.makeScale(0, 0, 0)); o.im.instanceMatrix.needsUpdate = true; }
 
   // Herba amb vent a banda i banda del camí
   grass(chunk, s0, i) {

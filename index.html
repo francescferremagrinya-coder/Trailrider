@@ -10,7 +10,7 @@
 <title>Trailrider.cat</title>
 <link rel="icon" href="assets/logo.png">
 <link rel="preload" href="assets/press-start-2p-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/style.css?v=6">
+<link rel="stylesheet" href="css/style.css?v=7">
 <link rel="modulepreload" href="vendor/three.min.js">
 </head>
 <body data-state="load">
@@ -20,10 +20,9 @@
 
 <div id="hud">
   <div id="hearts" aria-label="Vides"></div>
-  <div id="score"><b id="pts">0</b><span id="combo"></span></div>
-  <div id="prog"><i id="progFill"></i><em id="progBike"></em><span id="progTxt"></span></div>
+  <div id="score"><b id="pts">0</b><div id="combo"><b id="mult"></b><i><em id="comboFill"></em></i></div></div>
+  <div id="prog"><i id="progFill"></i><em id="progGhost" hidden></em><em id="progBike"></em><span id="progTxt"></span><span id="gap"></span></div>
   <div id="speed"><b id="kmh">0</b><span>km/h</span></div>
-  <div id="turbo"><span>TURBO</span><div class="bar"><i id="turboFill"></i></div></div>
   <div id="warn" role="status"></div>
 </div>
 <div id="pops"></div>
@@ -31,7 +30,7 @@
 
 <div id="pads">
   <div class="pad" id="padL"><button class="btn" id="bL" aria-label="Esquerra">&#9664;</button><button class="btn" id="bR" aria-label="Dreta">&#9654;</button></div>
-  <div class="pad" id="padR"><button class="btn" id="bW"><i id="wheelieFill"></i><span>WHEELIE</span></button></div>
+  <div class="pad" id="padR"><button class="btn" id="bT"><i id="turboFill"></i><span>TURBO</span></button><button class="btn" id="bW"><i id="wheelieFill"></i><span>WHEELIE</span></button></div>
 </div>
 
 <div id="top">
@@ -45,7 +44,7 @@
     <button class="go" data-theme="terra">CAMÍ DE TERRA<small id="bestTerra"></small></button>
     <button class="go" data-theme="muntanya">PORT DE MUNTANYA<small id="bestMuntanya"></small></button>
     <button class="alt" id="optBtn">OPCIONS</button>
-    <small id="ver">versió 6</small>
+    <small id="ver">versió 7</small>
   </nav>
 </section>
 
@@ -65,6 +64,8 @@
   <button class="alt" data-act="menu">MENÚ</button>
 </section>
 
+<div id="retry" role="button" aria-label="Tornar a jugar"><b id="retryGoal"></b><span>TOCA PER TORNAR-HI</span></div>
+
 <section class="screen panel" id="end">
   <h2 id="endTitle"></h2>
   <p id="endSub"></p>
@@ -76,6 +77,6 @@
 
 <div id="fatal" hidden></div>
 <audio id="bgm" src="assets/music.mp3" loop preload="auto" playsinline></audio>
-<script type="module" src="js/main.js?v=6"></script>
+<script type="module" src="js/main.js?v=7"></script>
 </body>
 </html>

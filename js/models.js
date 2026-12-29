@@ -1,5 +1,5 @@
 import * as THREE from '../vendor/three.min.js';
-import { Vox } from './voxel.js?v=6';
+import { Vox } from './voxel.js?v=7';
 
 export const voxMat = new THREE.MeshLambertMaterial({ vertexColors: true });
 const glossMat = new THREE.MeshPhongMaterial({ vertexColors: true, specular: 0x5a5550, shininess: 38 });
