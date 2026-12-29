@@ -37,21 +37,26 @@ function wheelVox(R, w) {
   const v = new Vox(0.025);
   v.fill(-w, -R, -R, w, R, R, (x, y, z) => {
     const r = Math.hypot(y, z), side = Math.abs(x) / w;
-    return r <= R - side * side * 0.035 && r >= R * 0.64;
+    return r <= R - side * side * 0.035 && r >= R * 0.7;
   }, (x, y, z) => {
     const r = Math.hypot(y, z), a = Math.floor((Math.atan2(y, z) / Math.PI + 1) * 13);
-    if (r < R * 0.72) return C.silverLo;
+    if (r < R * 0.78) return BIKE.rim;
     if (r < R - 0.045) return C.black;
     const stagger = Math.abs(x) < w * 0.45 ? 0 : 1;
     return (a + stagger) % 2 ? C.light : 0x111112;
   });
-  for (let i = 0; i < 6; i++) {
-    const a = i / 6 * Math.PI * 2;
-    v.cap([0, 0, 0], [0, Math.sin(a) * R * 0.66, Math.cos(a) * R * 0.66], 0.016, 0.016, C.grey);
+  for (let i = 0; i < 12; i++) {
+    const a = i / 12 * Math.PI * 2, x = i % 2 ? 0.028 : -0.028;
+    v.cap([x, 0, 0], [0, Math.sin(a) * R * 0.72, Math.cos(a) * R * 0.72], 0.0135, 0.0135, C.grey);
   }
-  v.cap([-w * 0.8, 0, 0], [w * 0.8, 0, 0], 0.045, 0.045, C.silverLo);
+  // disc de fre i botó
+  v.fill(-w, -0.13, -0.13, w, 0.13, 0.13, (x, y, z) => Math.abs(x) > w - 0.03 && Math.hypot(y, z) < 0.13, (x, y, z) => (Math.hypot(y, z) > 0.07 ? C.silver : null));
+  v.cap([-w * 0.8, 0, 0], [w * 0.8, 0, 0], 0.045, 0.045, C.dark);
   return v;
 }
+
+// Yamaha XT660Z Ténéré del 2009 en blanc
+const BIKE = { white: 0xf4f5f5, white2: 0xdfe2e4, plastic: 0x1b1b1d, frame: 0x101012, rim: 0x19191b, accent: 0xc8201c };
 
 export function makeBike() {
   const root = new THREE.Group();      // contacte de la roda del darrere amb el terra
@@ -59,71 +64,113 @@ export function makeBike() {
   root.add(pitch);
 
   const rear = new THREE.Group(); rear.position.set(0, 0.33, 0); rear.add(mesh(wheelVox(0.33, 0.085)));
-  const steer = new THREE.Group(); steer.position.set(0, 0, -1.18);
-  const front = new THREE.Group(); front.position.set(0, 0.35, -0.26); front.add(mesh(wheelVox(0.35, 0.06)));
+  const steer = new THREE.Group(); steer.position.set(0, 0, -1.2);
+  const front = new THREE.Group(); front.position.set(0, 0.365, -0.3); front.add(mesh(wheelVox(0.365, 0.055)));
   steer.add(front);
 
-  const b = new Vox(0.025);
-  b.box2(0.1, 0.27, -0.6, 0.14, 0.37, 0.05, C.silverLo);
-  b.box(-0.17, 0.32, -0.98, 0.17, 0.66, -0.5, (x, y) => Math.floor(y / 0.05) % 2 ? C.mid : C.dark);
-  b.box2(0.16, 0.38, -0.86, 0.205, 0.54, -0.64, C.silverLo);
-  b.box(-0.14, 0.23, -1.02, 0.14, 0.31, -0.5, C.silver);
-  b.cap2([0.13, 0.66, -0.55], [0.11, 0.98, -1.1], 0.035, 0.035, C.redLo);
-  b.ell(0, 0.93, -0.82, 0.2, 0.18, 0.32, (x, y, z) => {
-    if (y < 0.86 && Math.abs(x) > 0.1) return C.red;
-    if (Math.abs(x) < 0.03) return C.redHot;
-    return y > 1.0 ? C.white : C.silver;
+  const B = BIKE, b = new Vox(0.025), radial = (y, z) => Math.hypot(y - 0.33, z);
+  // basculant, xassís, motor monocilíndric i cubrecàrter
+  b.box2(0.1, 0.29, -0.62, 0.14, 0.37, 0.05, B.frame);
+  b.box(-0.16, 0.36, -0.98, 0.16, 0.6, -0.5, (x, y) => (Math.abs(x) > 0.13 ? 0x55575a : C.dark));
+  b.box2(0.15, 0.4, -0.84, 0.2, 0.56, -0.64, 0x6a6c70);
+  b.box(-0.1, 0.6, -0.96, 0.1, 0.8, -0.72, (x, y) => (Math.floor(y / 0.05) % 2 ? C.mid : 0x55575a));
+  b.fill(-0.14, 0.2, -1.12, 0.14, 0.52, -0.5, (x, y, z) => { const h = z < -0.98 ? 0.23 + (-0.98 - z) * 1.9 : 0.23; return y > h && y < h + (z < -0.98 ? 0.11 : 0.09); }, C.silver);
+  b.cap2([0.13, 0.36, -0.52], [0.12, 0.88, -0.42], 0.03, 0.03, B.frame);
+  b.cap2([0.11, 0.42, -1.0], [0.09, 1.0, -1.16], 0.028, 0.028, B.frame);
+  b.cap2([0.12, 0.84, -0.42], [0.1, 0.86, 0.2], 0.026, 0.026, B.frame);
+  b.box2(0.13, 0.64, -1.14, 0.2, 0.86, -1.08, 0x2c3034);
+  // dipòsit de 23 litres: centre negre i costats blancs fins al carenat
+  b.fill(-0.14, 0.82, -1.14, 0.14, 1.12, -0.5, (x, y, z) => y < 0.98 + Math.min(0.12, -0.5 - z), B.plastic);
+  b.fill(-0.25, 0.68, -1.3, 0.25, 1.12, -0.5, (x, y, z) => {
+    const e = Math.abs(x), k = (z + 1.3) / 0.8;                       // 0 davant, 1 seient
+    const hi = 1.1 - Math.max(0, k - 0.55) * 0.42, lo = 0.72 + k * 0.14, wide = 0.24 - Math.abs(k - 0.35) * 0.1;
+    return e > 0.13 && e < wide && y > lo && y < hi;
+  }, (x, y, z) => {
+    const k = (z + 1.3) / 0.8, lo = 0.72 + k * 0.14;
+    return y < lo + 0.075 ? B.plastic : y < lo + 0.1 ? B.accent : B.white;
   });
-  b.cap2([0.2, 0.84, -1.0], [0.18, 0.72, -0.78], 0.05, 0.035, (x, y) => y > 0.82 ? C.white : C.red);
-  b.box(-0.13, 0.85, -0.6, 0.13, 0.925, 0.14, C.dark);
-  // cua blanca, pilot rodó i intermitents
-  b.box(-0.14, 0.79, -0.16, 0.14, 0.85, 0.27, C.white);
-  b.box2(0.12, 0.7, -0.2, 0.155, 0.8, 0.22, (x, y, z) => z > 0.05 ? C.red : C.white2);
-  b.box(-0.1, 0.65, -0.1, 0.1, 0.79, 0.24, C.black);
-  b.cap2([0.09, 0.72, 0.2], [0.2, 0.72, 0.22], 0.016, 0.016, C.black);
-  b.box(-0.055, 0.42, 0.355, 0.055, 0.52, 0.385, C.black);
-  b.box(-0.05, 0.5, 0.24, 0.05, 0.68, 0.385, C.black);
-  // dos escapaments platejats
-  b.cap2([0.19, 0.4, -0.55], [0.235, 0.5, 0.2], 0.05, 0.06, (x, y, z) => z > 0.19 ? C.white : z > 0.14 ? C.silverLo : C.silver);
-  b.cap2([0.235, 0.505, 0.22], [0.237, 0.51, 0.3], 0.028, 0.028, -1);
-  b.cap2([0.19, 0.4, -0.55], [0.1, 0.45, -1.02], 0.03, 0.03, C.boot);
+  // seient de dos nivells i tapes laterals
+  b.box(-0.13, 0.86, -0.56, 0.13, 0.925, -0.12, C.dark);
+  b.box(-0.13, 0.88, -0.14, 0.13, 0.975, 0.16, C.dark);
+  b.fill(-0.19, 0.72, -0.5, 0.19, 0.9, 0.24, (x, y, z) => { const k = (z + 0.5) / 0.74; return Math.abs(x) > 0.12 && Math.abs(x) < 0.18 - k * 0.03 && y > 0.72 + k * 0.11 && y < 0.87 + k * 0.05; },
+    (x, y, z) => (z < -0.38 ? B.plastic : B.white));
+  // portapaquets, anses i parafang llarg
+  b.box(-0.1, 0.92, 0.16, 0.1, 0.95, 0.34, B.plastic);
+  b.cap2([0.15, 0.93, -0.08], [0.15, 0.96, 0.32], 0.018, 0.018, B.plastic);
+  b.cap([-0.15, 0.96, 0.32], [0.15, 0.96, 0.32], 0.018, 0.018, B.plastic);
+  b.box(-0.1, 0.8, -0.1, 0.1, 0.88, 0.28, B.plastic);
+  b.fill(-0.075, 0.42, 0.22, 0.075, 0.84, 0.42, (x, y, z) => radial(y, z) > 0.36 && Math.abs(z - (0.4 - Math.max(0, y - 0.6) * 0.35)) < 0.03, B.plastic);
+  b.cap2([0.07, 0.72, 0.36], [0.19, 0.72, 0.35], 0.016, 0.016, B.plastic);
+  // dos silenciadors alts, un per banda
+  b.cap2([0.08, 0.62, -0.98], [0.16, 0.5, -0.5], 0.026, 0.026, 0x6a5a48);
+  b.cap2([0.16, 0.5, -0.5], [0.18, 0.68, -0.28], 0.028, 0.028, 0x6a5a48);
+  b.cap2([0.19, 0.69, -0.26], [0.225, 0.83, 0.28], 0.062, 0.066, (x, y, z) => {
+    if (z > 0.24) return B.plastic;
+    return Math.abs(x) > 0.215 && z < 0.12 && z > -0.2 ? B.plastic : C.silver;
+  });
+  b.cap2([0.228, 0.84, 0.32], [0.232, 0.85, 0.4], 0.027, 0.027, -1);
   b.box2(0.15, 0.36, -0.58, 0.32, 0.39, -0.53, C.grey);
+  // carenat de raid: alt, estret i amb morro
+  b.fill(-0.19, 0.93, -1.52, 0.19, 1.34, -1.14, (x, y, z) => {
+    const t = (y - 0.93) / 0.41, nose = -1.5 + t * 0.17, w = 0.13 + 0.055 * Math.sin(Math.min(1, t * 1.15) * Math.PI) - Math.max(0, -1.38 - z) * 0.35;
+    return Math.abs(x) < w && z > nose && (z < nose + 0.09 || Math.abs(x) > w - 0.045);
+  }, (x, y, z) => {
+    const t = (y - 0.93) / 0.41, nose = -1.5 + t * 0.17;
+    if (Math.abs(x) < 0.09 && z < nose + 0.07) return 0x15181b;
+    return t < 0.1 ? B.plastic : B.white;
+  });
+  b.box(-0.12, 1.16, -1.24, 0.12, 1.3, -1.19, (x, y) => (Math.abs(x) < 0.09 && y > 1.19 && y < 1.27 ? 0x8fa39a : B.plastic));
+  b.cap2([0.15, 1.02, -1.3], [0.25, 1.02, -1.29], 0.015, 0.015, B.plastic);
 
   const lights = new Vox(0.025);
-  lights.fill(-0.075, 0.655, 0.24, 0.075, 0.8, 0.275, (x, y) => Math.hypot(x, y - 0.725) < 0.075,
-    (x, y) => Math.hypot(x, y - 0.725) < 0.042 ? C.tail : C.tailLo);
-  lights.box2(0.19, 0.695, 0.2, 0.25, 0.745, 0.26, 0xf67917);
+  lights.box(-0.065, 0.81, 0.27, 0.065, 0.875, 0.31, (x, y) => (Math.abs(x) < 0.03 ? C.tail : C.tailLo));
+  lights.box2(0.185, 0.695, 0.33, 0.24, 0.745, 0.38, 0xf67917);
+  lights.box2(0.24, 0.995, -1.32, 0.29, 1.045, -1.27, 0xf67917);
   const tail = mesh(lights, glowMat);
 
-  const plate = new THREE.Mesh(new THREE.PlaneGeometry(0.31, 0.19), new THREE.MeshLambertMaterial({
-    map: canvasTexture(62, 38, (g, w, h) => {
-      g.fillStyle = '#0a0a0a'; g.fillRect(0, 0, w, h);
-      g.fillStyle = '#e6e6e4'; g.fillRect(2, 2, w - 4, h - 4);
-      g.fillStyle = '#111'; g.font = 'bold 17px monospace'; g.textAlign = 'center';
-      g.fillText('TR·CAT', w / 2, 25, w - 8);
-    }),
-  }));
-  plate.position.set(0, 0.52, 0.402); plate.rotation.x = -0.12;
+  // dos fars, un sobre l'altre
+  const lamp = new Vox(0.0225);
+  for (const [y, z] of [[1.035, -1.475], [1.18, -1.415]]) {
+    lamp.fill(-0.07, y - 0.07, z - 0.03, 0.07, y + 0.07, z + 0.02, (x, yy) => Math.hypot(x, yy - y) < 0.064, (x, yy) => (Math.hypot(x, yy - y) < 0.045 ? 0xfff6d8 : 0xb9c4cc));
+  }
 
-  // direcció: forquilla, manillar, retrovisors i far
-  const f = new Vox(0.025);
-  f.cap2([0.095, 0.35, -0.26], [0.095, 1.04, 0.05], 0.03, 0.03, (x, y) => y > 0.7 ? C.silver : C.silverLo);
-  f.fill(-0.075, 0.6, -0.62, 0.075, 0.8, 0.02, (x, y, z) => { const r = Math.hypot(y - 0.35, z + 0.26); return r > 0.385 && r < 0.425; }, C.white);
-  f.cap2([0, 1.06, 0.06], [0.3, 1.13, 0.12], 0.022, 0.022, C.grey);
-  f.cap2([0.28, 1.125, 0.115], [0.42, 1.13, 0.16], 0.03, 0.03, C.black);
-  f.cap2([0.33, 1.13, 0.1], [0.41, 1.31, 0.06], 0.014, 0.014, C.black);
-  f.fill(-0.5, 1.29, 0.02, 0.5, 1.41, 0.09, (x, y) => Math.hypot(Math.abs(x) - 0.435, y - 1.35) < 0.062,
-    (x, y, z) => z > 0.06 && Math.hypot(Math.abs(x) - 0.435, y - 1.35) < 0.042 ? 0x9fb4c4 : C.dark);
-  f.box(-0.15, 0.93, -0.12, 0.15, 1.16, 0.02, (x, y) => y > 1.08 ? C.redHot : C.white);
-  f.box(-0.11, 1.15, -0.08, 0.11, 1.27, -0.04, 0x3f4a55);
-  f.box(-0.07, 1.1, 0.02, 0.07, 1.16, 0.05, C.dark);
-  steer.add(mesh(f));
-  const lamp = new Vox(0.025);
-  lamp.fill(-0.08, 0.95, -0.15, 0.08, 1.1, -0.12, (x, y) => Math.hypot(x, y - 1.02) < 0.075, 0xfff3c8);
-  steer.add(mesh(lamp, glowMat));
+  // pantalla transparent i alta
+  const glass = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.34, 6, 1), new THREE.MeshLambertMaterial({ color: 0xa9c0cf, transparent: true, opacity: 0.42, side: THREE.DoubleSide, depthWrite: false }));
+  const gp = glass.geometry.attributes.position;
+  for (let i = 0; i < gp.count; i++) { const x = gp.getX(i) * (gp.getY(i) > 0 ? 0.74 : 1); gp.setX(i, x); gp.setZ(i, x * x * 3.4); }
+  glass.geometry.computeVertexNormals();
+  glass.position.set(0, 1.47, -1.265); glass.rotation.x = -0.36;
+
+  const label = (w, h, draw) => new THREE.MeshLambertMaterial({ map: canvasTexture(w, h, draw), transparent: true, alphaTest: 0.4 });
+  const plate = new THREE.Mesh(new THREE.PlaneGeometry(0.29, 0.18), label(62, 38, (g, w, h) => {
+    g.fillStyle = '#0a0a0a'; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#e6e6e4'; g.fillRect(2, 2, w - 4, h - 4);
+    g.fillStyle = '#111'; g.font = 'bold 17px monospace'; g.textAlign = 'center';
+    g.fillText('TR·CAT', w / 2, 25, w - 8);
+  }));
+  plate.position.set(0, 0.55, 0.445); plate.rotation.x = -0.1;
+  const name = label(128, 26, (g, w) => {
+    g.fillStyle = '#17181a'; g.font = 'italic 900 23px Arial, sans-serif'; g.textAlign = 'center'; g.fillText('TÉNÉRÉ', w / 2, 23, w - 6);
+  });
 
   const chassis = new THREE.Group();
-  chassis.add(mesh(b), tail, plate);
+  chassis.add(mesh(b), tail, mesh(lamp, glowMat), glass, plate);
+  for (const sd of [-1, 1]) {
+    const t = new THREE.Mesh(new THREE.PlaneGeometry(0.44, 0.09), name);
+    t.position.set(sd * 0.253, 0.965, -0.97); t.rotation.y = sd * Math.PI / 2;
+    chassis.add(t);
+  }
+
+  // direcció: forquilla llarga, parafang blanc baix, manillar ample i retrovisors
+  const f = new Vox(0.025);
+  f.cap2([0.095, 0.365, -0.3], [0.095, 0.72, -0.17], 0.034, 0.034, B.plastic);
+  f.cap2([0.095, 0.72, -0.17], [0.095, 1.06, -0.03], 0.027, 0.027, C.silver);
+  f.fill(-0.075, 0.5, -0.75, 0.075, 0.86, 0.14, (x, y, z) => { const r = Math.hypot(y - 0.365, z + 0.3), a = Math.atan2(z + 0.3, y - 0.365); return r > 0.39 && r < 0.425 && a > -1.05 && a < 1.2; }, B.white);
+  f.cap2([0, 1.08, 0.04], [0.3, 1.13, 0.13], 0.022, 0.022, B.plastic);
+  f.cap2([0.28, 1.125, 0.13], [0.42, 1.13, 0.17], 0.03, 0.03, C.black);
+  f.cap2([0.33, 1.13, 0.11], [0.41, 1.35, 0.06], 0.014, 0.014, C.black);
+  f.box2(0.35, 1.33, 0.02, 0.51, 1.43, 0.08, (x, y, z) => (z > 0.05 && x > 0.37 && x < 0.49 && y > 1.345 && y < 1.415 ? 0x9fb4c4 : z > 0.05 && x < -0.37 && x > -0.49 && y > 1.345 && y < 1.415 ? 0x9fb4c4 : C.dark));
+  steer.add(mesh(f));
   pitch.add(rear, steer, chassis);
 
   // pilot
