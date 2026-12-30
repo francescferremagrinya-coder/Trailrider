@@ -1,12 +1,13 @@
 import * as THREE from '../vendor/three.min.js';
-import { ROAD, Track, clamp, lerp, rng, smooth } from './track.js?v=11';
-import { World } from './world.js?v=11';
-import { makeBike, obstacleGeometries, voxMat } from './models.js?v=11';
-import { Particles } from './fx.js?v=11';
-import { audio, sfx } from './audio.js?v=11';
-import { Post } from './post.js?v=11';
-import { CASCS, MOTOS, SPEED, STAGES, goalText } from './stages.js?v=11';
-import { THEMES } from './track.js?v=11';
+import { ROAD, Track, clamp, lerp, rng, smooth } from './track.js?v=12';
+import { World } from './world.js?v=12';
+import { makeBike, obstacleGeometries, voxMat } from './models.js?v=12';
+import { Particles } from './fx.js?v=12';
+import { audio, sfx } from './audio.js?v=12';
+import { Post } from './post.js?v=12';
+import { CASCS, MOTOS, SPEED, STAGES, goalText } from './stages.js?v=12';
+import { THEMES } from './track.js?v=12';
+import { flush, forget, online, player, ranking, rename, send, why } from './online.js?v=12';
 
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -88,7 +89,7 @@ let track, world, G, stage = STAGES[1], state = 'load', time = 0;
 const obsGeo = obstacleGeometries(ROAD);
 const V = () => new THREE.Vector3(), v1 = V(), v2 = V(), v3 = V(), camPos = V(), camLook = V();
 
-const FRONT = new Set(['menu', 'options', 'map', 'garage']);
+const FRONT = new Set(['menu', 'options', 'map', 'garage', 'rank']);
 function setState(s) { state = s; document.body.dataset.state = s; }
 
 function loadStage(st) {
@@ -592,6 +593,8 @@ function settle(won) {
   if (rec) store.set('ghost10.' + stage.id, { len: track.length, d: G.rec });
   saveProg();
   const opened = STAGES.filter((_, i) => !before[i] && unlocked(i));
+  const run = G; rankLine(null);
+  send({ fase: stage.id, moto: prog.moto, casc: prog.casc, punts: pts, temps: +Math.max(0.01, G.t).toFixed(2), metres: won ? track.length : Math.max(0, Math.min(track.length, Math.round(G.s))), arribat: won, estrelles: got.filter(Boolean).length, motiu: won ? null : G.reason || 'vida', mobil: touch, versio: 12 }).then((r) => { if (run === G) rankLine(r); });
   return (G.res = { won, pts, rec, bonus, got, fresh, opened, crono, miss: G.best - pts, left: Math.max(1, Math.round(track.length - G.s)) });
 }
 const goal = (r) => (r.crono ? 'Et faltaven ' + r.left + ' m' : r.rec ? 'NOU RÈCORD: ' + fmt(r.pts) + '!' : r.miss <= 0 ? 'HAS EMPATAT EL TEU RÈCORD!' : (r.miss === 1 ? "T'ha faltat 1 punt" : "T'han faltat " + fmt(r.miss) + ' punts') + ' per al rècord');
@@ -601,6 +604,45 @@ function nextPrize() {
   if (!all) return 'Tens tot el garatge!';
   return prog.pts >= all.cost ? 'Ja pots comprar «' + all.name + '» al garatge!' : 'Et falten ' + fmt(all.cost - prog.pts) + ' punts per a «' + all.name + '»';
 }
+
+// Rànquing: la línia del final de partida i la pantalla
+const rk = { i: 0, days: null, n: 0 };
+function rankLine(r) {
+  $('endRank').hidden = !online || (!!player() && !r);
+  $('endRank').textContent = !player() ? 'POSA EL TEU NOM AL RÀNQUING' : r?.millor ? `ETS EL NÚMERO ${r.pos} DEL RÀNQUING!` : r ? `RÀNQUING: ETS EL NÚMERO ${r.pos}` : '';
+}
+const rkTabs = [{ id: 'total', name: 'Total', sub: 'Suma de la millor partida de cada fase' }, ...STAGES];
+const cell = (tag, text, cls) => { const e = document.createElement(tag); e.textContent = text; if (cls) e.className = cls; return e; };
+async function drawRank() {
+  const t = rkTabs[rk.i], n = ++rk.n, me = player();
+  $('rkName').textContent = t.name; $('rkInfo').textContent = t.mode === 'crono' ? 'Millor temps' : t.id === 'total' ? t.sub : 'Millor puntuació';
+  document.querySelectorAll('[data-days]').forEach((b) => b.classList.toggle('sel', b.dataset.days === String(rk.days ?? '')));
+  $('nickLbl').textContent = me ? 'Jugues com a ' + me.nom : 'Posa un nom per sortir-hi. El veurà tothom.'; $('nickOk').textContent = me ? 'CANVIA' : 'APUNTA-M\'HI'; $('nickDel').hidden = !me;
+  $('rkList').replaceChildren(cell('li', 'Carregant...', 'msg'));
+  let rows; try { rows = await ranking(t.id, rk.days); } catch (e) { if (n === rk.n) $('rkList').replaceChildren(cell('li', why(e), 'msg')); return; }
+  if (n !== rk.n) return;
+  if (!rows.length) return $('rkList').replaceChildren(cell('li', 'Encara no hi ha ningú. Sigues el primer!', 'msg'));
+  $('rkList').replaceChildren(...rows.map((r) => {
+    const li = document.createElement('li'), v = Number(r.valor); if (r.jo) li.className = 'jo'; if (r.pos < 4) li.dataset.top = r.pos;
+    const who = cell('span', r.nom), m = MOTOS.find((q) => q.id === r.moto); if (m) who.append(cell('small', m.name));
+    li.append(cell('i', r.pos), who, cell('b', t.mode === 'crono' ? v.toFixed(2).replace('.', ',') + ' s' : fmt(v))); return li;
+  }));
+}
+$('rkPrev').onclick = () => { rk.i = (rk.i + rkTabs.length - 1) % rkTabs.length; drawRank(); };
+$('rkNext').onclick = () => { rk.i = (rk.i + 1) % rkTabs.length; drawRank(); };
+document.querySelectorAll('[data-days]').forEach((b) => { b.onclick = () => { rk.days = b.dataset.days ? +b.dataset.days : null; drawRank(); }; });
+$('nick').onsubmit = async (e) => {
+  e.preventDefault(); $('nickMsg').textContent = ''; $('nickOk').disabled = true;
+  try { await rename($('nickIn').value); $('nickIn').value = ''; $('nickIn').blur(); drawRank(); $('nickMsg').textContent = 'Fet!'; } catch (x) { $('nickMsg').textContent = why(x); }
+  $('nickOk').disabled = false;
+};
+$('nickDel').onclick = async () => {
+  if ($('nickDel').dataset.sure !== '1') { $('nickDel').dataset.sure = '1'; $('nickDel').textContent = 'Segur? Torna a tocar per esborrar-ho'; return; }
+  try { await forget(); $('nickMsg').textContent = 'Esborrat'; drawRank(); } catch (x) { $('nickMsg').textContent = why(x); }
+  resetDel();
+};
+const resetDel = () => { $('nickDel').dataset.sure = ''; $('nickDel').textContent = 'Esborra el meu nom i les meves marques'; };
+$('rankBtn').hidden = !online; addEventListener('online', () => flush()); flush();
 
 function win() {
   setState('win'); audio.stop(); sfx.win(); G.endT = 0; G.nitro = 0;
@@ -829,6 +871,7 @@ function loop(now) {
 // ── CONTROLS ─────────────────────────────────────────
 const KEYS = { Shift: 'boost', ArrowDown: 'boost', s: 'boost', S: 'boost', ArrowLeft: 'left', a: 'left', A: 'left', ArrowRight: 'right', d: 'right', D: 'right', ArrowUp: 'wheelie', w: 'wheelie', W: 'wheelie', ' ': 'wheelie' };
 addEventListener('keydown', (e) => {
+  if (e.target.tagName === 'INPUT') { if (e.key === 'Escape') e.target.blur(); return; }
   if (e.key === 'Escape' || e.key === 'p' || e.key === 'P') { if (state === 'pause') resume(); else if (state !== 'menu' && FRONT.has(state)) ACTS.menu(); else pause(); return; }
   if (state === 'garage' && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { step1(e.key === 'ArrowLeft' ? -1 : 1); e.preventDefault(); return; }
   if (state === 'menu' && !e.repeat && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
@@ -886,6 +929,7 @@ $('optBack').addEventListener('click', closeOptions);
 const ACTS = {
   menu: toMenu, replay: () => startGame(stage, true), map: () => { toMenu(); openMap(); }, garage: () => { toMenu(); openGarage(); },
   next: () => startGame(STAGES[STAGES.indexOf(stage) + 1]),
+  rank: () => { if (state === 'end') { rk.i = 1 + STAGES.indexOf(stage); rk.days = null; } if (state !== 'menu') toMenu(); setState('rank'); $('nickMsg').textContent = ''; resetDel(); drawRank(); },
 };
 document.querySelectorAll('[data-act]').forEach((b) => b.addEventListener('click', () => ACTS[b.dataset.act]()));
 
@@ -898,7 +942,7 @@ function openMap() {
   let focus = null;
   $('stages').replaceChildren(...STAGES.map((st, i) => {
     const open = unlocked(i), t = THEMES[st.theme], c = el('button', 'stage' + (open ? '' : ' locked')), pic = el('span', 'pic');
-    pic.style.background = `url(img/fase-${st.id}.jpg?v=11) center/cover, linear-gradient(${css(t.sky.top)},${css(t.sky.low)} 60%,${css(t.grass[2])} 60%)`;
+    pic.style.background = `url(img/fase-${st.id}.jpg?v=12) center/cover, linear-gradient(${css(t.sky.top)},${css(t.sky.low)} 60%,${css(t.grass[2])} 60%)`;
     pic.append(el('i', '', String(i + 1)));
     c.append(pic, el('strong', '', st.name), el('em', '', st.sub));
     if (open) {

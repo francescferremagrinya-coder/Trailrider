@@ -10,7 +10,7 @@
 <title>Trailrider.cat</title>
 <link rel="icon" href="assets/logo.png">
 <link rel="preload" href="assets/press-start-2p-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/style.css?v=11">
+<link rel="stylesheet" href="css/style.css?v=12">
 <link rel="modulepreload" href="vendor/three.min.js">
 </head>
 <body data-state="load">
@@ -47,8 +47,9 @@
     <p class="wallet"></p>
     <button class="go" id="mapBtn">JUGAR</button>
     <button class="go two" id="garBtn">GARATGE</button>
+    <button class="go two" id="rankBtn" data-act="rank" hidden>RÀNQUING</button>
     <button class="alt" id="optBtn">OPCIONS</button>
-    <small id="ver">versió 11</small>
+    <small id="ver">versió 12</small>
   </nav>
 </section>
 
@@ -64,6 +65,16 @@
     <div class="pick"><button class="alt sm" id="itPrev" aria-label="Anterior">&#9664;</button><div><strong id="itName"></strong><em id="itInfo"></em><small id="itPos"></small></div><button class="alt sm" id="itNext" aria-label="Següent">&#9654;</button></div>
     <ul id="itStats"></ul>
     <button class="go" id="itBuy"></button><small id="itMiss"></small>
+  </div>
+</section>
+
+<section class="screen" id="rank">
+  <header><button class="alt sm" data-act="menu" aria-label="Tornar">&#9664;</button><h2>RÀNQUING</h2></header>
+  <div id="board">
+    <div class="pick"><button class="alt sm" id="rkPrev" aria-label="Anterior">&#9664;</button><div><strong id="rkName"></strong><em id="rkInfo"></em></div><button class="alt sm" id="rkNext" aria-label="Següent">&#9654;</button></div>
+    <div class="tabs"><button data-days="">DE SEMPRE</button><button data-days="7">7 DIES</button></div>
+    <ol id="rkList" aria-live="polite"></ol>
+    <form id="nick"><label for="nickIn" id="nickLbl"></label><div class="row"><input id="nickIn" maxlength="14" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done"><button class="go" id="nickOk"></button></div><small id="nickMsg" role="status"></small><button type="button" id="nickDel" hidden>Esborra el meu nom i les meves marques</button></form>
   </div>
 </section>
 
@@ -92,12 +103,13 @@
   <p id="endPts"></p>
   <p id="endBest"></p>
   <p id="endPrize"></p>
+  <button class="alt" id="endRank" data-act="rank" hidden></button>
   <button class="go" id="endNext" data-act="next"></button>
   <div class="row"><button class="alt" data-act="replay">REPETIR</button><button class="alt" data-act="map">FASES</button><button class="alt" data-act="garage">GARATGE</button></div>
 </section>
 
 <div id="fatal" hidden></div>
 <audio id="bgm" src="assets/music.mp3" loop preload="auto" playsinline></audio>
-<script type="module" src="js/main.js?v=11"></script>
+<script type="module" src="js/main.js?v=12"></script>
 </body>
 </html>

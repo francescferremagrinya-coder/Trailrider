@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Tauler de Trailrider</title>
+<link rel="icon" href="assets/logo.png">
+<style>
+:root{color-scheme:light;--bg:#f6f4f1;--card:#fff;--ink:#1c1917;--soft:#6b625b;--line:#e6e1db;--mark:#d6600f;--wash:#fbeee4;--good:#1d7a35;--bad:#b3261e}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#121010;--card:#1b1817;--ink:#f3eeea;--soft:#a89e96;--line:#332e2b;--mark:#e76624;--wash:#3a2418;--good:#5fcf7a;--bad:#ff8f86}}
+*{box-sizing:border-box;margin:0}[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;padding:20px max(16px,env(safe-area-inset-right)) 48px max(16px,env(safe-area-inset-left))}
+main,.top{max-width:1120px;margin:0 auto}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin-bottom:20px}h1{font-size:22px;font-weight:650;margin-right:auto}
+h2{font-size:15px;font-weight:600}.sub{color:var(--soft);font-size:13px}
+button,input{font:inherit;color:inherit}button{cursor:pointer;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 13px;min-height:40px}
+button:hover{border-color:var(--soft)}:focus-visible{outline:2px solid var(--mark);outline-offset:2px}
+.seg{display:flex}.seg button{border-radius:0;margin-left:-1px}.seg button:first-child{border-radius:8px 0 0 8px}.seg button:last-child{border-radius:0 8px 8px 0}.seg [aria-pressed=true]{background:var(--ink);color:var(--card);border-color:var(--ink)}
+.kpi{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;min-width:0}
+.kpi b{display:block;font-size:30px;font-weight:650;line-height:1.25}.kpi .up{color:var(--good)}.kpi .down{color:var(--bad)}.kpi .sub{display:block}
+.grid{display:grid;grid-template-columns:repeat(6,1fr);gap:12px}.w6{grid-column:span 6}.w4{grid-column:span 4}.w2{grid-column:span 2}
+.plot{position:relative;height:200px;margin-top:14px;padding-left:44px}.plot .g{position:absolute;left:44px;right:0;border-top:1px solid var(--line)}.plot .g span{position:absolute;right:calc(100% + 8px);top:-9px;font-size:12px;line-height:18px;color:var(--soft);font-variant-numeric:tabular-nums}
+.cols{position:absolute;inset:0 0 0 44px;display:flex}.cols div{flex:1;display:flex;align-items:flex-end;justify-content:center;padding:0 1px;min-width:0}.cols i{display:block;width:100%;max-width:24px;background:var(--mark);border-radius:4px 4px 0 0}.cols div:hover{background:var(--wash)}
+.xs{display:flex;justify-content:space-between;padding:6px 0 0 44px;font-size:12px;color:var(--soft)}
+table{width:100%;border-collapse:collapse;margin-top:10px}th{font-size:12px;font-weight:500;color:var(--soft);text-align:left;padding:6px 10px 6px 0;border-bottom:1px solid var(--line)}td{padding:8px 10px 8px 0;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}tr:last-child td{border-bottom:0}
+.n{text-align:right;padding-right:16px}.bar{display:grid;grid-template-columns:1fr 46px;align-items:center;gap:8px;min-width:110px}.bar span{height:12px;border-radius:0 4px 4px 0;background:var(--mark);display:block}.bar .t{background:var(--wash);border-radius:0 4px 4px 0}
+.list{list-style:none;padding:0;margin-top:12px;display:grid;gap:11px}.list li{display:grid;grid-template-columns:1fr auto;gap:3px 10px;font-size:14px}.list i{grid-column:1/3;height:8px;border-radius:0 4px 4px 0;background:var(--mark)}.list b{font-weight:600}
+.scroll{overflow-x:auto}.off{color:var(--soft);text-decoration:line-through}td button{min-height:32px;padding:4px 10px;font-size:13px}
+details{margin-top:12px;font-size:14px}summary{cursor:pointer;color:var(--soft)}
+#tip{position:fixed;z-index:5;pointer-events:none;background:var(--ink);color:var(--card);font-size:13px;padding:6px 10px;border-radius:7px;white-space:nowrap;transform:translate(-50%,-130%)}
+#login{max-width:360px;margin:12vh auto 0;display:grid;gap:12px}#login input{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-size:16px;margin-top:4px}#login button{background:var(--mark);border-color:var(--mark);color:#fff;font-weight:600}#msg{color:var(--bad);font-size:14px;min-height:1.5em}
+@media (max-width:760px){.kpi{grid-template-columns:1fr 1fr}.w4,.w2{grid-column:span 6}.kpi b{font-size:25px}h1{width:100%}.hide{display:none}.bar{min-width:84px}}
+</style>
+</head>
+<body>
+<form id="login" class="card" hidden>
+  <h1>Tauler de Trailrider</h1>
+  <label>Correu<input id="mail" type="email" autocomplete="username" required></label>
+  <label>Contrasenya<input id="pass" type="password" autocomplete="current-password" required></label>
+  <button>Entrar</button><p id="msg" role="alert"></p>
+</form>
+<div id="app" hidden>
+  <div class="top"><h1>Tauler de Trailrider</h1>
+    <div class="seg" role="group" aria-label="Període"><button data-d="7">7 dies</button><button data-d="30">30 dies</button><button data-d="90">90 dies</button></div>
+    <button id="reload">Actualitza</button><button id="out">Surt</button></div>
+  <main>
+    <p id="err" class="sub" role="alert"></p>
+    <div class="kpi" id="kpi"></div>
+    <div class="grid">
+      <section class="card w6"><h2>Partides per dia</h2><div class="plot" id="plot"></div><div class="xs" id="xs"></div><details><summary>Veure-ho en taula</summary><div class="scroll"><table id="dayT"></table></div></details></section>
+      <section class="card w4"><h2>On s'encalla la gent</h2><p class="sub">Partides de cada fase que arriben al final</p><div class="scroll"><table id="fases"></table></div></section>
+      <section class="card w2"><h2>Per què perden</h2><ul class="list" id="motius"></ul></section>
+      <section class="card w4"><h2>Jugadors</h2><p class="sub">Els últims 200 amb nom. Si n'amagues un, desapareix del rànquing públic.</p><div class="scroll"><table id="jug"></table></div></section>
+      <section class="card w2"><h2>Motos més triades</h2><ul class="list" id="motos"></ul><h2 style="margin-top:24px">Cascos més triats</h2><ul class="list" id="cascs"></ul></section>
+    </div>
+  </main>
+</div>
+<div id="tip" hidden></div>
+<script type="module">
+import { ONLINE } from './js/config.js?v=12';
+import { CASCS, MOTOS } from './js/stages.js?v=12';
+const $ = (id) => document.getElementById(id), KEY = 'trailrider.tauler', base = ONLINE.url.replace(/\/$/, '');
+const nf = (n) => Number(n || 0).toLocaleString('ca'), pct = (a, b) => (b ? Math.round(a / b * 100) : 0);
+const el = (tag, txt, cls) => { const e = document.createElement(tag); if (txt !== undefined) e.textContent = txt; if (cls) e.className = cls; return e; };
+const day = (d) => new Date(d + 'T12:00').toLocaleDateString('ca', { day: 'numeric', month: 'short' });
+let ses = null, days = 30; try { ses = JSON.parse(localStorage.getItem(KEY)); } catch { /* buit */ }
+const keep = (s) => { ses = s && { a: s.access_token, r: s.refresh_token }; try { ses ? localStorage.setItem(KEY, JSON.stringify(ses)) : localStorage.removeItem(KEY); } catch { /* mode privat */ } };
+async function post(path, body, auth) {
+  const r = await fetch(base + path, { method: 'POST', headers: { apikey: ONLINE.key, 'Content-Type': 'application/json', ...(auth ? { Authorization: 'Bearer ' + ses.a } : {}) }, body: JSON.stringify(body) });
+  const t = await r.text(); let d = null; try { d = t ? JSON.parse(t) : null; } catch { /* no és JSON */ }
+  if (!r.ok) throw Object.assign(new Error(d?.message || d?.msg || d?.error_code || 'error'), { status: r.status }); return d;
+}
+async function rpc(fn, args) {
+  try { return await post('/rest/v1/rpc/' + fn, args, true); } catch (e) {
+    if (e.status !== 401 || !ses?.r) throw e;
+    keep(await post('/auth/v1/token?grant_type=refresh_token', { refresh_token: ses.r })); return post('/rest/v1/rpc/' + fn, args, true);
+  }
+}
+function show(app) { $('app').hidden = !app; $('login').hidden = app; }
+function tip(e, text) { e.addEventListener('pointerenter', () => { const b = e.getBoundingClientRect(), t = $('tip'); t.textContent = text; t.hidden = false; t.style.left = Math.min(innerWidth - 90, Math.max(90, b.left + b.width / 2)) + 'px'; t.style.top = b.top + (e.dataset.top ? +e.dataset.top : 0) + 'px'; }); e.addEventListener('pointerleave', () => { $('tip').hidden = true; }); }
+function row(cells, tag = 'td') { const tr = el('tr'); for (const c of cells) { const td = el(tag); if (c?.nodeType) td.append(c); else if (Array.isArray(c)) { td.className = c[1]; c[0]?.nodeType ? td.append(c[0]) : td.textContent = c[0]; } else td.textContent = c; tr.append(td); } return tr; }
+function bars(id, list, name) {
+  const top = Math.max(1, ...list.map((x) => x.n)), sum = list.reduce((a, x) => a + x.n, 0);
+  $(id).replaceChildren(...(list.length ? list.map((x) => { const li = el('li'), i = el('i'); i.style.width = x.n / top * 100 + '%'; li.append(el('span', name(x.id)), el('b', nf(x.n)), i); li.title = pct(x.n, sum) + '%'; return li; }) : [el('li', 'Encara no hi ha dades', 'sub')]));
+}
+const WHY = { vaca: 'Vaques', cavall: 'Cavalls', cotxe: 'Cotxes', arbre: 'Arbres', barranc: 'Barranc', vida: 'Sense vides', temps: 'Temps esgotat', patrulla: 'La patrulla' };
+function draw(d) {
+  const a = d.ara, b = d.abans, delta = (x, y, unit = '%') => { const s = el('span', undefined, 'sub'); if (!b.partides) { s.textContent = 'Sense període anterior'; return s; } const v = unit === '%' ? (y ? Math.round((x - y) / y * 100) : null) : x - y; if (v === null) { s.textContent = 'Abans, cap'; return s; } s.append(el('span', (v > 0 ? '▲ +' : v < 0 ? '▼ −' : '') + Math.abs(v) + (unit === '%' ? '%' : ' punts'), v > 0 ? 'up' : v < 0 ? 'down' : ''), ' que els ' + days + ' dies d\'abans'); return s; };
+  const tile = (l, v, s) => { const c = el('div', undefined, 'card'); c.append(el('span', l, 'sub'), el('b', v), s); return c; };
+  $('kpi').replaceChildren(tile('Partides', nf(a.partides), delta(a.partides, b.partides)), tile('Jugadors amb nom', nf(a.jugadors), el('span', nf(d.nous) + ' s\'hi han apuntat ara', 'sub')), tile('Arriben al final', pct(a.arribades, a.partides) + '%', delta(pct(a.arribades, a.partides), pct(b.arribades, b.partides), 'p')), tile('Temps jugat', a.minuts < 120 ? nf(a.minuts) + ' min' : nf(Math.round(a.minuts / 60)) + ' h', el('span', pct(a.mobil, a.partides) + '% des del mòbil', 'sub')));
+  const max = Math.max(4, ...d.dies.map((x) => x.partides)), p10 = 10 ** Math.floor(Math.log10(max / 4)), step = Math.max(1, [1, 2, 2.5, 5, 10].map((k) => k * p10).find((k) => k * 4 >= max && k % 1 === 0) || 10 * p10), top = step * 4;
+  const cols = el('div', undefined, 'cols'), H = $('plot').clientHeight;
+  cols.append(...d.dies.map((x) => { const c = el('div'), i = el('i'), h = x.partides / top; i.style.height = x.partides ? Math.max(1, h * 100) + '%' : 0; c.dataset.top = H * (1 - h); c.append(i); tip(c, day(x.dia) + ': ' + nf(x.partides) + (x.partides === 1 ? ' partida' : ' partides')); return c; }));
+  $('plot').replaceChildren(...[0, 1, 2, 3, 4].map((k) => { const g = el('div', undefined, 'g'); g.style.bottom = k * 25 + '%'; g.append(el('span', nf(k * step))); return g; }), cols);
+  const n = d.dies.length; $('xs').replaceChildren(...[0, Math.floor((n - 1) / 2), n - 1].map((k) => el('span', day(d.dies[k].dia))));
+  $('dayT').replaceChildren(row(['Dia', ['Partides', 'n']], 'th'), ...[...d.dies].reverse().map((x) => row([day(x.dia), [nf(x.partides), 'n']])));
+  $('fases').replaceChildren(row(['Fase', ['Partides', 'n'], 'Arriben', ['Punts de mitjana', 'n hide']], 'th'), ...d.fases.map((f) => { const w = el('div', undefined, 'bar'), t = el('div', undefined, 't'), s = el('span'), v = pct(f.arribades, f.partides); s.style.width = v + '%'; t.append(s); w.append(t, el('span', f.partides ? v + '%' : '–')); w.lastChild.style.cssText = 'background:none;height:auto'; return row([f.nom, [nf(f.partides), 'n'], w, [f.punts ? nf(f.punts) : '–', 'n hide']]); }));
+  bars('motius', d.motius, (id) => WHY[id] || id);
+  bars('motos', d.motos, (id) => MOTOS.find((m) => m.id === id)?.name || id); bars('cascs', d.cascs, (id) => CASCS.find((m) => m.id === id)?.name || id);
+  $('jug').replaceChildren(row(['Nom', ['Partides', 'n'], ['Millor', 'n'], ['Última', 'hide'], ''], 'th'), ...d.jugadors.map((j) => { const t = el('button', j.ocult ? 'Mostra' : 'Amaga'); t.setAttribute('aria-label', t.textContent + ' ' + j.nom); t.onclick = async () => { t.disabled = true; try { await rpc('amaga_jugador', { p_id: j.id, p_ocult: !j.ocult }); await load(); } catch { t.disabled = false; $('err').textContent = 'No s\'ha pogut canviar. Torna-ho a provar.'; } }; return row([[j.nom, j.ocult ? 'off' : ''], [nf(j.partides), 'n'], [nf(j.millor), 'n'], [j.darrera ? new Date(j.darrera).toLocaleDateString('ca', { day: 'numeric', month: 'short' }) : '–', 'hide'], t]); }));
+  if (!d.jugadors.length) $('jug').replaceChildren(row(['Encara no s\'hi ha apuntat ningú']));
+}
+async function load() {
+  document.querySelectorAll('[data-d]').forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.d === days)));
+  try { const d = await rpc('dades', { p_dies: days }); show(true); $('err').textContent = ''; draw(d); } catch (e) {
+    if (e.status === 401 || e.status === 403 || e.message === 'sense_permis' || (e.status === 400 && $('app').hidden)) { keep(null); show(false); $('msg').textContent = e.message === 'sense_permis' ? 'Aquest usuari no és administrador.' : 'Torna a entrar.'; } else { show(true); $('err').textContent = 'No he pogut carregar les dades. Comprova la connexió i prem «Actualitza».'; }
+  }
+}
+document.querySelectorAll('[data-d]').forEach((b) => { b.onclick = () => { days = +b.dataset.d; load(); }; });
+$('reload').onclick = load; $('out').onclick = () => { keep(null); show(false); $('msg').textContent = ''; };
+$('login').onsubmit = async (e) => { e.preventDefault(); $('msg').textContent = ''; try { keep(await post('/auth/v1/token?grant_type=password', { email: $('mail').value, password: $('pass').value })); $('pass').value = ''; await load(); } catch (x) { $('msg').textContent = x.status === 400 ? 'Correu o contrasenya incorrectes.' : 'No hi ha connexió. Torna-ho a provar.'; } };
+if (!ONLINE.url) { show(false); $('msg').textContent = 'Falta connectar la base de dades.'; $('login').querySelector('button').disabled = true; } else if (ses) load(); else show(false);
+</script>
+</body>
+</html>

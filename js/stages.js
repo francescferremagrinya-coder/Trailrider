@@ -32,7 +32,7 @@ export const goalText = ([k, n]) => ({
 export const MOTOS = [
   { id: 'tenere', name: 'Ténéré 660 del 2009', info: 'La de tota la vida', cost: 0, vel: 1, gir: 1, turbo: 1, vides: 7, paint: {} },
   { id: 'rally', name: 'Ténéré Rally', info: 'Blava, com les del desert', cost: 15000, vel: 1.05, gir: 1, turbo: 1.05, vides: 7, paint: { white: 0x1d4fae, red: 0xf6c21c, grey: 0x16386f } },
-  { id: 'tuareg', name: 'Aprilia Tuareg 660', info: 'Vermella i negra, àgil de mena', cost: 25000, vel: 1.03, gir: 1.12, turbo: 1.1, vides: 7, paint: { white: 0xc8141c, red: 0xc8141c, frame: 0x17181a, greyHi: 0x8c9094, grey: 0x1c1d20 }, kit: 'tuareg' },
+  { id: 'tuareg', name: 'Aprilia Tuareg 660', info: 'Negra i vermella, àgil de mena', cost: 25000, vel: 1.03, gir: 1.12, turbo: 1.1, vides: 7, paint: { white: 0xc8141c, red: 0xc8141c, frame: 0x17181a, greyHi: 0x8c9094, grey: 0x1c1d20 }, kit: 'tuareg' },
   { id: 'expe', name: 'Ténéré Expedició', info: 'Maletes i més vides', cost: 35000, vel: 0.98, gir: 0.96, turbo: 1, vides: 9, paint: { white: 0xc9b083, red: 0x7a3a1c }, kit: 'maletes' },
   { id: 'africa', name: 'Africa Twin 1100', info: 'Del 2025, grisa. Arriba on calgui', cost: 45000, vel: 1.06, gir: 1.02, turbo: 1.15, vides: 8, paint: { white: 0x868c92, red: 0xd01c22, frame: 0x17181a, greyHi: 0xa4a8ac, grey: 0x24262a }, kit: 'africa' },
   { id: 'ktm', name: 'KTM 1290 Adventure R', info: 'Del 2021, blava i taronja. Una bèstia', cost: 50000, vel: 1.1, gir: 1.02, turbo: 1.3, vides: 7, paint: { white: 0x17409a, red: 0xff6a10, frame: 0x1a1b1e, greyHi: 0x2c2f34, grey: 0x24272c }, kit: 'ktm' },

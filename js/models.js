@@ -1,5 +1,5 @@
 import * as THREE from '../vendor/three.min.js';
-import { Vox } from './voxel.js?v=11';
+import { Vox } from './voxel.js?v=12';
 
 export const voxMat = new THREE.MeshLambertMaterial({ vertexColors: true });
 export const glowBasic = new THREE.MeshBasicMaterial({ vertexColors: true });
@@ -98,7 +98,7 @@ export function makeBike({ paint = {}, kit = '', look = {} } = {}) {
   b.fill(-0.24, 0.74, -1.14, 0.24, 1.16, -0.44, (x, y, z) => {
     const k = (z + 1.14) / 0.7, hi = 1.17 - 0.23 * k * k, lo = 0.98 - 0.25 * k, w = 0.237 - Math.max(0, k - 0.45) * 0.11 - Math.max(0, y - hi + 0.09) * 0.9;
     return Math.abs(x) < w && y > lo && y < hi;
-  }, ktm ? (x, y, z) => (Math.abs(x) < 0.07 ? C.dark : y < 1.0 - (z + 1.14) * 0.22 ? B.red : B.white) : twin ? (x, y, z) => (Math.abs(x) < 0.06 || y < 0.94 - (z + 1.14) * 0.2 ? C.dark : B.white) : B.white);
+  }, ktm ? (x, y, z) => (Math.abs(x) < 0.07 ? C.dark : y < 1.0 - (z + 1.14) * 0.22 ? B.red : B.white) : twin ? (x, y, z) => (Math.abs(x) < 0.06 || y < 0.94 - (z + 1.14) * 0.2 ? C.dark : tuareg ? (y > 1.06 ? 0x9a9d9c : 0x1c1d20) : B.white) : B.white);
   b.box(-0.05, 1.14, -0.94, 0.05, 1.19, -0.84, B.plastic);
   // seient i cua fosca
   b.box(-0.13, 0.87, -0.54, 0.13, 0.93, -0.12, C.dark);
@@ -138,18 +138,24 @@ export function makeBike({ paint = {}, kit = '', look = {} } = {}) {
     b.fill(-0.32, 0.4, -1.3, 0.32, 1.06, -0.7, (x, y, z) => {
       const e = Math.abs(x), k = (1.06 - y) / 0.66, c = -1.04 + k * 0.08, half = 0.25 - k * 0.09;
       return e > 0.15 && e < 0.3 - Math.max(0, k - 0.75) * 0.35 - Math.max(0, 0.25 - k) * 0.22 && Math.abs(z - c) < half;
-    }, (x, y, z) => { const d = y - 0.74 - (z + 1.04) * 0.55; return d > 0.16 ? B.white : d > 0.03 ? B.red : d > 0 ? 0xf2f2f0 : 0x1a1b1e; });
+    }, (x, y, z) => { const d = y - 0.74 - (z + 1.04) * 0.55; const t = (z + 1.3) / 0.6, zig = 0.965 - t * 0.02 + (Math.floor(t * 4) % 2 ? 0.02 : -0.012);
+      if (d < 0.02 && z > -1.0 && y > 0.5) return B.white;
+      if (d < 0.0) return 0x1a1b1e;
+      if (d < 0.1 && z < -0.94) return y < 0.8 - (z + 1.3) * 0.1 && z > -1.24 ? 0x1a1b1e : 0xeef0f1;
+      return Math.abs(y - zig + 0.035) < 0.055 - Math.abs(t - 0.45) * 0.05 && t > 0.12 && t < 0.85 ? B.red : B.white; });
     // morro i galtes del carenat
     b.fill(-0.24, 0.92, -1.54, 0.24, 1.36, -1.08, (x, y, z) => {
       const e = Math.abs(x), n = -1.5 + (y - 0.96) * 0.42, w = 0.11 + (z - n) * 0.32 - Math.max(0, y - 1.2) * 0.2;
       return z > n && e < Math.min(0.235, w) && (z < n + 0.1 || e > w - 0.05) && z < -1.12 - Math.max(0, y - 1.05) * 0.5;
-    }, (x, y, z) => (Math.abs(x) < 0.1 ? C.dark : y > 1.2 ? C.dark : y > 1.02 + (z + 1.5) * 0.2 ? B.red : B.white));
+    }, (x, y, z) => (y > 1.04 + (z + 1.5) * 0.25 || Math.abs(x) < 0.09 ? 0x17181b : 0xeef0f1));
     b.box(-0.13, 1.18, -1.22, 0.13, 1.34, -1.18, (x, y) => (Math.abs(x) < 0.11 && y > 1.2 && y < 1.32 ? 0x6fa8e0 : B.plastic));
     // cua, seient de dues peces, portapaquets i silenciador gros a la dreta
-    b.fill(-0.17, 0.84, -0.4, 0.17, 1.0, 0.36, (x, y, z) => { const k = (z + 0.4) / 0.76; return Math.abs(x) > 0.11 && Math.abs(x) < 0.165 - k * 0.04 && y > 0.84 + k * 0.07 && y < 0.93 + k * 0.07; }, (x, y, z) => (z > -0.05 ? B.red : B.white));
+    b.fill(-0.17, 0.84, -0.4, 0.17, 1.0, 0.36, (x, y, z) => { const k = (z + 0.4) / 0.76; return Math.abs(x) > 0.11 && Math.abs(x) < 0.165 - k * 0.04 && y > 0.84 + k * 0.07 && y < 0.93 + k * 0.07; }, (x, y, z) => { const k = (z + 0.4) / 0.76; return y > 0.9 + k * 0.07 ? B.white : z > 0.0 && z < 0.16 ? B.red : 0xeef0f1; });
+    b.fill(-0.16, 0.62, -0.42, 0.16, 0.86, 0.06, (x, y, z) => { const k = (z + 0.42) / 0.48; return Math.abs(x) > 0.12 && Math.abs(x) < 0.155 && y > 0.6 + k * 0.22 && y < 0.86; }, (x, y, z) => (y < 0.645 + (z + 0.42) / 0.48 * 0.22 ? 0xeef0f1 : 0x24262a));
     b.box2(0.09, 1.0, 0.0, 0.125, 1.03, 0.4, B.plastic).box(-0.12, 1.0, 0.34, 0.12, 1.03, 0.4, B.plastic);
-    b.cap([0.19, 0.64, -0.26], [0.235, 0.88, 0.3], 0.085, 0.095, (x, y, z) => (z > 0.24 ? C.dark : z < -0.18 ? C.dark : 0x9da1a5));
-    b.cap2([0.15, 0.4, -0.98], [0.24, 0.62, -1.16], 0.02, 0.02, B.frame).cap2([0.24, 0.62, -1.16], [0.22, 0.86, -1.2], 0.02, 0.02, B.frame);
+    b.cap([0.19, 0.64, -0.26], [0.235, 0.88, 0.3], 0.09, 0.104, (x, y, z) => (z < -0.12 ? 0x1c1d20 : z > 0.26 ? 0x6e7276 : y > 0.82 + z * 0.4 ? 0xc6cacd : 0xa4a8ac));
+    for (const [p, q] of [[[0.2, 0.42, -0.8], [0.31, 0.44, -1.2]], [[0.31, 0.44, -1.2], [0.33, 0.62, -1.3]], [[0.33, 0.62, -1.3], [0.34, 0.66, -1.0]], [[0.34, 0.66, -1.0], [0.22, 0.62, -0.72]], [[0.32, 0.44, -1.06], [0.34, 0.65, -1.16]]]) b.cap2(p, q, 0.021, 0.021, B.red);
+    b.box(-0.14, 0.24, -1.12, 0.14, 0.3, -0.6, 0xb8b2a4);
   } else if (twin) {
     // Aprilia Tuareg 660 i Honda Africa Twin 1100: bicilíndrics en línia
     const w0 = africa ? 0.3 : 0.255;
@@ -162,18 +168,22 @@ export function makeBike({ paint = {}, kit = '', look = {} } = {}) {
     }, (x, y, z) => {
       const k = (z + 1.44) / 0.76, d = y - (africa ? 0.86 - k * 0.1 : 0.88 - k * 0.02);
       if (africa) return k > 0.12 && k < 0.42 && d < -0.02 ? (Math.floor(y / 0.025) % 2 ? 0x101113 : 0x34373b) : d < -0.06 ? 0x1b1c1f : Math.abs(d - 0.015 - (k - 0.5) * 0.1) < 0.013 ? B.red : B.white;
-      return d < 0 ? 0x161618 : d < 0.028 ? 0xe9e9e7 : k > 0.68 && d < 0.12 ? 0x161618 : B.white;
+      return k < 0.5 && y > 0.93 + k * 0.1 && y < 1.075 - k * 0.02 ? B.red : d < -0.02 && k > 0.1 && k < 0.5 && Math.floor(y / 0.025) % 2 ? 0x303338 : 0x15161a;
     });
     // morro
     b.fill(-0.24, 0.96, -1.54, 0.24, 1.38, -1.1, (x, y, z) => {
       const e = Math.abs(x), n = -1.51 + (y - 0.98) * (africa ? 0.5 : 0.3), w = (africa ? 0.17 : 0.125) + (z - n) * 0.2 - Math.max(0, y - 1.22) * 0.35 - Math.max(0, 1.06 - y) * 0.7;
       return z > n && e < w && (z < n + 0.1 || e > w - 0.045) && z < -1.13 - Math.max(0, y - 1.1) * 0.35;
-    }, (x, y, z) => (africa ? (y < 1.18 && Math.abs(x) < 0.17 && z < -1.3 ? 0x141517 : y > 1.3 ? C.dark : B.white) : (Math.abs(x) < 0.1 && z < -1.3 ? 0x141517 : y > 1.26 ? C.dark : B.white)));
+    }, (x, y, z) => (africa ? (y < 1.18 && Math.abs(x) < 0.17 && z < -1.3 ? 0x141517 : y > 1.3 ? C.dark : B.white) : y < 1.05 ? B.red : 0x15161a));
     b.box(-0.12, 1.17, -1.21, 0.12, 1.35, -1.17, (x, y) => (Math.abs(x) < 0.1 && y > 1.19 && y < 1.33 ? 0x6fa8e0 : B.plastic));
     // cua, portapaquets, cubrecàrter i un sol silenciador a la dreta
     b.fill(-0.17, 0.84, -0.42, 0.17, 1.0, 0.36, (x, y, z) => { const k = (z + 0.42) / 0.78; return Math.abs(x) > 0.11 && Math.abs(x) < 0.165 - k * 0.04 && y > 0.83 + k * 0.08 && y < 0.93 + k * 0.07; }, (x, y, z) => (z < -0.12 ? 0x17181a : B.white));
     b.box2(0.09, 1.0, 0.02, 0.125, 1.03, 0.42, africa ? B.alu : B.plastic).box(-0.12, 1.0, 0.36, 0.12, 1.03, 0.42, africa ? B.alu : B.plastic);
-    b.cap([0.19, 0.66, -0.26], [0.23, 0.92, 0.3], africa ? 0.09 : 0.072, africa ? 0.098 : 0.08, (x, y, z) => (z > 0.23 || z < -0.17 ? C.dark : africa ? 0xa9adb1 : 0x26282b));
+    b.cap([0.19, 0.66, -0.26], [0.23, 0.92, 0.3], africa ? 0.09 : 0.072, africa ? 0.098 : 0.08, (x, y, z) => (z > 0.23 || z < -0.17 ? C.dark : africa ? 0xa9adb1 : z > 0.02 ? 0x9b9fa3 : 0x1b1c1f));
+    if (tuareg) {
+      for (const [p, q] of [[[0.17, 0.46, -0.86], [0.29, 0.6, -1.0]], [[0.29, 0.6, -1.0], [0.3, 1.02, -0.98]], [[0.3, 1.02, -0.98], [0.28, 1.05, -1.2]], [[0.28, 1.05, -1.2], [0.17, 0.94, -1.47]], [[0.295, 0.8, -0.99], [0.26, 0.82, -1.3]], [[0.26, 0.82, -1.3], [0.17, 0.93, -1.46]]]) b.cap2(p, q, 0.021, 0.021, B.frame);
+      b.cap([-0.18, 0.94, -1.47], [0.18, 0.94, -1.47], 0.02, 0.02, B.frame).box2(0.225, 0.9, -1.45, 0.315, 0.99, -1.38, 0x121214);
+    }
     if (africa) {
       b.cap2([0.15, 0.4, -1.0], [0.27, 0.62, -1.12], 0.02, 0.02, B.alu).cap2([0.27, 0.62, -1.12], [0.3, 0.9, -1.2], 0.02, 0.02, B.alu).cap2([0.3, 0.9, -1.2], [0.2, 0.92, -1.38], 0.02, 0.02, B.alu);
     }
@@ -212,6 +222,7 @@ export function makeBike({ paint = {}, kit = '', look = {} } = {}) {
   lights.box(-0.075, 0.87, 0.325, 0.075, 0.955, 0.36, (x) => (Math.abs(x) < 0.026 ? 0x5a1014 : Math.abs(x) < 0.05 ? C.tail : C.tailLo));
   lights.box2(0.19, 0.765, 0.4, 0.245, 0.815, 0.45, 0xf67917);
   if (adv) lights.box2(0.23, 1.025, -1.39, 0.3, 1.075, -1.34, 0xffa040);
+  if (tuareg) lights.box2(0.24, 0.915, -1.462, 0.3, 0.975, -1.45, 0xfff4d8);
   const tail = mesh(lights, glowMat);
 
   // òptica trapezoïdal amb dues làmpades i graella protectora
@@ -222,8 +233,8 @@ export function makeBike({ paint = {}, kit = '', look = {} } = {}) {
   // Africa Twin: dos ulls inclinats · Tuareg: dues òptiques a dalt, una a baix i marc de llum
   else if (africa) lamp.fill(-0.17, 1.02, -1.54, 0.17, 1.18, -1.36, (x, y, z) => { const e = Math.abs(x); return e > 0.022 && e < 0.155 && Math.abs(y - 1.085 - (e - 0.08) * 0.35) < 0.044 - Math.max(0, 0.05 - e) * 0.5 && Math.abs(z + 1.51 - (y - 0.98) * 0.5 + 0.01) < 0.016; },
     (x, y) => { const e = Math.abs(x), c = y - 1.085 - (e - 0.08) * 0.35; return c > 0.022 || e > 0.138 ? 0xffffff : Math.abs(e - 0.085) < 0.03 ? 0xe4eef8 : 0x55606c; });
-  else if (tuareg) lamp.fill(-0.1, 1.0, -1.54, 0.1, 1.25, -1.38, (x, y, z) => { const e = Math.abs(x); return e < 0.1 - Math.max(0, 1.1 - y) * 0.45 && y < 1.24 && y > 1.0 && Math.abs(z + 1.51 - (y - 0.98) * 0.3 + 0.01) < 0.014; },
-    (x, y) => { const e = Math.abs(x), edge = 0.1 - Math.max(0, 1.1 - y) * 0.45 - e; return edge < 0.014 || y > 1.226 ? 0xffffff : Math.hypot(e - 0.045, y - 1.17) < 0.032 || Math.hypot(e, y - 1.07) < 0.032 ? 0xf0f6ff : 0x1a1c1f; });
+  else if (tuareg) lamp.fill(-0.15, 1.05, -1.55, 0.15, 1.24, -1.36, (x, y, z) => { const e = Math.abs(x); return y > 1.055 + e * 0.62 && y < 1.15 + e * 0.5 && e < 0.135 && Math.abs(z + 1.51 - (y - 0.98) * 0.3 + 0.012) < 0.015; },
+    (x, y) => { const e = Math.abs(x), d = y - 1.055 - e * 0.62; return d < 0.022 ? 0xffffff : e < 0.014 ? 0x9aa4ac : Math.floor((y + e * 0.4) / 0.025) % 2 ? 0x2a2e33 : 0x6c767e; });
   else if (!adv) lamp.box(-0.06, 1.08, -1.44, 0.06, 1.18, -1.42, 0xfffbe6);
   else lamp.fill(-0.12, 1.05, -1.53, 0.12, 1.31, -1.33, (x, y, z) => Math.abs(x) < lensW(y) && Math.abs(z - nose(y) + 0.012) < 0.016, (x, y) => {
     if (((Math.floor(x / 0.0125) % 5) + 5) % 5 === 0 || Math.floor(y / 0.0125) % 5 === 0) return 0x101113;
@@ -237,7 +248,7 @@ export function makeBike({ paint = {}, kit = '', look = {} } = {}) {
   for (let i = 0; i < gp.count; i++) { const x = gp.getX(i) * (gp.getY(i) > 0 ? 0.68 : 1); gp.setX(i, x); gp.setZ(i, x * x * 3.6); }
   glass.geometry.computeVertexNormals();
   glass.position.set(0, 1.5, -1.3); glass.rotation.x = -0.4;
-  if (tuareg) { glass.scale.set(0.8, 0.86, 1); glass.position.set(0, 1.46, -1.33); glass.rotation.x = -0.28; }
+  if (tuareg) { glass.scale.set(1, 1.2, 1); glass.position.set(0, 1.5, -1.3); glass.rotation.x = -0.36; }
   if (africa) { glass.scale.set(1.05, 0.95, 1); glass.position.set(0, 1.48, -1.24); glass.rotation.x = -0.45; }
   if (ktm) { glass.scale.set(0.95, 0.72, 1); glass.position.set(0, 1.42, -1.27); glass.rotation.x = -0.5; }
 
@@ -251,27 +262,27 @@ export function makeBike({ paint = {}, kit = '', look = {} } = {}) {
   plate.position.set(0, 0.63, 0.53); plate.rotation.x = -0.32;
   const name = label(128, 26, (g, w) => {
     g.fillStyle = kit === 'fardells' || paint.red === 0xf6c21c ? '#f4d060' : '#17181a'; g.font = 'italic 900 23px Arial, sans-serif'; g.textAlign = 'center';
-    if (twin) { g.fillStyle = africa ? '#17181a' : '#ffffff'; g.fillText(ktm ? 'KTM 1290' : africa ? 'Africa Twin' : 'aprilia', w / 2, 21, w - 6); } else g.fillText('TÉNÉRÉ', w / 2, 23, w - 6);
+    if (twin) { g.fillStyle = africa ? '#17181a' : '#ffffff'; g.fillText(ktm ? 'KTM' : africa ? 'Africa Twin' : 'aprilia', w / 2, 21, w - 6); } else g.fillText('TÉNÉRÉ', w / 2, 23, w - 6);
   });
 
   const chassis = new THREE.Group();
   chassis.add(mesh(b, glossMat), tail, mesh(lamp, glowMat), plate); if (adv || twin) chassis.add(glass);
   if (adv || twin) for (const sd of [-1, 1]) {
     const t = new THREE.Mesh(new THREE.PlaneGeometry(0.24, 0.05), name);
-    t.position.set(sd * (africa ? 0.308 : ktm ? 0.305 : tuareg ? 0.262 : 0.245), africa ? 0.955 : ktm ? 0.9 : tuareg ? 0.985 : 1.0, twin ? -1.03 : -0.77); if (twin) t.scale.setScalar(1.35); t.rotation.set(0, sd * Math.PI / 2, 0);
+    t.position.set(sd * (africa ? 0.308 : ktm ? 0.305 : tuareg ? 0.268 : 0.245), africa ? 0.955 : ktm ? 0.735 : tuareg ? 0.9 : 1.0, tuareg ? -1.17 : ktm ? -1.17 : twin ? -1.03 : -0.77); if (twin) t.scale.setScalar(1.35); t.rotation.set(0, sd * Math.PI / 2, 0);
     chassis.add(t);
   }
 
   // direcció: forquilla negra amb manxes, parafang blanc, paramans i retrovisors
   const f = new Vox(0.025);
   f.cap2([0.095, 0.365, -0.3], [0.095, 0.66, -0.19], 0.036, 0.036, (x, y) => (y > 0.47 && y < 0.55 && Math.abs(x) > 0.105 ? 0xe8402c : B.plastic));
-  f.cap2([0.095, 0.66, -0.19], [0.095, 0.98, -0.07], 0.036, 0.036, (x, y) => (Math.floor(y / 0.025) % 2 ? C.mid : C.black));
+  f.cap2([0.095, 0.66, -0.19], [0.095, 0.98, -0.07], 0.036, 0.036, (x, y) => (tuareg ? (Math.floor(y / 0.05) % 2 && x > 0 ? B.red : 0xc4c6c8) : ktm ? 0xa8a49a : Math.floor(y / 0.025) % 2 ? C.mid : C.black));
   f.box(-0.14, 0.98, -0.1, 0.14, 1.02, -0.02, B.alu);
   f.fill(-0.1, 0.5, -0.8, 0.1, 0.86, 0.14, (x, y, z) => {
     const r = Math.hypot(y - 0.365, z + 0.3), a = Math.atan2(z + 0.3, y - 0.365), e = Math.abs(x);
     if (e < 0.075) return r > 0.39 && r < 0.425 && a > -0.95 && a < 1.0;
     return r > 0.29 && r < 0.425 && a > -0.3 && a < 0.42;
-  }, ktm ? B.red : B.white);
+  }, ktm ? 0xeef0f1 : tuareg ? (x, y, z) => (Math.abs(x) > 0.075 && z > -0.3 ? (y < 0.62 ? 0xd8dadb : B.red) : 0x17181b) : B.white);
   f.cap2([0, 1.08, 0.04], [0.3, 1.13, 0.13], 0.022, 0.022, B.plastic);
   f.cap2([0.28, 1.125, 0.13], [0.46, 1.13, 0.17], 0.03, 0.03, C.black);
   f.fill(-0.5, 1.04, 0.0, 0.5, 1.23, 0.09, (x, y, z) => { const e = Math.abs(x); return e > 0.27 && e < 0.49 && y > 1.05 + (e - 0.27) * 0.12 && y < 1.215 - Math.abs(e - 0.36) * 0.35 && z > 0.01 + (e - 0.27) * 0.16 && z < 0.055 + (e - 0.27) * 0.16; },

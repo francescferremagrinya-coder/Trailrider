@@ -1,0 +1,148 @@
+-- Trailrider: rànquing públic i dades del joc.
+-- Com es fa servir: a Supabase, 1) crea el teu usuari a Authentication > Users, 2) enganxa tot això a SQL Editor i prem Run.
+-- Es pot tornar a executar sense perdre res.
+-- Les taules viuen a l'esquema privat "joc": des del web només es pot entrar per les funcions públiques d'aquí sota.
+
+create schema if not exists joc;
+revoke all on schema joc from public;
+
+create table if not exists joc.fases (id text primary key, nom text not null, ordre int not null, llarg int not null, crono boolean not null default false);
+insert into joc.fases values
+  ('pla', 'El Pla', 1, 2000, false), ('montblanc', 'Camí de Montblanc', 2, 2300, false), ('poboleda', 'Priorat', 3, 2500, false),
+  ('escaladei', 'Crono Scala Dei', 4, 2600, true), ('montgarri', 'Montgarri', 5, 2700, false), ('bonaigua', 'Port de la Bonaigua', 6, 2800, false),
+  ('tor', 'Contrabandistes', 7, 2900, false), ('picnegre', 'Pic Negre', 8, 2500, false)
+on conflict (id) do update set nom = excluded.nom, ordre = excluded.ordre, llarg = excluded.llarg, crono = excluded.crono;
+
+create table if not exists joc.jugadors (
+  id uuid primary key default gen_random_uuid(), nom text not null, clau_hash text not null,
+  creat timestamptz not null default now(), ocult boolean not null default false);
+create unique index if not exists jugadors_nom on joc.jugadors (lower(nom));
+
+create table if not exists joc.partides (
+  id bigint generated always as identity primary key, quan timestamptz not null default now(),
+  jugador uuid references joc.jugadors on delete set null, -- buit: partida anònima, només compta per a les xifres
+  fase text not null references joc.fases, moto text not null, casc text not null, punts int not null, temps numeric(7, 2) not null,
+  metres int not null, arribat boolean not null, estrelles smallint not null, motiu text, mobil boolean not null, versio smallint not null,
+  ref uuid not null unique); -- el posa el joc: evita duplicats i permet reclamar una partida anònima en registrar-se
+create index if not exists partides_quan on joc.partides (quan);
+create index if not exists partides_fase on joc.partides (fase, jugador);
+
+create table if not exists joc.admins (id uuid primary key references auth.users on delete cascade);
+-- el primer usuari creat queda com a administrador; els que vinguin després, no
+insert into joc.admins select id from auth.users where not exists (select 1 from joc.admins) order by created_at limit 1;
+
+alter table joc.fases enable row level security; alter table joc.jugadors enable row level security;
+alter table joc.partides enable row level security; alter table joc.admins enable row level security;
+
+-- ── Funcions internes ──
+create or replace function joc.nom_net(p text) returns text language plpgsql immutable set search_path = '' as $$
+declare n text := btrim(regexp_replace(coalesce(p, ''), '\s+', ' ', 'g'));
+begin
+  if n !~ '^[[:alnum:]·ñçÀ-ÿ _.-]{3,14}$' then raise exception 'nom_invalid'; end if;
+  return n;
+end $$;
+
+create or replace function joc.valida(p_id uuid, p_clau text) returns void language plpgsql stable set search_path = '' as $$
+begin
+  if not exists (select 1 from joc.jugadors where id = p_id and clau_hash = encode(sha256(convert_to(coalesce(p_clau, ''), 'UTF8')), 'hex')) then raise exception 'jugador_desconegut'; end if;
+end $$;
+
+create or replace function joc.es_admin() returns void language plpgsql stable set search_path = '' as $$
+begin
+  if not exists (select 1 from joc.admins where id = auth.uid()) then raise exception 'sense_permis' using errcode = '42501'; end if;
+end $$;
+
+-- Millor marca de cada jugador: temps a la crono, punts a la resta, i suma de punts al total
+create or replace function joc.millors(p_fase text, p_des timestamptz) returns table (jugador uuid, valor numeric, moto text, quan timestamptz) language sql stable set search_path = '' as $$
+  select * from (
+    select distinct on (p.jugador) p.jugador, case when f.crono then p.temps else p.punts end, p.moto, p.quan
+    from joc.partides p join joc.fases f on f.id = p.fase join joc.jugadors j on j.id = p.jugador and not j.ocult
+    where p_fase <> 'total' and p.fase = p_fase and p.quan >= p_des and (p.arribat or not f.crono)
+    order by p.jugador, case when f.crono then p.temps else -p.punts end, p.quan) a
+  union all
+  select m.jugador, sum(m.punts), null, max(m.quan) from (
+    select p.jugador, p.fase, max(p.punts) punts, max(p.quan) quan from joc.partides p join joc.jugadors j on j.id = p.jugador and not j.ocult
+    where p_fase = 'total' and p.quan >= p_des group by 1, 2) m group by 1
+$$;
+
+-- ── Funcions públiques del joc ──
+create or replace function public.registra(p_nom text) returns json language plpgsql security definer set search_path = '' as $$
+declare n text := joc.nom_net(p_nom); c text := gen_random_uuid()::text; i uuid;
+begin
+  if (select count(*) from joc.jugadors where creat > now() - interval '1 minute') >= 30 then raise exception 'massa_peticions'; end if;
+  insert into joc.jugadors (nom, clau_hash) values (n, encode(sha256(convert_to(c, 'UTF8')), 'hex')) returning id into i;
+  return json_build_object('id', i, 'clau', c, 'nom', n);
+exception when unique_violation then raise exception 'nom_ocupat';
+end $$;
+
+create or replace function public.canvia_nom(p_id uuid, p_clau text, p_nom text) returns json language plpgsql security definer set search_path = '' as $$
+declare n text := joc.nom_net(p_nom);
+begin
+  perform joc.valida(p_id, p_clau); update joc.jugadors set nom = n where id = p_id;
+  return json_build_object('nom', n);
+exception when unique_violation then raise exception 'nom_ocupat';
+end $$;
+
+create or replace function public.esborra_jugador(p_id uuid, p_clau text) returns void language plpgsql security definer set search_path = '' as $$
+begin perform joc.valida(p_id, p_clau); delete from joc.jugadors where id = p_id; end $$;
+
+create or replace function public.desa_partida(p_id uuid, p_clau text, p jsonb) returns json language plpgsql security definer set search_path = '' as $$
+declare f joc.fases; pt int := (p->>'punts')::int; t numeric := (p->>'temps')::numeric; ok boolean := (p->>'arribat')::boolean; m int := (p->>'metres')::int; r uuid := (p->>'ref')::uuid; v numeric; pos bigint;
+begin
+  select * into f from joc.fases where id = p->>'fase';
+  -- marques impossibles: massa punts per al temps jugat o més ràpid del que corre cap moto
+  if f.id is null or r is null or pt is null or t is null or ok is null or m is null or pt < 0 or t <= 0 or t > 1200 or pt > 20000 + t * 3000 or m < 0 or m > f.llarg + 20 or m > t * 70 + 20 or (ok and m < f.llarg - 20)
+    or coalesce(p->>'moto', '') !~ '^[a-z]{2,12}$' or coalesce(p->>'casc', '') !~ '^[a-z]{2,12}$' then raise exception 'partida_invalida'; end if;
+  if p_id is not null then
+    perform joc.valida(p_id, p_clau);
+    if (select count(*) from joc.partides where jugador = p_id and quan > now() - interval '1 minute') >= 20 then raise exception 'massa_peticions'; end if;
+  elsif (select count(*) from joc.partides where jugador is null and quan > now() - interval '1 minute') >= 300 then raise exception 'massa_peticions'; end if;
+  insert into joc.partides (jugador, fase, moto, casc, punts, temps, metres, arribat, estrelles, motiu, mobil, versio, ref)
+  values (p_id, f.id, p->>'moto', p->>'casc', pt, t, m, ok, least(3, greatest(0, coalesce((p->>'estrelles')::int, 0))),
+    case when p->>'motiu' in ('vaca', 'cavall', 'cotxe', 'arbre', 'barranc', 'vida', 'temps', 'patrulla') then p->>'motiu' end, coalesce((p->>'mobil')::boolean, false), least(999, greatest(0, coalesce((p->>'versio')::int, 0))), r)
+  on conflict (ref) do update set jugador = excluded.jugador where joc.partides.jugador is null and joc.partides.quan > now() - interval '1 day';
+  if p_id is null then return null; end if;
+  select valor into v from joc.millors(f.id, '-infinity') where jugador = p_id;
+  if v is null then return null; end if;
+  select count(*) + 1 into pos from joc.millors(f.id, '-infinity') where case when f.crono then valor < v else valor > v end;
+  return json_build_object('pos', pos, 'millor', case when f.crono then ok and t <= v else pt >= v end);
+end $$;
+
+-- Els 50 primers i, si no hi ets, la teva fila. p_dies buit = de sempre
+create or replace function public.ranking(p_fase text, p_dies int default null, p_id uuid default null)
+returns table (pos bigint, nom text, valor numeric, moto text, jo boolean) language sql stable security definer set search_path = '' as $$
+  with r as (
+    select rank() over (order by case when coalesce((select crono from joc.fases where id = p_fase), false) then m.valor else -m.valor end) pos, j.nom, m.valor, m.moto, coalesce(j.id = p_id, false) jo, m.quan
+    from joc.millors(p_fase, case when p_dies is null then '-infinity' else now() - make_interval(days => p_dies) end) m join joc.jugadors j on j.id = m.jugador)
+  select r.pos, r.nom, r.valor, r.moto, r.jo from (select *, row_number() over (order by r0.pos, r0.quan) n from r r0) r where r.n <= 50 or r.jo order by r.n
+$$;
+
+-- ── Funcions del tauler (només administradors) ──
+create or replace function public.dades(p_dies int default 30) returns json language plpgsql stable security definer set search_path = '' as $$
+declare avui date := (now() at time zone 'Europe/Madrid')::date; d0 date; d1 date;
+begin
+  perform joc.es_admin();
+  p_dies := least(365, greatest(1, p_dies)); d0 := avui - p_dies + 1; d1 := d0 - p_dies;
+  return (
+    with p as (select *, (quan at time zone 'Europe/Madrid')::date dia from joc.partides where quan >= (d1::timestamp at time zone 'Europe/Madrid')),
+    a as (select * from p where dia >= d0), b as (select * from p where dia < d0)
+    select json_build_object(
+      'ara', (select json_build_object('partides', count(*), 'jugadors', count(distinct jugador), 'arribades', count(*) filter (where arribat), 'minuts', coalesce(round(sum(temps) / 60), 0), 'mobil', count(*) filter (where mobil)) from a),
+      'abans', (select json_build_object('partides', count(*), 'jugadors', count(distinct jugador), 'arribades', count(*) filter (where arribat), 'minuts', coalesce(round(sum(temps) / 60), 0)) from b),
+      'nous', (select count(*) from joc.jugadors where (creat at time zone 'Europe/Madrid')::date >= d0),
+      'dies', (select json_agg(json_build_object('dia', x.d, 'partides', (select count(*) from a where dia = x.d)) order by x.d) from (select d0 + g d from generate_series(0, p_dies - 1) g) x),
+      'fases', (select json_agg(json_build_object('nom', f.nom, 'partides', (select count(*) from a where fase = f.id), 'arribades', (select count(*) from a where fase = f.id and arribat), 'punts', (select round(avg(punts)) from a where fase = f.id and arribat)) order by f.ordre) from joc.fases f),
+      'motius', (select coalesce(json_agg(json_build_object('id', motiu, 'n', n) order by n desc), '[]') from (select motiu, count(*) n from a where motiu is not null and not arribat group by 1) x),
+      'motos', (select coalesce(json_agg(json_build_object('id', moto, 'n', n) order by n desc), '[]') from (select moto, count(*) n from a group by 1) x),
+      'cascs', (select coalesce(json_agg(json_build_object('id', casc, 'n', n) order by n desc), '[]') from (select casc, count(*) n from a group by 1) x),
+      'jugadors', (select coalesce(json_agg(x order by x.darrera desc nulls last), '[]') from (select j.id, j.nom, j.ocult, j.creat, count(q.id) partides, max(q.quan) darrera, coalesce(max(q.punts), 0) millor from joc.jugadors j left join joc.partides q on q.jugador = j.id group by j.id order by max(q.quan) desc nulls last limit 200) x)
+    ));
+end $$;
+
+create or replace function public.amaga_jugador(p_id uuid, p_ocult boolean) returns void language plpgsql security definer set search_path = '' as $$
+begin perform joc.es_admin(); update joc.jugadors set ocult = p_ocult where id = p_id; end $$;
+
+revoke execute on function public.registra(text), public.canvia_nom(uuid, text, text), public.esborra_jugador(uuid, text), public.desa_partida(uuid, text, jsonb), public.ranking(text, int, uuid), public.dades(int), public.amaga_jugador(uuid, boolean) from public;
+grant execute on function public.registra(text), public.canvia_nom(uuid, text, text), public.esborra_jugador(uuid, text), public.desa_partida(uuid, text, jsonb), public.ranking(text, int, uuid) to anon, authenticated;
+revoke execute on function public.dades(int), public.amaga_jugador(uuid, boolean) from anon;
+grant execute on function public.dades(int), public.amaga_jugador(uuid, boolean) to authenticated;
