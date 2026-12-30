@@ -1,5 +1,5 @@
 -- Trailrider: rànquing públic i dades del joc.
--- Com es fa servir: a Supabase, 1) crea el teu usuari a Authentication > Users, 2) enganxa tot això a SQL Editor i prem Run.
+-- Ja està instal·lat al projecte de Supabase. Per muntar-lo de nou: enganxa tot això a SQL Editor i prem Run.
 -- Es pot tornar a executar sense perdre res.
 -- Les taules viuen a l'esquema privat "joc": des del web només es pot entrar per les funcions públiques d'aquí sota.
 
@@ -26,10 +26,11 @@ create table if not exists joc.partides (
   ref uuid not null unique); -- el posa el joc: evita duplicats i permet reclamar una partida anònima en registrar-se
 create index if not exists partides_quan on joc.partides (quan);
 create index if not exists partides_fase on joc.partides (fase, jugador);
+create index if not exists partides_jugador on joc.partides (jugador);
 
 create table if not exists joc.admins (id uuid primary key references auth.users on delete cascade);
--- el primer usuari creat queda com a administrador; els que vinguin després, no
-insert into joc.admins select id from auth.users where not exists (select 1 from joc.admins) order by created_at limit 1;
+-- Per donar accés al tauler: crea l'usuari a Authentication > Users i executa
+--   insert into joc.admins select id from auth.users where email = 'el-correu';
 
 alter table joc.fases enable row level security; alter table joc.jugadors enable row level security;
 alter table joc.partides enable row level security; alter table joc.admins enable row level security;
