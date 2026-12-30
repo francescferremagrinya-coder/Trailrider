@@ -1,13 +1,13 @@
 import * as THREE from '../vendor/three.min.js';
-import { ROAD, Track, clamp, lerp, rng, smooth } from './track.js?v=16';
-import { World } from './world.js?v=16';
-import { makeBike, obstacleGeometries, voxMat } from './models.js?v=16';
-import { Particles } from './fx.js?v=16';
-import { audio, sfx } from './audio.js?v=16';
-import { Post } from './post.js?v=16';
-import { CASCS, JAQUETES, MOTOS, PANTALONS, SPEED, STAGES, goalText } from './stages.js?v=16';
-import { THEMES } from './track.js?v=16';
-import { flush, forget, online, player, ranking, rename, send, why } from './online.js?v=16';
+import { ROAD, Track, clamp, lerp, rng, smooth } from './track.js?v=17';
+import { World } from './world.js?v=17';
+import { makeBike, obstacleGeometries, voxMat } from './models.js?v=17';
+import { Particles } from './fx.js?v=17';
+import { audio, sfx } from './audio.js?v=17';
+import { Post } from './post.js?v=17';
+import { CASCS, JAQUETES, MOTOS, PANTALONS, SPEED, STAGES, goalText } from './stages.js?v=17';
+import { THEMES } from './track.js?v=17';
+import { flush, forget, online, player, ranking, rename, send, why } from './online.js?v=17';
 
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -24,7 +24,8 @@ if (!(prog.v >= 10)) { for (const k of ['tor', 'picnegre']) { delete prog.best[k
 // motos que ja no hi són: es tornen els punts que van costar
 for (const [id, cost] of [['rally', 15000], ['enduro', 60000], ['contra', 90000]]) if (prog.motos.includes(id)) { prog.pts += cost; prog.motos = prog.motos.filter((m) => m !== id); if (prog.moto === id) prog.moto = 'tenere'; }
 if (prog.motos.includes('expe') && !(prog.v >= 11)) prog.pts += 23000; // ara costa menys
-prog.v = 11;
+if (prog.v === 11) for (const [id, dif] of [['dr', 4000], ['intruder', 23000]]) if (prog.motos.includes(id)) prog.pts += dif; // ara costen menys
+prog.v = 12;
 const saveProg = () => store.set('prog', prog);
 saveProg();
 const starsOf = (id) => (prog.stars[id] || []).filter(Boolean).length, starTotal = () => STAGES.reduce((n, t) => n + starsOf(t.id), 0);
@@ -421,7 +422,8 @@ function step(dt) {
   G.off = Math.abs(G.lat) > ROAD + 0.1 && !G.air;
   const turbo = G.nitro > 0;
   if (turbo) { G.nitro = Math.max(0, G.nitro - dt / 4.6); G.nitroT += dt; }
-  let top = (stage.speed || SPEED) * moto.vel;
+  const terra = moto.cami && (track.theme.dirt || G.off) ? moto.cami : 1, gir = moto.gir * terra;
+  let top = (stage.speed || SPEED) * moto.vel * terra;
   if (turbo) top += 13 * moto.turbo ** 1.4; if (G.off) top *= 0.72;
   G.v += clamp(top - G.v, -(turbo ? 10 : 20) * dt, moto.acc * (turbo ? 2.6 : 1) * dt);
   // La moto té direcció pròpia (psi = angle respecte al camí). Mentre gires, el manillar t'ajuda a
@@ -432,7 +434,7 @@ function step(dt) {
   const curv = track.curvature(G.s), A = G.assist, grip = G.air ? 0.25 : 1;
   const ds = G.v * Math.cos(G.psi) / Math.max(0.45, 1 - curv * G.lat) * dt;
   G.s += ds;
-  G.vlat += (steer * lerp(8.6, 12.5, clamp(G.v / 60, 0, 1)) * moto.gir * (1 - G.wheelie * 0.25) - G.vlat) * Math.min(1, 9 * moto.gir ** 2 * grip * dt);
+  G.vlat += (steer * lerp(8.6, 12.5, clamp(G.v / 60, 0, 1)) * gir * (1 - G.wheelie * 0.25) - G.vlat) * Math.min(1, 9 * gir ** 2 * grip * dt);
   const load = curv * G.v * G.v * A, cent = G.air || guided ? 0 : clamp(load * 0.17, -8, 8);
   const back = Math.abs(G.lat) > 7 && G.vlat * G.lat < 0 ? 2.2 : 1;   // per tornar al camí es pot girar més
   const aim = Math.asin(clamp((G.vlat * back - cent) / Math.max(G.v, 14), -0.75, 0.75));
@@ -547,7 +549,7 @@ function modes(dt) {
     if (G.clock <= 0) { G.clock = 0; stop('temps'); }
   }
   if (stage.mode === 'fuga') {
-    const v = SPEED * 1.01 * Math.min(1, moto.vel);
+    const v = SPEED * 1.01 * Math.min(1, moto.vel * (moto.cami || 1));
     if (G.t > 4) G.pat = Math.min(50, G.pat + (G.v - v) * dt);
     const near = clamp(1 - (G.pat - 8) / 42, 0, 1);
     G.siren = (G.siren || 0) - dt; if (near > 0.05 && G.siren < 0) { G.siren = 0.42; G.sirenUp = !G.sirenUp; sfx.siren(G.sirenUp, near); }
@@ -601,7 +603,7 @@ function settle(won) {
   saveProg();
   const opened = STAGES.filter((_, i) => !before[i] && unlocked(i));
   const run = G; rankLine(null);
-  send({ fase: stage.id, moto: prog.moto, casc: prog.casc, punts: pts, temps: +Math.max(0.01, G.t).toFixed(2), metres: won ? track.length : Math.max(0, Math.min(track.length, Math.round(G.s))), arribat: won, estrelles: got.filter(Boolean).length, motiu: won ? null : G.reason || 'vida', mobil: touch, versio: 16 }).then((r) => { if (run === G) rankLine(r); });
+  send({ fase: stage.id, moto: prog.moto, casc: prog.casc, punts: pts, temps: +Math.max(0.01, G.t).toFixed(2), metres: won ? track.length : Math.max(0, Math.min(track.length, Math.round(G.s))), arribat: won, estrelles: got.filter(Boolean).length, motiu: won ? null : G.reason || 'vida', mobil: touch, versio: 17 }).then((r) => { if (run === G) rankLine(r); });
   return (G.res = { won, pts, rec, bonus, got, fresh, opened, crono, miss: G.best - pts, left: Math.max(1, Math.round(track.length - G.s)) });
 }
 const goal = (r) => (r.crono ? 'Et faltaven ' + r.left + ' m' : r.rec ? 'NOU RÈCORD: ' + fmt(r.pts) + '!' : r.miss <= 0 ? 'HAS EMPATAT EL TEU RÈCORD!' : (r.miss === 1 ? "T'ha faltat 1 punt" : "T'han faltat " + fmt(r.miss) + ' punts') + ' per al rècord');
@@ -949,7 +951,7 @@ function openMap() {
   let focus = null;
   $('stages').replaceChildren(...STAGES.map((st, i) => {
     const open = unlocked(i), t = THEMES[st.theme], c = el('button', 'stage' + (open ? '' : ' locked')), pic = el('span', 'pic');
-    pic.style.background = `url(img/fase-${st.id}.jpg?v=16) center/cover, linear-gradient(${css(t.sky.top)},${css(t.sky.low)} 60%,${css(t.grass[2])} 60%)`;
+    pic.style.background = `url(img/fase-${st.id}.jpg?v=17) center/cover, linear-gradient(${css(t.sky.top)},${css(t.sky.low)} 60%,${css(t.grass[2])} 60%)`;
     pic.append(el('i', '', String(i + 1)));
     c.append(pic, el('strong', '', st.name), el('em', '', st.sub));
     if (open) {
