@@ -118,6 +118,80 @@ returns table (pos bigint, nom text, valor numeric, moto text, jo boolean) langu
   select r.pos, r.nom, r.valor, r.moto, r.jo from (select *, row_number() over (order by r0.pos, r0.quan) n from r r0) r where r.n <= 50 or r.jo order by r.n
 $$;
 
+-- ── Reptes entre amics ──
+-- Un repte guarda la cursa d'un jugador (posicions cada 0,1 s) perquè els altres hi corrin en contra. Caduquen als 90 dies.
+create table if not exists joc.reptes (
+  codi text primary key default substr(replace(gen_random_uuid()::text, '-', ''), 1, 8), jugador uuid not null references joc.jugadors on delete cascade, creat timestamptz not null default now(),
+  fase text not null references joc.fases, moto text not null, casc text not null, jaqueta text not null, pantalo text not null,
+  temps numeric(7, 2) not null, punts int not null, llarg int not null, auto boolean not null default false, gravacio jsonb not null); -- auto: el desa el joc quan et poses el primer del rànquing
+create index if not exists reptes_jugador on joc.reptes (jugador, fase);
+create index if not exists reptes_creat on joc.reptes (creat);
+create table if not exists joc.respostes (
+  codi text not null references joc.reptes on delete cascade, jugador uuid not null references joc.jugadors on delete cascade, quan timestamptz not null default now(),
+  temps numeric(7, 2) not null, metres int not null, arribat boolean not null, intents int not null default 1, primary key (codi, jugador));
+create index if not exists respostes_jugador on joc.respostes (jugador);
+alter table joc.reptes enable row level security; alter table joc.respostes enable row level security;
+
+create or replace function joc.taula(p_codi text, p_id uuid) returns json language sql stable set search_path = '' as $$
+  select coalesce(json_agg(json_build_object('nom', x.nom, 'temps', x.temps, 'metres', x.metres, 'arribat', x.arribat, 'jo', x.jo, 'autor', x.autor) order by x.arribat desc, case when x.arribat then x.temps end, x.metres desc, x.quan), '[]') from (
+    select distinct on (y.jugador) j.nom, y.temps, y.metres, y.arribat, coalesce(j.id = p_id, false) jo, y.jugador = y.de autor, y.quan from (
+      select jugador, temps, llarg metres, true arribat, creat quan, jugador de from joc.reptes where codi = p_codi
+      union all select r.jugador, r.temps, r.metres, r.arribat, r.quan, q.jugador from joc.respostes r join joc.reptes q using (codi) where r.codi = p_codi) y
+    join joc.jugadors j on j.id = y.jugador and not j.ocult
+    order by y.jugador, y.arribat desc, case when y.arribat then y.temps end, y.metres desc limit 200) x
+$$;
+
+create or replace function public.crea_repte(p_id uuid, p_clau text, p jsonb) returns json language plpgsql security definer set search_path = '' as $$
+declare f joc.fases; t numeric := (p->>'temps')::numeric; pt int := (p->>'punts')::int; g jsonb := p->'gravacio'; a boolean := coalesce((p->>'auto')::boolean, false); n int; c text;
+begin
+  perform joc.valida(p_id, p_clau);
+  if (select count(*) from joc.reptes where jugador = p_id and creat > now() - interval '1 minute') >= 6 or (select count(*) from joc.reptes where jugador = p_id and creat > now() - interval '1 day') >= 100
+    or (select count(*) from joc.reptes where creat > now() - interval '1 minute') >= 120 then raise exception 'massa_peticions'; end if;
+  select * into f from joc.fases where id = p->>'fase';
+  if f.id is null or t is null or pt is null or pt < 0 or pt > 20000 + t * 3000 or t <= 0 or t > 400 or f.llarg > t * 80 + 20 or jsonb_typeof(g) is distinct from 'array' or length(g::text) > 160000 then raise exception 'repte_invalid'; end if;
+  foreach c in array array['moto', 'casc', 'jaqueta', 'pantalo'] loop if coalesce(p->>c, '') !~ '^[a-z]{2,12}$' then raise exception 'repte_invalid'; end if; end loop;
+  -- sis enters per mostra i tantes mostres com dura la cursa
+  n := jsonb_array_length(g);
+  if n % 6 <> 0 or abs(n / 6 - t * 10) > 12 or exists (select 1 from jsonb_array_elements(g) e where jsonb_typeof(e) <> 'number' or abs(e::text::numeric) > 100000) then raise exception 'repte_invalid'; end if;
+  delete from joc.reptes where creat < now() - interval '90 days' and not auto;
+  if a then update joc.reptes set auto = false where jugador = p_id and fase = f.id and auto; end if; -- l'antic pot estar compartit: caduca com els altres
+  insert into joc.reptes (jugador, fase, moto, casc, jaqueta, pantalo, temps, punts, llarg, auto, gravacio)
+  values (p_id, f.id, p->>'moto', p->>'casc', p->>'jaqueta', p->>'pantalo', t, pt, f.llarg, a, g) returning codi into c;
+  return json_build_object('codi', c);
+end $$;
+
+create or replace function public.obre_repte(p_codi text, p_id uuid default null) returns json language sql stable security definer set search_path = '' as $$
+  select json_build_object('codi', r.codi, 'nom', j.nom, 'meu', coalesce(r.jugador = p_id, false), 'fase', r.fase, 'moto', r.moto, 'casc', r.casc, 'jaqueta', r.jaqueta, 'pantalo', r.pantalo,
+    'temps', r.temps, 'punts', r.punts, 'llarg', r.llarg, 'gravacio', r.gravacio, 'taula', joc.taula(r.codi, p_id))
+  from joc.reptes r join joc.jugadors j on j.id = r.jugador and not j.ocult where r.codi = p_codi
+$$;
+
+-- Desa el teu resultat (només el millor) i torna la taula del repte
+create or replace function public.respon_repte(p_id uuid, p_clau text, p_codi text, p jsonb) returns json language plpgsql security definer set search_path = '' as $$
+declare r joc.reptes; t numeric := (p->>'temps')::numeric; m int := (p->>'metres')::int; ok boolean := (p->>'arribat')::boolean;
+begin
+  perform joc.valida(p_id, p_clau);
+  select * into r from joc.reptes where codi = p_codi;
+  if r.codi is null then raise exception 'repte_desconegut'; end if;
+  if t is null or m is null or ok is null or t <= 0 or t > 1200 or m < 0 or m > r.llarg + 20 or m > t * 80 + 20 or (ok and m < r.llarg - 20) then raise exception 'partida_invalida'; end if;
+  if r.jugador <> p_id and (exists (select 1 from joc.respostes where codi = p_codi and jugador = p_id) or (select count(*) from joc.respostes where codi = p_codi) < 200) then
+    insert into joc.respostes as v (codi, jugador, temps, metres, arribat) values (p_codi, p_id, t, m, ok)
+    on conflict (codi, jugador) do update set intents = v.intents + 1,
+      temps = case when (excluded.arribat and (not v.arribat or excluded.temps < v.temps)) or (not v.arribat and excluded.metres > v.metres) then excluded.temps else v.temps end,
+      metres = greatest(v.metres, excluded.metres), arribat = v.arribat or excluded.arribat;
+  end if;
+  return joc.taula(p_codi, p_id);
+end $$;
+
+-- La cursa guardada del número 1 d'una fase, si n'hi ha
+create or replace function public.repte_primer(p_fase text) returns text language sql stable security definer set search_path = '' as $$
+  select r.codi from joc.reptes r where r.fase = p_fase and r.auto and r.jugador = (
+    select m.jugador from joc.millors(p_fase, '-infinity') m order by case when (select crono from joc.fases where id = p_fase) then m.valor else -m.valor end, m.quan limit 1) limit 1
+$$;
+
+revoke execute on function public.crea_repte(uuid, text, jsonb), public.obre_repte(text, uuid), public.respon_repte(uuid, text, text, jsonb), public.repte_primer(text) from public;
+grant execute on function public.crea_repte(uuid, text, jsonb), public.obre_repte(text, uuid), public.respon_repte(uuid, text, text, jsonb), public.repte_primer(text) to anon, authenticated;
+
 -- ── Funcions del tauler (només administradors) ──
 create or replace function public.dades(p_dies int default 30) returns json language plpgsql stable security definer set search_path = '' as $$
 declare avui date := (now() at time zone 'Europe/Madrid')::date; d0 date; d1 date;

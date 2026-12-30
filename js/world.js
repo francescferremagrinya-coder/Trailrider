@@ -1,6 +1,6 @@
 import * as THREE from '../vendor/three.min.js';
-import { ROAD, clamp, lerp, noise, rng, smooth } from './track.js?v=20';
-import { canvasTexture, glowBasic, mesh, sceneryGeometry, stickerTexture, voxMat } from './models.js?v=20';
+import { ROAD, clamp, lerp, noise, rng, smooth } from './track.js?v=21';
+import { canvasTexture, glowBasic, mesh, sceneryGeometry, stickerTexture, voxMat } from './models.js?v=21';
 
 const CH = 60, ROW = 3;
 const LATS = [-250, -170, -115, -80, -56, -40, -28, -20, -14, -9.5, -6.8, -5.2, 5.2, 6.8, 9.5, 14, 20, 28, 40, 56, 80, 115, 170, 250];

@@ -1,6 +1,6 @@
 // Rànquing públic: jugador, enviament de partides i consultes
-import { tr } from './i18n.js?v=20';
-import { ONLINE } from './config.js?v=20';
+import { tr } from './i18n.js?v=21';
+import { ONLINE } from './config.js?v=21';
 
 export const online = !!(ONLINE.url && ONLINE.key);
 const get = (k, d) => { try { return JSON.parse(localStorage.getItem('trailrider.' + k)) ?? d; } catch { return d; } };
@@ -49,4 +49,9 @@ export async function rename(name) {
 }
 export async function forget() { if (me) await rpc('esborra_jugador', { p_id: me.id, p_clau: me.clau }); me = null; last = null; set('jugador', null); }
 export const ranking = (fase, dies) => rpc('ranking', { p_fase: fase, p_dies: dies, p_id: me?.id ?? null });
-export const why = (e) => tr({ nom_ocupat: 'Aquest nom ja està agafat', nom_invalid: 'De 3 a 14 lletres o números', massa_peticions: 'Massa gent alhora. Torna-ho a provar', jugador_desconegut: 'Aquest jugador ja no existeix' }[e.message] || 'Sense connexió. Torna-ho a provar');
+// Reptes: la cursa d'un jugador, perquè els altres hi corrin en contra
+export const makeDare = async (p) => (await rpc('crea_repte', { p_id: me.id, p_clau: me.clau, p })).codi;
+export const openDare = (codi) => rpc('obre_repte', { p_codi: codi, p_id: me?.id ?? null });
+export const answerDare = (codi, p) => rpc('respon_repte', { p_id: me.id, p_clau: me.clau, p_codi: codi, p });
+export const topDare = (fase) => rpc('repte_primer', { p_fase: fase });
+export const why = (e) => tr({ nom_ocupat: 'Aquest nom ja està agafat', nom_invalid: 'De 3 a 14 lletres o números', massa_peticions: 'Massa gent alhora. Torna-ho a provar', jugador_desconegut: 'Aquest jugador ja no existeix', repte_desconegut: 'Aquest repte ja no existeix' }[e.message] || 'Sense connexió. Torna-ho a provar');
