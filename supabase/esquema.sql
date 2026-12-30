@@ -92,7 +92,7 @@ declare f joc.fases; pt int := (p->>'punts')::int; t numeric := (p->>'temps')::n
 begin
   select * into f from joc.fases where id = p->>'fase';
   -- marques impossibles: massa punts per al temps jugat o més ràpid del que corre cap moto
-  if f.id is null or r is null or pt is null or t is null or ok is null or m is null or pt < 0 or t <= 0 or t > 1200 or pt > 20000 + t * 3000 or m < 0 or m > f.llarg + 20 or m > t * 70 + 20 or (ok and m < f.llarg - 20)
+  if f.id is null or r is null or pt is null or t is null or ok is null or m is null or pt < 0 or t <= 0 or t > 1200 or pt > 20000 + t * 3000 or m < 0 or m > f.llarg + 20 or m > t * 80 + 20 or (ok and m < f.llarg - 20)
     or coalesce(p->>'moto', '') !~ '^[a-z]{2,12}$' or coalesce(p->>'casc', '') !~ '^[a-z]{2,12}$' then raise exception 'partida_invalida'; end if;
   if p_id is not null then
     perform joc.valida(p_id, p_clau);

@@ -1,7 +1,7 @@
 const bgm = document.getElementById('bgm');
 bgm.volume = 0.55;
 
-let ctx = null, engine = null, noiseBuf = null, muted = false, motor = true, playing = false;
+let ctx = null, engine = null, noiseBuf = null, muted = false, motor = true, playing = false, bikeTone = 1;
 
 function init() {
   if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return; }
@@ -70,12 +70,13 @@ export const audio = {
     engine.bp.frequency.setTargetAtTime(road ? 1500 : 700, ctx.currentTime, 0.05);
     engine.skid.gain.setTargetAtTime(muted ? 0 : amount * 0.4, ctx.currentTime, 0.05);
   },
+  setTone(k) { bikeTone = k; },
   engine(speed, load, on = true) {
     if (!engine) return;
     if (!on) this.skid(0);
     const t = ctx.currentTime, gears = [0, 9, 17, 26, 36, 48, 200];
     let g = 0; while (speed > gears[g + 1]) g++;
-    const rpm = 0.35 + 0.65 * (speed - gears[g]) / (Math.min(gears[g + 1], 74) - gears[g]), f = 48 + rpm * 78 + load * 26;
+    const rpm = 0.35 + 0.65 * (speed - gears[g]) / (Math.min(gears[g + 1], 74) - gears[g]), f = (48 + rpm * 78 + load * 26) * bikeTone;
     engine.a.frequency.setTargetAtTime(f, t, 0.05); engine.b.frequency.setTargetAtTime(f / 2, t, 0.05);
     engine.lp.frequency.setTargetAtTime(280 + rpm * 700 + load * 900, t, 0.06);
     engine.out.gain.setTargetAtTime(on && motor && !muted ? 0.045 + load * 0.03 : 0, t, on ? 0.08 : 0.03);

@@ -29,15 +29,16 @@ export const goalText = ([k, n]) => ({
   close: `Esquiva ${n} cops pels pèls`, bales: `Recull ${n} fardells`,
 }[k]);
 
+// cv i kg reals (aproximats). vel: velocitat punta · acc: acceleració en m/s² · gir: agilitat · turbo: empenta i com s'omple · so: to del motor
 export const MOTOS = [
-  { id: 'tenere', name: 'Ténéré 660 del 2009', info: 'La de tota la vida', cost: 0, vel: 1, gir: 1, turbo: 1, vides: 7, paint: {} },
-  { id: 'expe', name: 'Ténéré Adventure', info: 'Amb maletes i més vides', cost: 12000, vel: 0.98, gir: 0.96, turbo: 1, vides: 9, paint: { white: 0xc9b083, red: 0x7a3a1c }, kit: 'maletes' },
-  { id: 'dr', name: 'Suzuki DR 650 RSE', info: 'Del 1994. Blava i indestructible', cost: 8000, vel: 1.01, gir: 1.06, turbo: 1.05, vides: 8, paint: { white: 0x1c32a8, frame: 0x17181a, greyHi: 0xaeb3b7, grey: 0x2a2d31 }, kit: 'dr' },
-  { id: 'cf', name: 'CFMOTO 450MT', info: 'Del 2026. Lleugera i juganera', cost: 18000, vel: 1, gir: 1.16, turbo: 1.05, vides: 7, paint: { white: 0x2f86c4, red: 0xe8eef2, frame: 0x17181a, greyHi: 0x9aa0a5, grey: 0xe8ebed }, kit: 'cf' },
-  { id: 'tuareg', name: 'Aprilia Tuareg 660', info: 'Negra i vermella, àgil de mena', cost: 25000, vel: 1.03, gir: 1.12, turbo: 1.1, vides: 7, paint: { white: 0xc8141c, red: 0xc8141c, frame: 0x17181a, greyHi: 0x8c9094, grey: 0x1c1d20 }, kit: 'tuareg' },
-  { id: 'intruder', name: 'Suzuki Intruder', info: 'Custom dels 90. Cromats i vent a la cara', cost: 32000, vel: 1.04, gir: 0.93, turbo: 1.25, vides: 8, paint: { white: 0x6e1420, frame: 0x141416 }, kit: 'custom' },
-  { id: 'africa', name: 'Africa Twin 1100', info: 'Del 2025, grisa. Arriba on calgui', cost: 45000, vel: 1.06, gir: 1.02, turbo: 1.15, vides: 8, paint: { white: 0x868c92, red: 0xd01c22, frame: 0x17181a, greyHi: 0xa4a8ac, grey: 0x24262a }, kit: 'africa' },
-  { id: 'ktm', name: 'KTM 1290 Adventure R', info: 'Del 2021, blava i taronja. Una bèstia', cost: 50000, vel: 1.1, gir: 1.02, turbo: 1.3, vides: 7, paint: { white: 0x17409a, red: 0xff6a10, frame: 0x1a1b1e, greyHi: 0x2c2f34, grey: 0x24272c }, kit: 'ktm' },
+  { id: 'tenere', name: 'Ténéré 660 del 2009', info: 'Poca potència, molta agilitat', cost: 0, cv: 48, kg: 206, vel: 1, acc: 12, gir: 1.1, turbo: 1, vides: 7, so: 0.9, paint: {} },
+  { id: 'expe', name: 'Ténéré Adventure', info: 'Amb maletes i més vides', cost: 12000, cv: 48, kg: 240, vel: 0.96, acc: 10.5, gir: 0.98, turbo: 1, vides: 9, so: 0.9, paint: { white: 0xc9b083, red: 0x7a3a1c }, kit: 'maletes' },
+  { id: 'dr', name: 'Suzuki DR 650 RSE', info: 'Del 1994. Blava i indestructible', cost: 8000, cv: 46, kg: 185, vel: 0.98, acc: 12, gir: 1.13, turbo: 1, vides: 8, so: 0.86, paint: { white: 0x1c32a8, frame: 0x17181a, greyHi: 0xaeb3b7, grey: 0x2a2d31 }, kit: 'dr' },
+  { id: 'cf', name: 'CFMOTO 450MT', info: 'Del 2026. Lleugera i juganera', cost: 18000, cv: 42, kg: 187, vel: 0.97, acc: 11.5, gir: 1.18, turbo: 0.95, vides: 7, so: 1.12, paint: { white: 0x2f86c4, red: 0xe8eef2, frame: 0x17181a, greyHi: 0x9aa0a5, grey: 0xe8ebed }, kit: 'cf' },
+  { id: 'tuareg', name: 'Aprilia Tuareg 660', info: 'Negra i vermella, àgil de mena', cost: 25000, cv: 80, kg: 204, vel: 1.07, acc: 16, gir: 1.1, turbo: 1.1, vides: 7, so: 1.05, paint: { white: 0xc8141c, red: 0xc8141c, frame: 0x17181a, greyHi: 0x8c9094, grey: 0x1c1d20 }, kit: 'tuareg' },
+  { id: 'intruder', name: 'Suzuki Intruder', info: 'Custom dels 90. Força a baix, revolts amb calma', cost: 32000, cv: 60, kg: 225, vel: 1.03, acc: 14, gir: 0.84, turbo: 1.15, vides: 8, so: 0.62, paint: { white: 0x6e1420, frame: 0x141416 }, kit: 'custom' },
+  { id: 'africa', name: 'Africa Twin 1100', info: 'Del 2025. Potent i serena', cost: 45000, cv: 102, kg: 231, vel: 1.12, acc: 18, gir: 0.97, turbo: 1.2, vides: 8, so: 0.95, paint: { white: 0x868c92, red: 0xd01c22, frame: 0x17181a, greyHi: 0xa4a8ac, grey: 0x24262a }, kit: 'africa' },
+  { id: 'ktm', name: 'KTM 1290 Adventure R', info: 'Una bèstia: corre molt i costa de girar', cost: 50000, cv: 160, kg: 245, vel: 1.22, acc: 25, gir: 0.88, turbo: 1.4, vides: 7, so: 1.08, paint: { white: 0x17409a, red: 0xff6a10, frame: 0x1a1b1e, greyHi: 0x2c2f34, grey: 0x24272c }, kit: 'ktm' },
 ];
 export const CASCS = [
   { id: 'teu', name: 'Casc Trailrider', info: 'Negre, vermell i taronja. El de la casa', cost: 0, look: {} },

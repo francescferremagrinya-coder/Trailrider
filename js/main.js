@@ -1,13 +1,13 @@
 import * as THREE from '../vendor/three.min.js';
-import { ROAD, Track, clamp, lerp, rng, smooth } from './track.js?v=15';
-import { World } from './world.js?v=15';
-import { makeBike, obstacleGeometries, voxMat } from './models.js?v=15';
-import { Particles } from './fx.js?v=15';
-import { audio, sfx } from './audio.js?v=15';
-import { Post } from './post.js?v=15';
-import { CASCS, JAQUETES, MOTOS, PANTALONS, SPEED, STAGES, goalText } from './stages.js?v=15';
-import { THEMES } from './track.js?v=15';
-import { flush, forget, online, player, ranking, rename, send, why } from './online.js?v=15';
+import { ROAD, Track, clamp, lerp, rng, smooth } from './track.js?v=16';
+import { World } from './world.js?v=16';
+import { makeBike, obstacleGeometries, voxMat } from './models.js?v=16';
+import { Particles } from './fx.js?v=16';
+import { audio, sfx } from './audio.js?v=16';
+import { Post } from './post.js?v=16';
+import { CASCS, JAQUETES, MOTOS, PANTALONS, SPEED, STAGES, goalText } from './stages.js?v=16';
+import { THEMES } from './track.js?v=16';
+import { flush, forget, online, player, ranking, rename, send, why } from './online.js?v=16';
 
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -83,7 +83,7 @@ function setBike(motoId, cascId, jaqId = prog.jaqueta, panId = prog.pantalo) {
   bike = e.b; ghost = e.g; ghost.visible = false; riderHome.copy(bike.riderHome ||= bike.rider.position.clone());
   glow.position.set(0, moto.kit === 'custom' ? 0.6 : 0.91, moto.kit === 'custom' ? 0.45 : 0.38); bike.chassis.add(glow);
   lamp.position.set(0, 1.35, -1.5); lamp.target.position.set(0, 0.2, -16); bike.root.add(lamp.target);
-  if (lamp.parent) bike.root.add(lamp);
+  audio.setTone(moto.so); if (lamp.parent) bike.root.add(lamp);
   scene.add(bike.root, ghost);
 }
 setBike(prog.moto, prog.casc);
@@ -422,8 +422,8 @@ function step(dt) {
   const turbo = G.nitro > 0;
   if (turbo) { G.nitro = Math.max(0, G.nitro - dt / 4.6); G.nitroT += dt; }
   let top = (stage.speed || SPEED) * moto.vel;
-  if (turbo) top += 13; if (G.off) top *= 0.72;
-  G.v += clamp(top - G.v, -(turbo ? 10 : 20) * dt, (turbo ? 36 : 15) * dt);
+  if (turbo) top += 13 * moto.turbo ** 1.4; if (G.off) top *= 0.72;
+  G.v += clamp(top - G.v, -(turbo ? 10 : 20) * dt, moto.acc * (turbo ? 2.6 : 1) * dt);
   // La moto té direcció pròpia (psi = angle respecte al camí). Mentre gires, el manillar t'ajuda a
   // seguir la corba; si no toques res, manté el rumb i va en línia recta, surti on surti.
   const L2 = track.length, guided = G.s < 45 || G.s > L2 - 230;
@@ -432,7 +432,7 @@ function step(dt) {
   const curv = track.curvature(G.s), A = G.assist, grip = G.air ? 0.25 : 1;
   const ds = G.v * Math.cos(G.psi) / Math.max(0.45, 1 - curv * G.lat) * dt;
   G.s += ds;
-  G.vlat += (steer * lerp(8.6, 12.5, clamp(G.v / 60, 0, 1)) * moto.gir * (1 - G.wheelie * 0.25) - G.vlat) * Math.min(1, 9 * grip * dt);
+  G.vlat += (steer * lerp(8.6, 12.5, clamp(G.v / 60, 0, 1)) * moto.gir * (1 - G.wheelie * 0.25) - G.vlat) * Math.min(1, 9 * moto.gir ** 2 * grip * dt);
   const load = curv * G.v * G.v * A, cent = G.air || guided ? 0 : clamp(load * 0.17, -8, 8);
   const back = Math.abs(G.lat) > 7 && G.vlat * G.lat < 0 ? 2.2 : 1;   // per tornar al camí es pot girar més
   const aim = Math.asin(clamp((G.vlat * back - cent) / Math.max(G.v, 14), -0.75, 0.75));
@@ -547,7 +547,7 @@ function modes(dt) {
     if (G.clock <= 0) { G.clock = 0; stop('temps'); }
   }
   if (stage.mode === 'fuga') {
-    const v = SPEED * 1.01;
+    const v = SPEED * 1.01 * Math.min(1, moto.vel);
     if (G.t > 4) G.pat = Math.min(50, G.pat + (G.v - v) * dt);
     const near = clamp(1 - (G.pat - 8) / 42, 0, 1);
     G.siren = (G.siren || 0) - dt; if (near > 0.05 && G.siren < 0) { G.siren = 0.42; G.sirenUp = !G.sirenUp; sfx.siren(G.sirenUp, near); }
@@ -601,7 +601,7 @@ function settle(won) {
   saveProg();
   const opened = STAGES.filter((_, i) => !before[i] && unlocked(i));
   const run = G; rankLine(null);
-  send({ fase: stage.id, moto: prog.moto, casc: prog.casc, punts: pts, temps: +Math.max(0.01, G.t).toFixed(2), metres: won ? track.length : Math.max(0, Math.min(track.length, Math.round(G.s))), arribat: won, estrelles: got.filter(Boolean).length, motiu: won ? null : G.reason || 'vida', mobil: touch, versio: 15 }).then((r) => { if (run === G) rankLine(r); });
+  send({ fase: stage.id, moto: prog.moto, casc: prog.casc, punts: pts, temps: +Math.max(0.01, G.t).toFixed(2), metres: won ? track.length : Math.max(0, Math.min(track.length, Math.round(G.s))), arribat: won, estrelles: got.filter(Boolean).length, motiu: won ? null : G.reason || 'vida', mobil: touch, versio: 16 }).then((r) => { if (run === G) rankLine(r); });
   return (G.res = { won, pts, rec, bonus, got, fresh, opened, crono, miss: G.best - pts, left: Math.max(1, Math.round(track.length - G.s)) });
 }
 const goal = (r) => (r.crono ? 'Et faltaven ' + r.left + ' m' : r.rec ? 'NOU RÈCORD: ' + fmt(r.pts) + '!' : r.miss <= 0 ? 'HAS EMPATAT EL TEU RÈCORD!' : (r.miss === 1 ? "T'ha faltat 1 punt" : "T'han faltat " + fmt(r.miss) + ' punts') + ' per al rècord');
@@ -949,7 +949,7 @@ function openMap() {
   let focus = null;
   $('stages').replaceChildren(...STAGES.map((st, i) => {
     const open = unlocked(i), t = THEMES[st.theme], c = el('button', 'stage' + (open ? '' : ' locked')), pic = el('span', 'pic');
-    pic.style.background = `url(img/fase-${st.id}.jpg?v=15) center/cover, linear-gradient(${css(t.sky.top)},${css(t.sky.low)} 60%,${css(t.grass[2])} 60%)`;
+    pic.style.background = `url(img/fase-${st.id}.jpg?v=16) center/cover, linear-gradient(${css(t.sky.top)},${css(t.sky.low)} 60%,${css(t.grass[2])} 60%)`;
     pic.append(el('i', '', String(i + 1)));
     c.append(pic, el('strong', '', st.name), el('em', '', st.sub));
     if (open) {
@@ -976,8 +976,8 @@ function showItem() {
   const it = LIST[tab][pickI], own = prog[tab].includes(it.id), used = prog[SEL[tab]] === it.id, lockd = it.after && !prog.stars[it.after]?.[0];
   setBike(tab === 'motos' ? it.id : prog.moto, tab === 'cascs' ? it.id : prog.casc, tab === 'jaquetes' ? it.id : prog.jaqueta, tab === 'pantalons' ? it.id : prog.pantalo); if (track.theme.night) bike.root.add(lamp);
   document.querySelectorAll('[data-tab]').forEach((b) => b.classList.toggle('sel', b.dataset.tab === tab));
-  $('itName').textContent = it.name; $('itInfo').textContent = it.info; $('itPos').textContent = pickI + 1 + '/' + LIST[tab].length;
-  const bars = tab === 'motos' ? [['Velocitat', (it.vel - 0.9) / 0.2], ['Gir', (it.gir - 0.88) / 0.32], ['Turbo', (it.turbo - 0.85) / 0.42], ['Vides', it.vides / 9]] : [];
+  $('itName').textContent = it.name; $('itInfo').textContent = it.info; $('itPos').textContent = (it.cv ? it.cv + ' CV · ' + it.kg + ' kg · ' : '') + (pickI + 1) + '/' + LIST[tab].length;
+  const bars = tab === 'motos' ? [['Potència', it.cv / 160], ['Velocitat', (it.vel - 0.86) / 0.36], ['Agilitat', (it.gir - 0.76) / 0.42], ['Vides', it.vides / 9]] : [];
   $('itStats').replaceChildren(...bars.map(([n, v]) => { const li = el('li', '', n), b = el('i'), f = el('em'); f.style.width = clamp(v, 0.08, 1) * 100 + '%'; b.append(f); li.append(b); return li; }));
   const b = $('itBuy'); b.disabled = used || (!own && (lockd || prog.pts < it.cost));
   b.textContent = used ? 'TRIAT' : own ? 'TRIA' : lockd ? 'TANCADA' : fmt(it.cost) + ' PUNTS';
