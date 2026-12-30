@@ -1,13 +1,13 @@
 import * as THREE from '../vendor/three.min.js';
-import { ROAD, Track, clamp, lerp, rng, smooth } from './track.js?v=18';
-import { World } from './world.js?v=18';
-import { makeBike, obstacleGeometries, voxMat } from './models.js?v=18';
-import { Particles } from './fx.js?v=18';
-import { audio, sfx } from './audio.js?v=18';
-import { Post } from './post.js?v=18';
-import { CASCS, JAQUETES, MOTOS, PANTALONS, SPEED, STAGES, goalText } from './stages.js?v=18';
-import { THEMES } from './track.js?v=18';
-import { flush, forget, online, player, ranking, rename, send, why } from './online.js?v=18';
+import { ROAD, Track, clamp, lerp, rng, smooth } from './track.js?v=19';
+import { World } from './world.js?v=19';
+import { makeBike, obstacleGeometries, voxMat } from './models.js?v=19';
+import { Particles } from './fx.js?v=19';
+import { audio, sfx } from './audio.js?v=19';
+import { Post } from './post.js?v=19';
+import { CASCS, JAQUETES, MOTOS, PANTALONS, SPEED, STAGES, goalText } from './stages.js?v=19';
+import { THEMES } from './track.js?v=19';
+import { flush, forget, online, player, ranking, rename, send, why } from './online.js?v=19';
 
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -25,7 +25,8 @@ if (!(prog.v >= 10)) { for (const k of ['tor', 'picnegre']) { delete prog.best[k
 for (const [id, cost] of [['rally', 15000], ['enduro', 60000], ['contra', 90000]]) if (prog.motos.includes(id)) { prog.pts += cost; prog.motos = prog.motos.filter((m) => m !== id); if (prog.moto === id) prog.moto = 'tenere'; }
 if (prog.motos.includes('expe') && !(prog.v >= 11)) prog.pts += 23000; // ara costa menys
 if (prog.v === 11) for (const [id, dif] of [['dr', 4000], ['intruder', 23000]]) if (prog.motos.includes(id)) prog.pts += dif; // ara costen menys
-prog.v = 12;
+if ((prog.v === 11 || prog.v === 12) && prog.motos.includes('cf')) prog.pts += 12000;
+prog.v = 13;
 const saveProg = () => store.set('prog', prog);
 saveProg();
 const starsOf = (id) => (prog.stars[id] || []).filter(Boolean).length, starTotal = () => STAGES.reduce((n, t) => n + starsOf(t.id), 0);
@@ -606,7 +607,7 @@ function settle(won) {
   saveProg();
   const opened = STAGES.filter((_, i) => !before[i] && unlocked(i));
   const run = G; rankLine(null);
-  send({ fase: stage.id, moto: prog.moto, casc: prog.casc, punts: pts, temps: +Math.max(0.01, G.t).toFixed(2), metres: won ? track.length : Math.max(0, Math.min(track.length, Math.round(G.s))), arribat: won, estrelles: got.filter(Boolean).length, motiu: won ? null : G.reason || 'vida', mobil: touch, versio: 18 }).then((r) => { if (run === G) rankLine(r); });
+  send({ fase: stage.id, moto: prog.moto, casc: prog.casc, punts: pts, temps: +Math.max(0.01, G.t).toFixed(2), metres: won ? track.length : Math.max(0, Math.min(track.length, Math.round(G.s))), arribat: won, estrelles: got.filter(Boolean).length, motiu: won ? null : G.reason || 'vida', mobil: touch, versio: 19 }).then((r) => { if (run === G) rankLine(r); });
   return (G.res = { won, pts, rec, bonus, got, fresh, opened, crono, miss: G.best - pts, left: Math.max(1, Math.round(track.length - G.s)) });
 }
 const goal = (r) => (r.crono ? 'Et faltaven ' + r.left + ' m' : r.rec ? 'NOU RÈCORD: ' + fmt(r.pts) + '!' : r.miss <= 0 ? 'HAS EMPATAT EL TEU RÈCORD!' : (r.miss === 1 ? "T'ha faltat 1 punt" : "T'han faltat " + fmt(r.miss) + ' punts') + ' per al rècord');
@@ -954,7 +955,7 @@ function openMap() {
   let focus = null;
   $('stages').replaceChildren(...STAGES.map((st, i) => {
     const open = unlocked(i), t = THEMES[st.theme], c = el('button', 'stage' + (open ? '' : ' locked')), pic = el('span', 'pic');
-    pic.style.background = `url(img/fase-${st.id}.jpg?v=18) center/cover, linear-gradient(${css(t.sky.top)},${css(t.sky.low)} 60%,${css(t.grass[2])} 60%)`;
+    pic.style.background = `url(img/fase-${st.id}.jpg?v=19) center/cover, linear-gradient(${css(t.sky.top)},${css(t.sky.low)} 60%,${css(t.grass[2])} 60%)`;
     pic.append(el('i', '', String(i + 1)));
     c.append(pic, el('strong', '', st.name), el('em', '', st.sub));
     if (open) {
