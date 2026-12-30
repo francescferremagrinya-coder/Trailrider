@@ -1,12 +1,12 @@
 import * as THREE from '../vendor/three.min.js';
-import { ROAD, Track, clamp, lerp, rng, smooth } from './track.js?v=10';
-import { World } from './world.js?v=10';
-import { makeBike, obstacleGeometries, voxMat } from './models.js?v=10';
-import { Particles } from './fx.js?v=10';
-import { audio, sfx } from './audio.js?v=10';
-import { Post } from './post.js?v=10';
-import { CASCS, MOTOS, SPEED, STAGES, goalText } from './stages.js?v=10';
-import { THEMES } from './track.js?v=10';
+import { ROAD, Track, clamp, lerp, rng, smooth } from './track.js?v=11';
+import { World } from './world.js?v=11';
+import { makeBike, obstacleGeometries, voxMat } from './models.js?v=11';
+import { Particles } from './fx.js?v=11';
+import { audio, sfx } from './audio.js?v=11';
+import { Post } from './post.js?v=11';
+import { CASCS, MOTOS, SPEED, STAGES, goalText } from './stages.js?v=11';
+import { THEMES } from './track.js?v=11';
 
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -898,7 +898,7 @@ function openMap() {
   let focus = null;
   $('stages').replaceChildren(...STAGES.map((st, i) => {
     const open = unlocked(i), t = THEMES[st.theme], c = el('button', 'stage' + (open ? '' : ' locked')), pic = el('span', 'pic');
-    pic.style.background = `linear-gradient(${css(t.sky.top)},${css(t.sky.mid)} 45%,${css(t.sky.low)} 62%,${css(t.ridges[2])} 62% 74%,${css(t.grass[2])} 74%)`;
+    pic.style.background = `url(img/fase-${st.id}.jpg?v=11) center/cover, linear-gradient(${css(t.sky.top)},${css(t.sky.low)} 60%,${css(t.grass[2])} 60%)`;
     pic.append(el('i', '', String(i + 1)));
     c.append(pic, el('strong', '', st.name), el('em', '', st.sub));
     if (open) {

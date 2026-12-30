@@ -1,5 +1,5 @@
 import * as THREE from '../vendor/three.min.js';
-import { Vox } from './voxel.js?v=10';
+import { Vox } from './voxel.js?v=11';
 
 export const voxMat = new THREE.MeshLambertMaterial({ vertexColors: true });
 export const glowBasic = new THREE.MeshBasicMaterial({ vertexColors: true });
@@ -61,7 +61,7 @@ function wheelVox(R, w) {
 const BIKE = { white: 0xf4f5f5, grey: 0x4d5258, greyHi: 0x5c6167, plastic: 0x1b1b1d, frame: 0x101012, rim: 0x19191b, red: 0xc01f2a, alu: 0xb9bdc1 };
 
 export function makeBike({ paint = {}, kit = '', look = {} } = {}) {
-  const ktm = kit === 'ktm', adv = kit !== 'enduro' && !ktm;
+  const ktm = kit === 'ktm', tuareg = kit === 'tuareg', africa = kit === 'africa', twin = ktm || tuareg || africa, adv = kit !== 'enduro' && !twin;
   const root = new THREE.Group();      // contacte de la roda del darrere amb el terra
   const pitch = new THREE.Group();     // cavallet
   root.add(pitch);
@@ -98,7 +98,7 @@ export function makeBike({ paint = {}, kit = '', look = {} } = {}) {
   b.fill(-0.24, 0.74, -1.14, 0.24, 1.16, -0.44, (x, y, z) => {
     const k = (z + 1.14) / 0.7, hi = 1.17 - 0.23 * k * k, lo = 0.98 - 0.25 * k, w = 0.237 - Math.max(0, k - 0.45) * 0.11 - Math.max(0, y - hi + 0.09) * 0.9;
     return Math.abs(x) < w && y > lo && y < hi;
-  }, ktm ? (x, y, z) => (Math.abs(x) < 0.07 ? C.dark : y < 1.0 - (z + 1.14) * 0.22 ? B.red : B.white) : B.white);
+  }, ktm ? (x, y, z) => (Math.abs(x) < 0.07 ? C.dark : y < 1.0 - (z + 1.14) * 0.22 ? B.red : B.white) : twin ? (x, y, z) => (Math.abs(x) < 0.06 || y < 0.94 - (z + 1.14) * 0.2 ? C.dark : B.white) : B.white);
   b.box(-0.05, 1.14, -0.94, 0.05, 1.19, -0.84, B.plastic);
   // seient i cua fosca
   b.box(-0.13, 0.87, -0.54, 0.13, 0.93, -0.12, C.dark);
@@ -123,7 +123,7 @@ export function makeBike({ paint = {}, kit = '', look = {} } = {}) {
   // dos silenciadors alts, negres amb la puntera platejada
   b.cap2([0.1, 0.62, -0.98], [0.16, 0.52, -0.52], 0.026, 0.026, 0x6a5038);
   b.cap2([0.16, 0.52, -0.52], [0.17, 0.78, -0.24], 0.028, 0.028, 0x4a3a2c);
-  if (!ktm) {
+  if (!twin) {
   b.cap2([0.19, 0.8, -0.18], [0.215, 0.925, 0.27], 0.068, 0.078, B.plastic);
   b.fill(-0.31, 0.83, 0.25, 0.31, 1.03, 0.37, (x, y) => { const e = Math.abs(Math.abs(x) - 0.217), h = Math.abs(y - 0.932); return e < 0.085 && h < 0.085 && e + h < 0.125; },
     (x, y, z) => (z > 0.33 && Math.hypot(Math.abs(x) - 0.217, y - 0.932) < 0.04 ? -1 : B.alu));
@@ -150,6 +150,33 @@ export function makeBike({ paint = {}, kit = '', look = {} } = {}) {
     b.box2(0.09, 1.0, 0.0, 0.125, 1.03, 0.4, B.plastic).box(-0.12, 1.0, 0.34, 0.12, 1.03, 0.4, B.plastic);
     b.cap([0.19, 0.64, -0.26], [0.235, 0.88, 0.3], 0.085, 0.095, (x, y, z) => (z > 0.24 ? C.dark : z < -0.18 ? C.dark : 0x9da1a5));
     b.cap2([0.15, 0.4, -0.98], [0.24, 0.62, -1.16], 0.02, 0.02, B.frame).cap2([0.24, 0.62, -1.16], [0.22, 0.86, -1.2], 0.02, 0.02, B.frame);
+  } else if (twin) {
+    // Aprilia Tuareg 660 i Honda Africa Twin 1100: bicilíndrics en línia
+    const w0 = africa ? 0.3 : 0.255;
+    b.fill(-0.17, 0.42, -0.98, 0.17, 0.84, -0.56, (x, y, z) => Math.abs(z + 0.8 - (y - 0.42) * -0.25) < 0.15, (x, y) => (y > 0.6 && Math.floor(y / 0.025) % 2 ? 0x54585c : 0x2c2e31));
+    for (const [p, q] of [[[0.15, 0.94, -1.08], [0.165, 0.5, -0.94]], [[0.16, 0.92, -1.0], [0.16, 0.56, -0.44]], [[0.14, 0.88, -0.42], [0.11, 0.94, 0.2]], [[0.15, 0.56, -0.42], [0.11, 0.9, 0.1]]]) b.cap2(p, q, 0.024, 0.024, B.frame);
+    // galtes: panell gran de color amb la part de baix negra i entrada d'aire
+    b.fill(-0.32, africa ? 0.6 : 0.66, -1.44, 0.32, 1.14, -0.68, (x, y, z) => {
+      const e = Math.abs(x), k = (z + 1.44) / 0.76, lo = africa ? 0.64 + Math.abs(k - 0.42) * 0.62 : 0.72 + Math.max(0, k - 0.3) * 0.3 + Math.max(0, 0.3 - k) * 0.9, hi = 1.12 - k * (africa ? 0.12 : 0.17);
+      return e > 0.14 && e < w0 - Math.max(0, 0.25 - k) * 0.35 - Math.max(0, k - 0.75) * 0.3 - Math.max(0, y - hi + 0.05) * 0.8 && y > lo && y < hi;
+    }, (x, y, z) => {
+      const k = (z + 1.44) / 0.76, d = y - (africa ? 0.86 - k * 0.1 : 0.88 - k * 0.02);
+      if (africa) return k > 0.12 && k < 0.42 && d < -0.02 ? (Math.floor(y / 0.025) % 2 ? 0x101113 : 0x34373b) : d < -0.06 ? 0x1b1c1f : Math.abs(d - 0.015 - (k - 0.5) * 0.1) < 0.013 ? B.red : B.white;
+      return d < 0 ? 0x161618 : d < 0.028 ? 0xe9e9e7 : k > 0.68 && d < 0.12 ? 0x161618 : B.white;
+    });
+    // morro
+    b.fill(-0.24, 0.96, -1.54, 0.24, 1.38, -1.1, (x, y, z) => {
+      const e = Math.abs(x), n = -1.51 + (y - 0.98) * (africa ? 0.5 : 0.3), w = (africa ? 0.17 : 0.125) + (z - n) * 0.2 - Math.max(0, y - 1.22) * 0.35 - Math.max(0, 1.06 - y) * 0.7;
+      return z > n && e < w && (z < n + 0.1 || e > w - 0.045) && z < -1.13 - Math.max(0, y - 1.1) * 0.35;
+    }, (x, y, z) => (africa ? (y < 1.18 && Math.abs(x) < 0.17 && z < -1.3 ? 0x141517 : y > 1.3 ? C.dark : B.white) : (Math.abs(x) < 0.1 && z < -1.3 ? 0x141517 : y > 1.26 ? C.dark : B.white)));
+    b.box(-0.12, 1.17, -1.21, 0.12, 1.35, -1.17, (x, y) => (Math.abs(x) < 0.1 && y > 1.19 && y < 1.33 ? 0x6fa8e0 : B.plastic));
+    // cua, portapaquets, cubrecàrter i un sol silenciador a la dreta
+    b.fill(-0.17, 0.84, -0.42, 0.17, 1.0, 0.36, (x, y, z) => { const k = (z + 0.42) / 0.78; return Math.abs(x) > 0.11 && Math.abs(x) < 0.165 - k * 0.04 && y > 0.83 + k * 0.08 && y < 0.93 + k * 0.07; }, (x, y, z) => (z < -0.12 ? 0x17181a : B.white));
+    b.box2(0.09, 1.0, 0.02, 0.125, 1.03, 0.42, africa ? B.alu : B.plastic).box(-0.12, 1.0, 0.36, 0.12, 1.03, 0.42, africa ? B.alu : B.plastic);
+    b.cap([0.19, 0.66, -0.26], [0.23, 0.92, 0.3], africa ? 0.09 : 0.072, africa ? 0.098 : 0.08, (x, y, z) => (z > 0.23 || z < -0.17 ? C.dark : africa ? 0xa9adb1 : 0x26282b));
+    if (africa) {
+      b.cap2([0.15, 0.4, -1.0], [0.27, 0.62, -1.12], 0.02, 0.02, B.alu).cap2([0.27, 0.62, -1.12], [0.3, 0.9, -1.2], 0.02, 0.02, B.alu).cap2([0.3, 0.9, -1.2], [0.2, 0.92, -1.38], 0.02, 0.02, B.alu);
+    }
   } else if (!adv) {
     // enduro: plaques de número, dipòsit estret i cua curta
     b.fill(-0.2, 0.8, -1.3, 0.2, 1.08, -0.86, (x, y, z) => { const e = Math.abs(x), k = (z + 1.3) / 0.44; return e > 0.12 && e < 0.2 && y > 0.98 - k * 0.2 && y < 1.08; }, (x, y) => (y > 1.03 ? B.white : B.red));
@@ -192,6 +219,11 @@ export function makeBike({ paint = {}, kit = '', look = {} } = {}) {
   // KTM: dues òptiques verticals de LED separades per una franja negra
   if (ktm) lamp.fill(-0.1, 0.98, -1.53, 0.1, 1.24, -1.36, (x, y, z) => { const e = Math.abs(x); return e > 0.016 && e < 0.092 - Math.abs(y - 1.12) * 0.2 && Math.abs(z + 1.5 - (y - 0.96) * 0.42 + 0.008) < 0.014; },
     (x, y) => { const e = Math.abs(x); return e > 0.062 || y < 1.0 || y > 1.215 ? 0xffffff : Math.floor((y - 0.98) / 0.05) % 2 ? 0xdfe8f0 : 0x5a6672; });
+  // Africa Twin: dos ulls inclinats · Tuareg: dues òptiques a dalt, una a baix i marc de llum
+  else if (africa) lamp.fill(-0.17, 1.02, -1.54, 0.17, 1.18, -1.36, (x, y, z) => { const e = Math.abs(x); return e > 0.022 && e < 0.155 && Math.abs(y - 1.085 - (e - 0.08) * 0.35) < 0.044 - Math.max(0, 0.05 - e) * 0.5 && Math.abs(z + 1.51 - (y - 0.98) * 0.5 + 0.01) < 0.016; },
+    (x, y) => { const e = Math.abs(x), c = y - 1.085 - (e - 0.08) * 0.35; return c > 0.022 || e > 0.138 ? 0xffffff : Math.abs(e - 0.085) < 0.03 ? 0xe4eef8 : 0x55606c; });
+  else if (tuareg) lamp.fill(-0.1, 1.0, -1.54, 0.1, 1.25, -1.38, (x, y, z) => { const e = Math.abs(x); return e < 0.1 - Math.max(0, 1.1 - y) * 0.45 && y < 1.24 && y > 1.0 && Math.abs(z + 1.51 - (y - 0.98) * 0.3 + 0.01) < 0.014; },
+    (x, y) => { const e = Math.abs(x), edge = 0.1 - Math.max(0, 1.1 - y) * 0.45 - e; return edge < 0.014 || y > 1.226 ? 0xffffff : Math.hypot(e - 0.045, y - 1.17) < 0.032 || Math.hypot(e, y - 1.07) < 0.032 ? 0xf0f6ff : 0x1a1c1f; });
   else if (!adv) lamp.box(-0.06, 1.08, -1.44, 0.06, 1.18, -1.42, 0xfffbe6);
   else lamp.fill(-0.12, 1.05, -1.53, 0.12, 1.31, -1.33, (x, y, z) => Math.abs(x) < lensW(y) && Math.abs(z - nose(y) + 0.012) < 0.016, (x, y) => {
     if (((Math.floor(x / 0.0125) % 5) + 5) % 5 === 0 || Math.floor(y / 0.0125) % 5 === 0) return 0x101113;
@@ -205,6 +237,8 @@ export function makeBike({ paint = {}, kit = '', look = {} } = {}) {
   for (let i = 0; i < gp.count; i++) { const x = gp.getX(i) * (gp.getY(i) > 0 ? 0.68 : 1); gp.setX(i, x); gp.setZ(i, x * x * 3.6); }
   glass.geometry.computeVertexNormals();
   glass.position.set(0, 1.5, -1.3); glass.rotation.x = -0.4;
+  if (tuareg) { glass.scale.set(0.8, 0.86, 1); glass.position.set(0, 1.46, -1.33); glass.rotation.x = -0.28; }
+  if (africa) { glass.scale.set(1.05, 0.95, 1); glass.position.set(0, 1.48, -1.24); glass.rotation.x = -0.45; }
   if (ktm) { glass.scale.set(0.95, 0.72, 1); glass.position.set(0, 1.42, -1.27); glass.rotation.x = -0.5; }
 
   const label = (w, h, draw) => new THREE.MeshLambertMaterial({ map: canvasTexture(w, h, draw), transparent: true, alphaTest: 0.4 });
@@ -217,14 +251,14 @@ export function makeBike({ paint = {}, kit = '', look = {} } = {}) {
   plate.position.set(0, 0.63, 0.53); plate.rotation.x = -0.32;
   const name = label(128, 26, (g, w) => {
     g.fillStyle = kit === 'fardells' || paint.red === 0xf6c21c ? '#f4d060' : '#17181a'; g.font = 'italic 900 23px Arial, sans-serif'; g.textAlign = 'center';
-    if (ktm) { g.fillStyle = '#ffffff'; g.fillText('KTM 1290', w / 2, 23, w - 6); } else g.fillText('TÉNÉRÉ', w / 2, 23, w - 6);
+    if (twin) { g.fillStyle = africa ? '#17181a' : '#ffffff'; g.fillText(ktm ? 'KTM 1290' : africa ? 'Africa Twin' : 'aprilia', w / 2, 21, w - 6); } else g.fillText('TÉNÉRÉ', w / 2, 23, w - 6);
   });
 
   const chassis = new THREE.Group();
-  chassis.add(mesh(b, glossMat), tail, mesh(lamp, glowMat), plate); if (adv || ktm) chassis.add(glass);
-  if (adv || ktm) for (const sd of [-1, 1]) {
+  chassis.add(mesh(b, glossMat), tail, mesh(lamp, glowMat), plate); if (adv || twin) chassis.add(glass);
+  if (adv || twin) for (const sd of [-1, 1]) {
     const t = new THREE.Mesh(new THREE.PlaneGeometry(0.24, 0.05), name);
-    t.position.set(sd * (ktm ? 0.305 : 0.245), ktm ? 0.9 : 1.0, ktm ? -1.03 : -0.77); if (ktm) t.scale.setScalar(1.35); t.rotation.set(0, sd * Math.PI / 2, 0);
+    t.position.set(sd * (africa ? 0.308 : ktm ? 0.305 : tuareg ? 0.262 : 0.245), africa ? 0.955 : ktm ? 0.9 : tuareg ? 0.985 : 1.0, twin ? -1.03 : -0.77); if (twin) t.scale.setScalar(1.35); t.rotation.set(0, sd * Math.PI / 2, 0);
     chassis.add(t);
   }
 
