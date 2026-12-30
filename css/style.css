@@ -167,3 +167,5 @@ header{display:flex;align-items:center;gap:16px;width:100%;padding-right:56px}he
 #nickMsg{min-height:1.6em;color:#ffd0a0}#nickDel{font-size:8px;color:#b8aca0;text-decoration:underline;padding:6px;align-self:flex-start}
 @media (max-height:430px) and (orientation:landscape){#board{width:100%;display:grid;grid-template:auto auto 1fr/minmax(250px,1fr) 1.35fr;gap:8px 14px}#rkList{grid-area:1/2/4/3;min-height:0}#nick{align-self:end}}
 @media (max-height:430px){#nav,nav{gap:7px}}
+#shop .tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px}#shop .tabs button{padding:10px 4px;font-size:9px}#itStats:empty{display:none}
+@media (max-height:430px){#shop .tabs button{padding:7px 4px}}

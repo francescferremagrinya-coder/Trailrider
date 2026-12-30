@@ -10,7 +10,7 @@
 <title>Trailrider.cat</title>
 <link rel="icon" href="assets/logo.png">
 <link rel="preload" href="assets/press-start-2p-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/style.css?v=13">
+<link rel="stylesheet" href="css/style.css?v=14">
 <link rel="modulepreload" href="vendor/three.min.js">
 </head>
 <body data-state="load">
@@ -46,10 +46,10 @@
   <nav>
     <p class="wallet"></p>
     <button class="go" id="mapBtn">JUGAR</button>
-    <button class="go two" id="garBtn">GARATGE</button>
+    <button class="go two" id="garBtn">GARATGE<small>motos, cascs i roba</small></button>
     <button class="go two" id="rankBtn" data-act="rank" hidden>RÀNQUING</button>
     <button class="alt" id="optBtn">OPCIONS</button>
-    <small id="ver">versió 13</small>
+    <small id="ver">versió 14</small>
   </nav>
 </section>
 
@@ -61,7 +61,7 @@
 <section class="screen" id="garage">
   <header><button class="alt sm" data-act="menu" aria-label="Tornar">&#9664;</button><h2>GARATGE</h2><p class="wallet"></p></header>
   <div id="shop">
-    <div class="tabs"><button data-tab="motos">MOTOS</button><button data-tab="cascs">CASCS</button></div>
+    <div class="tabs"><button data-tab="motos">MOTOS</button><button data-tab="cascs">CASCS</button><button data-tab="jaquetes">JAQUETES</button><button data-tab="pantalons">PANTALONS</button></div>
     <div class="pick"><button class="alt sm" id="itPrev" aria-label="Anterior">&#9664;</button><div><strong id="itName"></strong><em id="itInfo"></em><small id="itPos"></small></div><button class="alt sm" id="itNext" aria-label="Següent">&#9654;</button></div>
     <ul id="itStats"></ul>
     <button class="go" id="itBuy"></button><small id="itMiss"></small>
@@ -110,6 +110,6 @@
 
 <div id="fatal" hidden></div>
 <audio id="bgm" src="assets/music.mp3" loop preload="auto" playsinline></audio>
-<script type="module" src="js/main.js?v=13"></script>
+<script type="module" src="js/main.js?v=14"></script>
 </body>
 </html>

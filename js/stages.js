@@ -31,19 +31,39 @@ export const goalText = ([k, n]) => ({
 
 export const MOTOS = [
   { id: 'tenere', name: 'Ténéré 660 del 2009', info: 'La de tota la vida', cost: 0, vel: 1, gir: 1, turbo: 1, vides: 7, paint: {} },
-  { id: 'rally', name: 'Ténéré Rally', info: 'Blava, com les del desert', cost: 15000, vel: 1.05, gir: 1, turbo: 1.05, vides: 7, paint: { white: 0x1d4fae, red: 0xf6c21c, grey: 0x16386f } },
+  { id: 'expe', name: 'Ténéré Adventure', info: 'Amb maletes i més vides', cost: 12000, vel: 0.98, gir: 0.96, turbo: 1, vides: 9, paint: { white: 0xc9b083, red: 0x7a3a1c }, kit: 'maletes' },
+  { id: 'cf', name: 'CFMOTO 450MT', info: 'Del 2026. Lleugera i juganera', cost: 18000, vel: 1, gir: 1.16, turbo: 1.05, vides: 7, paint: { white: 0x2f86c4, red: 0xe8eef2, frame: 0x17181a, greyHi: 0x9aa0a5, grey: 0xe8ebed }, kit: 'cf' },
   { id: 'tuareg', name: 'Aprilia Tuareg 660', info: 'Negra i vermella, àgil de mena', cost: 25000, vel: 1.03, gir: 1.12, turbo: 1.1, vides: 7, paint: { white: 0xc8141c, red: 0xc8141c, frame: 0x17181a, greyHi: 0x8c9094, grey: 0x1c1d20 }, kit: 'tuareg' },
-  { id: 'expe', name: 'Ténéré Expedició', info: 'Maletes i més vides', cost: 35000, vel: 0.98, gir: 0.96, turbo: 1, vides: 9, paint: { white: 0xc9b083, red: 0x7a3a1c }, kit: 'maletes' },
+  { id: 'intruder', name: 'Suzuki Intruder', info: 'Custom dels 90. Cromats i vent a la cara', cost: 32000, vel: 1.04, gir: 0.93, turbo: 1.25, vides: 8, paint: { white: 0x6e1420, frame: 0x141416 }, kit: 'custom' },
   { id: 'africa', name: 'Africa Twin 1100', info: 'Del 2025, grisa. Arriba on calgui', cost: 45000, vel: 1.06, gir: 1.02, turbo: 1.15, vides: 8, paint: { white: 0x868c92, red: 0xd01c22, frame: 0x17181a, greyHi: 0xa4a8ac, grey: 0x24262a }, kit: 'africa' },
   { id: 'ktm', name: 'KTM 1290 Adventure R', info: 'Del 2021, blava i taronja. Una bèstia', cost: 50000, vel: 1.1, gir: 1.02, turbo: 1.3, vides: 7, paint: { white: 0x17409a, red: 0xff6a10, frame: 0x1a1b1e, greyHi: 0x2c2f34, grey: 0x24272c }, kit: 'ktm' },
-  { id: 'enduro', name: 'Enduro 450', info: 'Lleugera i nerviosa', cost: 60000, vel: 1, gir: 1.18, turbo: 1.2, vides: 6, paint: { white: 0xf2f4f4, red: 0xf26a12, grey: 0xf26a12 }, kit: 'enduro' },
-  { id: 'contra', name: 'La Contrabandista', info: 'Negra nit. Cal acabar la fase de Tor', cost: 90000, after: 'tor', vel: 1.08, gir: 1.06, turbo: 1.25, vides: 7, paint: { white: 0x202226, red: 0xc79a3a, grey: 0x131416 }, kit: 'fardells' },
 ];
 export const CASCS = [
-  { id: 'teu', name: 'El teu casc', info: 'Negre, vermell i taronja', cost: 0, look: {} },
+  { id: 'teu', name: 'Casc Trailrider', info: 'Negre, vermell i taronja. El de la casa', cost: 0, look: {} },
   { id: 'classic', name: 'Casc clàssic', info: 'Blanc amb franja taronja', cost: 4000, look: { base: 0xeeeeec, a: 0xd62d21, b: 0xf07a28, strap: 0x3a3a3c } },
   { id: 'senyera', name: 'Casc senyera', info: 'Quatre barres', cost: 8000, look: { base: 0xf6c61c, a: 0xd01818, b: 0xd01818, bars: true, lens: [0x3a4a68, 0x24304a] } },
   { id: 'glacera', name: 'Casc glacera', info: 'Blanc i blau de port', cost: 14000, look: { base: 0xe8f0f6, a: 0x1f62c0, b: 0x58b4ec, lens: [0x7fd0ff, 0x3a8ad8] } },
   { id: 'llicorella', name: 'Casc llicorella', info: 'Pissarra i vi negre', cost: 22000, look: { base: 0x35323c, a: 0x7a1c40, b: 0xb03a5c, lens: [0xd8a0ff, 0x9a58d0] } },
   { id: 'or', name: "Casc d'or", info: 'Per a qui ho ha guanyat tot', cost: 80000, look: { base: 0xd8a21e, a: 0xfff0b0, b: 0x8a5c08, lens: [0x2a2a30, 0x141418] } },
+];
+export const JAQUETES = [
+  { id: 'teva', name: 'Jaqueta Trailrider', info: 'Vermella. La de la casa', cost: 0, look: {} },
+  { id: 'negra', name: 'Jaqueta negra', info: 'Discreta, per anar per feina', cost: 3000, look: { c: [0x1f2023, 0x2e3034, 0x17181a, 0x101113, 0x4a4d52] } },
+  { id: 'texana', name: 'Texana', info: 'De tota la vida', cost: 6000, look: { c: [0x3d6696, 0x5580b0, 0x2f517a, 0x243f60, 0xd8a860] } },
+  { id: 'quadres', name: 'Camisa de quadres', info: 'De llenyataire', cost: 10000, look: { c: [0x9c1c1c, 0xc02828, 0x161616, 0x161616, 0xd63030], pat: 'quadres' } },
+  { id: 'cuir', name: 'Cuir amb serrells', info: 'Queda de luxe amb la Intruder', cost: 15000, look: { c: [0x6b3f22, 0x855232, 0x523018, 0x3c2210, 0xc48e54], pat: 'serrells' } },
+  { id: 'reflectant', name: 'Reflectant', info: 'Que et vegin des d\'Andorra', cost: 20000, look: { c: [0xc8e020, 0xdcf040, 0x2a2d30, 0x1c1e20, 0xe4e8ea], pat: 'reflectant' } },
+  { id: 'cross', name: 'Samarreta de cros', info: 'Blava, blanca i taronja', cost: 26000, look: { c: [0xf2f4f5, 0xff7a18, 0x16428c, 0x16428c, 0x1f5cc0], pat: 'cross' } },
+  { id: 'senyera', name: 'Jaqueta senyera', info: 'Quatre barres', cost: 35000, look: { c: [0xf6c61c, 0xf6c61c, 0xd01818, 0x8a1010, 0xd01818], pat: 'barres' } },
+  { id: 'esmoquing', name: 'Esmòquing', info: 'Per arribar mudat a dalt del port', cost: 60000, look: { c: [0x16171a, 0xf4f4f2, 0x101113, 0x101113, 0xb01020], pat: 'etiqueta' } },
+];
+export const PANTALONS = [
+  { id: 'teus', name: 'Pantalons Trailrider', info: 'Negres. Els de la casa', cost: 0, look: {} },
+  { id: 'texans', name: 'Texans', info: 'Els de cada dia', cost: 3000, look: { c: [0x34568a, 0x4a6ea2, 0x27426c] } },
+  { id: 'cordura', name: 'Cordura grisa', info: 'Amb genolleres negres', cost: 6000, look: { c: [0x7d8287, 0x92979c, 0x666b70], pat: 'genolls' } },
+  { id: 'pijama', name: 'Pijama de quadres', info: 'Has sortit de casa amb presses', cost: 9000, look: { c: [0x6f9fd0, 0xeef2f6, 0x2f5f98], pat: 'quadres' } },
+  { id: 'camuflatge', name: 'Camuflatge', info: 'Per passar a Tor sense que et vegin', cost: 13000, look: { c: [0x56613a, 0x8a8458, 0x2e3322] } },
+  { id: 'xaps', name: 'Xaps de cuir', info: 'Sobre texans, molt de custom', cost: 18000, look: { c: [0x5c361c, 0xb8844c, 0x48290f], pat: 'xaps' } },
+  { id: 'cros', name: 'Pantalons de cros', info: 'Blaus, blancs i taronja', cost: 24000, look: { c: [0x1f5cc0, 0xf2f4f5, 0xff7a18], pat: 'cross' } },
+  { id: 'or', name: "Pantalons d'or", info: 'Perquè pots', cost: 50000, look: { c: [0xd8a21e, 0xf4cc50, 0xa87810] } },
 ];
