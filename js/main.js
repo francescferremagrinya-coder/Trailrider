@@ -1,13 +1,13 @@
 import * as THREE from '../vendor/three.min.js';
-import { ROAD, Track, clamp, lerp, rng, smooth } from './track.js?v=17';
-import { World } from './world.js?v=17';
-import { makeBike, obstacleGeometries, voxMat } from './models.js?v=17';
-import { Particles } from './fx.js?v=17';
-import { audio, sfx } from './audio.js?v=17';
-import { Post } from './post.js?v=17';
-import { CASCS, JAQUETES, MOTOS, PANTALONS, SPEED, STAGES, goalText } from './stages.js?v=17';
-import { THEMES } from './track.js?v=17';
-import { flush, forget, online, player, ranking, rename, send, why } from './online.js?v=17';
+import { ROAD, Track, clamp, lerp, rng, smooth } from './track.js?v=18';
+import { World } from './world.js?v=18';
+import { makeBike, obstacleGeometries, voxMat } from './models.js?v=18';
+import { Particles } from './fx.js?v=18';
+import { audio, sfx } from './audio.js?v=18';
+import { Post } from './post.js?v=18';
+import { CASCS, JAQUETES, MOTOS, PANTALONS, SPEED, STAGES, goalText } from './stages.js?v=18';
+import { THEMES } from './track.js?v=18';
+import { flush, forget, online, player, ranking, rename, send, why } from './online.js?v=18';
 
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -132,7 +132,7 @@ function freshRun() {
   const saved = store.get('ghost10.' + stage.id, null), hp = moto.vides;
   if ($('hearts').childElementCount !== hp) { $('hearts').innerHTML = HEART.repeat(hp); hud.hp = null; }
   G = {
-    boost: 0, charged: false, multSeen: 1, rec: [], recT: 0, res: null, best: prog.best[stage.id] || 0, lost: 0, close: 0, bales: 0, clock: stage.limit || 0, cp: 0, pat: 34, hint: 0, ghost: saved?.len === track.length ? saved.d : null, passed: false, beaten: false, wheelT: 0,
+    boost: 0, charged: false, multSeen: 1, rec: [], recT: 0, res: null, best: prog.best[stage.id] || 0, lost: 0, close: 0, bales: 0, clock: stage.limit * slack() || 0, cp: 0, pat: 34, hint: 0, ghost: saved?.len === track.length ? saved.d : null, passed: false, beaten: false, wheelT: 0,
     s: 8, lat: 0, vlat: 0, v: 0, y: 0, vy: 0, air: false, airT: 0, wheelie: 0, stamina: 1, tired: false, lean: 0,
     hp, inv: 0, nitro: 0, score: 0, combo: 0, comboT: 0, maxCombo: 0, jumps: 0, psi: 0, hold: 1, assist: 1, slide: 0, slideV: 0, push: 0, driftM: 0, driftT: 0, markS: 0, wheelieM: 0, t: 0, shake: 0, flash: 0, heal: 0,
     obs: [], next: 0, plan: planObstacles(), endT: 0, count: 0, off: false, crash: null,
@@ -405,6 +405,9 @@ function confetti() {
 const IN = { left: false, right: false, wheelie: false, boost: false };
 let tiltValue = 0, tiltBase = null;
 
+// les motos més lentes que la Ténéré tenen una mica més de temps a la crono
+function slack() { return Math.max(1, 1.02 / moto.vel); }
+
 function step(dt) {
   G.t += dt;
   const L = track.length;
@@ -544,7 +547,7 @@ function modes(dt) {
   if (stage.tutorial) while (G.hint < HINTS.length && G.s > HINTS[G.hint][0]) { const t = HINTS[G.hint++][1].split('|'); hint((touch ? t[0] : t[1]) || t[0]); }
   if (stage.mode === 'crono') {
     const was = Math.ceil(G.clock); G.clock -= dt;
-    if (G.cp < 2 && G.s > Math.round(L * (G.cp + 1) / 3)) { G.cp++; G.clock += stage.bonus; pop('CONTROL! +' + stage.bonus + ' s', 'good'); sfx.full(); G.score += 500; }
+    if (G.cp < 2 && G.s > Math.round(L * (G.cp + 1) / 3)) { G.cp++; G.clock += Math.round(stage.bonus * slack()); pop('CONTROL! +' + Math.round(stage.bonus * slack()) + ' s', 'good'); sfx.full(); G.score += 500; }
     if (G.clock < 6 && Math.ceil(G.clock) !== was) sfx.tick();
     if (G.clock <= 0) { G.clock = 0; stop('temps'); }
   }
@@ -603,7 +606,7 @@ function settle(won) {
   saveProg();
   const opened = STAGES.filter((_, i) => !before[i] && unlocked(i));
   const run = G; rankLine(null);
-  send({ fase: stage.id, moto: prog.moto, casc: prog.casc, punts: pts, temps: +Math.max(0.01, G.t).toFixed(2), metres: won ? track.length : Math.max(0, Math.min(track.length, Math.round(G.s))), arribat: won, estrelles: got.filter(Boolean).length, motiu: won ? null : G.reason || 'vida', mobil: touch, versio: 17 }).then((r) => { if (run === G) rankLine(r); });
+  send({ fase: stage.id, moto: prog.moto, casc: prog.casc, punts: pts, temps: +Math.max(0.01, G.t).toFixed(2), metres: won ? track.length : Math.max(0, Math.min(track.length, Math.round(G.s))), arribat: won, estrelles: got.filter(Boolean).length, motiu: won ? null : G.reason || 'vida', mobil: touch, versio: 18 }).then((r) => { if (run === G) rankLine(r); });
   return (G.res = { won, pts, rec, bonus, got, fresh, opened, crono, miss: G.best - pts, left: Math.max(1, Math.round(track.length - G.s)) });
 }
 const goal = (r) => (r.crono ? 'Et faltaven ' + r.left + ' m' : r.rec ? 'NOU RÈCORD: ' + fmt(r.pts) + '!' : r.miss <= 0 ? 'HAS EMPATAT EL TEU RÈCORD!' : (r.miss === 1 ? "T'ha faltat 1 punt" : "T'han faltat " + fmt(r.miss) + ' punts') + ' per al rècord');
@@ -951,7 +954,7 @@ function openMap() {
   let focus = null;
   $('stages').replaceChildren(...STAGES.map((st, i) => {
     const open = unlocked(i), t = THEMES[st.theme], c = el('button', 'stage' + (open ? '' : ' locked')), pic = el('span', 'pic');
-    pic.style.background = `url(img/fase-${st.id}.jpg?v=17) center/cover, linear-gradient(${css(t.sky.top)},${css(t.sky.low)} 60%,${css(t.grass[2])} 60%)`;
+    pic.style.background = `url(img/fase-${st.id}.jpg?v=18) center/cover, linear-gradient(${css(t.sky.top)},${css(t.sky.low)} 60%,${css(t.grass[2])} 60%)`;
     pic.append(el('i', '', String(i + 1)));
     c.append(pic, el('strong', '', st.name), el('em', '', st.sub));
     if (open) {
