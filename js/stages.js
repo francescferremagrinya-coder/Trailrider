@@ -32,6 +32,7 @@ export const goalText = ([k, n]) => ({
 export const MOTOS = [
   { id: 'tenere', name: 'Ténéré 660 del 2009', info: 'La de tota la vida', cost: 0, vel: 1, gir: 1, turbo: 1, vides: 7, paint: {} },
   { id: 'expe', name: 'Ténéré Adventure', info: 'Amb maletes i més vides', cost: 12000, vel: 0.98, gir: 0.96, turbo: 1, vides: 9, paint: { white: 0xc9b083, red: 0x7a3a1c }, kit: 'maletes' },
+  { id: 'dr', name: 'Suzuki DR 650 RSE', info: 'Del 1994. Blava i indestructible', cost: 8000, vel: 1.01, gir: 1.06, turbo: 1.05, vides: 8, paint: { white: 0x1c32a8, frame: 0x17181a, greyHi: 0xaeb3b7, grey: 0x2a2d31 }, kit: 'dr' },
   { id: 'cf', name: 'CFMOTO 450MT', info: 'Del 2026. Lleugera i juganera', cost: 18000, vel: 1, gir: 1.16, turbo: 1.05, vides: 7, paint: { white: 0x2f86c4, red: 0xe8eef2, frame: 0x17181a, greyHi: 0x9aa0a5, grey: 0xe8ebed }, kit: 'cf' },
   { id: 'tuareg', name: 'Aprilia Tuareg 660', info: 'Negra i vermella, àgil de mena', cost: 25000, vel: 1.03, gir: 1.12, turbo: 1.1, vides: 7, paint: { white: 0xc8141c, red: 0xc8141c, frame: 0x17181a, greyHi: 0x8c9094, grey: 0x1c1d20 }, kit: 'tuareg' },
   { id: 'intruder', name: 'Suzuki Intruder', info: 'Custom dels 90. Cromats i vent a la cara', cost: 32000, vel: 1.04, gir: 0.93, turbo: 1.25, vides: 8, paint: { white: 0x6e1420, frame: 0x141416 }, kit: 'custom' },
