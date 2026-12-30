@@ -60,8 +60,8 @@ details{margin-top:12px;font-size:14px}summary{cursor:pointer;color:var(--soft)}
 </div>
 <div id="tip" hidden></div>
 <script type="module">
-import { ONLINE } from './js/config.js?v=23';
-import { CASCS, MOTOS } from './js/stages.js?v=23';
+import { ONLINE } from './js/config.js?v=24';
+import { CASCS, MOTOS } from './js/stages.js?v=24';
 const $ = (id) => document.getElementById(id), KEY = 'trailrider.tauler', base = ONLINE.url.replace(/\/$/, '');
 const nf = (n) => Number(n || 0).toLocaleString('ca'), pct = (a, b) => (b ? Math.round(a / b * 100) : 0);
 const el = (tag, txt, cls) => { const e = document.createElement(tag); if (txt !== undefined) e.textContent = txt; if (cls) e.className = cls; return e; };
@@ -100,8 +100,15 @@ function draw(d) {
   $('fases').replaceChildren(row(['Fase', ['Partides', 'n'], 'Arriben', ['Punts de mitjana', 'n hide']], 'th'), ...d.fases.map((f) => { const w = el('div', undefined, 'bar'), t = el('div', undefined, 't'), s = el('span'), v = pct(f.arribades, f.partides); s.style.width = v + '%'; t.append(s); w.append(t, el('span', f.partides ? v + '%' : '–')); w.lastChild.style.cssText = 'background:none;height:auto'; return row([f.nom, [nf(f.partides), 'n'], w, [f.punts ? nf(f.punts) : '–', 'n hide']]); }));
   bars('motius', d.motius, (id) => WHY[id] || id);
   bars('motos', d.motos, (id) => MOTOS.find((m) => m.id === id)?.name || id); bars('cascs', d.cascs, (id) => CASCS.find((m) => m.id === id)?.name || id);
-  $('jug').replaceChildren(row(['Nom', ['Partides', 'n'], ['Millor', 'n'], ['Última', 'hide'], ''], 'th'), ...d.jugadors.map((j) => { const t = el('button', j.ocult ? 'Mostra' : 'Amaga'); t.setAttribute('aria-label', t.textContent + ' ' + j.nom); t.onclick = async () => { t.disabled = true; try { await rpc('amaga_jugador', { p_id: j.id, p_ocult: !j.ocult }); await load(); } catch { t.disabled = false; $('err').textContent = 'No s\'ha pogut canviar. Torna-ho a provar.'; } }; return row([[j.nom, j.ocult ? 'off' : ''], [nf(j.partides), 'n'], [nf(j.millor), 'n'], [j.darrera ? new Date(j.darrera).toLocaleDateString('ca', { day: 'numeric', month: 'short' }) : '–', 'hide'], t]); }));
+  $('jug').replaceChildren(row(['Nom', ['Partides', 'n'], ['Millor', 'n'], ['Última', 'hide'], ''], 'th'), ...d.jugadors.map((j) => { const t = el('button', j.ocult ? 'Mostra' : 'Amaga'); t.setAttribute('aria-label', t.textContent + ' ' + j.nom); t.onclick = async () => { t.disabled = true; try { await rpc('amaga_jugador', { p_id: j.id, p_ocult: !j.ocult }); await load(); } catch { t.disabled = false; $('err').textContent = 'No s\'ha pogut canviar. Torna-ho a provar.'; } }; return row([[j.nom, j.ocult ? 'off' : ''], [nf(j.partides), 'n'], [nf(j.millor), 'n'], [j.darrera ? new Date(j.darrera).toLocaleDateString('ca', { day: 'numeric', month: 'short' }) : '–', 'hide'], acts(j, t)]); }));
   if (!d.jugadors.length) $('jug').replaceChildren(row(['Encara no s\'hi ha apuntat ningú']));
+}
+// Si algú oblida el PIN: s'esborra i, durant 2 dies, el primer que entri amb aquell nom en tria un de nou
+function acts(j, t) {
+  const w = el('span'), p = el('button', 'Esborra PIN'); w.append(t, ' '); if (!j.pin) return w;
+  p.setAttribute('aria-label', 'Esborra el PIN de ' + j.nom);
+  p.onclick = async () => { if (p.dataset.sure !== '1') { p.dataset.sure = '1'; p.textContent = 'Segur?'; return; } p.disabled = true; try { await rpc('esborra_pin', { p_id: j.id }); await load(); } catch { p.disabled = false; $('err').textContent = 'No s\'ha pogut esborrar. Torna-ho a provar.'; } };
+  w.append(p); return w;
 }
 async function load() {
   document.querySelectorAll('[data-d]').forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.d === days)));

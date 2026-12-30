@@ -192,13 +192,13 @@ $$;
 revoke execute on function public.crea_repte(uuid, text, jsonb), public.obre_repte(text, uuid), public.respon_repte(uuid, text, text, jsonb), public.repte_primer(text) from public;
 grant execute on function public.crea_repte(uuid, text, jsonb), public.obre_repte(text, uuid), public.respon_repte(uuid, text, text, jsonb), public.repte_primer(text) to anon, authenticated;
 
--- ── El mateix jugador en un altre navegador o mòbil ──
--- El joc demana un codi d'un sol ús (15 minuts) on ja hi jugues, i s'escriu a l'altre lloc. Cada lloc té la seva clau.
+-- ── Nom i PIN: el mateix jugador a tot arreu ──
+-- Amb el nom i 4 xifres s'entra des de qualsevol navegador o mòbil. Cada lloc té la seva clau i el progrés (punts, estrelles, garatge) es desa aquí.
+alter table joc.jugadors add column if not exists pin_hash text, add column if not exists pin_lliure timestamptz, -- pin_lliure: l'administrador l'ha esborrat i el primer que entri n'hi posa un de nou
+  add column if not exists errades int not null default 0, add column if not exists bloquejat timestamptz, add column if not exists progres jsonb;
 create table if not exists joc.claus (clau_hash text primary key, jugador uuid not null references joc.jugadors on delete cascade, creat timestamptz not null default now());
 create index if not exists claus_jugador on joc.claus (jugador);
-create table if not exists joc.codis (jugador uuid primary key references joc.jugadors on delete cascade, codi_hash text not null unique, caduca timestamptz not null, progres jsonb);
-create table if not exists joc.errades (quan timestamptz not null default now()); -- codis fallats, per frenar qui els vulgui endevinar
-alter table joc.claus enable row level security; alter table joc.codis enable row level security; alter table joc.errades enable row level security;
+alter table joc.claus enable row level security;
 
 create or replace function joc.empremta(p text) returns text language sql immutable set search_path = '' as $$ select encode(sha256(convert_to(coalesce(p, ''), 'UTF8')), 'hex') $$;
 create or replace function joc.valida(p_id uuid, p_clau text) returns void language plpgsql stable set search_path = '' as $$
@@ -206,42 +206,74 @@ begin
   if not exists (select 1 from joc.jugadors where id = p_id and clau_hash = joc.empremta(p_clau)) and not exists (select 1 from joc.claus where jugador = p_id and clau_hash = joc.empremta(p_clau)) then raise exception 'jugador_desconegut'; end if;
 end $$;
 
-create or replace function public.crea_codi(p_id uuid, p_clau text, p_progres jsonb default null) returns json language plpgsql security definer set search_path = '' as $$
-declare b bytea := decode(replace(gen_random_uuid()::text, '-', ''), 'hex'); c text;
+-- Passa les marques d'un jugador repetit al bo i esborra el repetit
+create or replace function joc.ajunta(p_vell uuid, p_bo uuid) returns void language plpgsql set search_path = '' as $$
+begin
+  update joc.partides set jugador = p_bo where jugador = p_vell;
+  update joc.reptes r set auto = false where r.jugador = p_vell and r.auto and exists (select 1 from joc.reptes x where x.jugador = p_bo and x.fase = r.fase and x.auto);
+  update joc.reptes set jugador = p_bo where jugador = p_vell;
+  delete from joc.respostes n using joc.respostes v where n.jugador = p_bo and v.jugador = p_vell and v.codi = n.codi
+    and ((v.arribat and (not n.arribat or v.temps < n.temps)) or (not v.arribat and not n.arribat and v.metres > n.metres));
+  update joc.respostes v set jugador = p_bo where v.jugador = p_vell and not exists (select 1 from joc.respostes n where n.codi = v.codi and n.jugador = p_bo);
+  delete from joc.jugadors where id = p_vell;
+end $$;
+
+-- Una sola porta: crea el jugador, li canvia el nom o el PIN, o hi entra des d'un lloc nou.
+-- Els errors tornen com a { error } i no com a excepció, perquè els intents fallats quedin apuntats.
+-- Si en aquest lloc ja hi ha un altre jugador torna { tria }: cal repetir la crida dient si s'ajunten (p_ajunta) o no.
+create or replace function public.entra(p_nom text, p_pin text, p_id uuid default null, p_clau text default null, p_ajunta boolean default null) returns json language plpgsql security definer set search_path = '' as $$
+declare n text := joc.nom_net(p_nom); j joc.jugadors; jo joc.jugadors; c text := gen_random_uuid()::text; r json;
+begin
+  if coalesce(p_pin, '') !~ '^[0-9]{4}$' then return json_build_object('error', 'pin_invalid'); end if;
+  if p_id is not null then perform joc.valida(p_id, p_clau); select * into jo from joc.jugadors where id = p_id; end if;
+  select * into j from joc.jugadors where lower(nom) = lower(n) for update;
+  if j.id is null or j.id = jo.id then
+    if jo.id is null then
+      r := public.registra(n); jo.id := (r->>'id')::uuid; c := r->>'clau';
+    else c := p_clau; update joc.jugadors set nom = n where id = jo.id; end if;
+    update joc.jugadors set pin_hash = joc.empremta(jo.id || ':' || p_pin), pin_lliure = null, errades = 0, bloquejat = null where id = jo.id;
+    return json_build_object('id', jo.id, 'clau', c, 'nom', n);
+  end if;
+  if j.bloquejat > now() then return json_build_object('error', 'pin_bloquejat'); end if;
+  if j.pin_hash is null then
+    if j.pin_lliure is null or j.pin_lliure < now() then return json_build_object('error', 'nom_sense_pin'); end if;
+    if jo.id is null or p_ajunta is not null then update joc.jugadors set pin_hash = joc.empremta(j.id || ':' || p_pin), pin_lliure = null where id = j.id; end if;
+  elsif j.pin_hash <> joc.empremta(j.id || ':' || p_pin) then
+    update joc.jugadors set errades = case when errades >= 4 then 0 else errades + 1 end, bloquejat = case when errades >= 4 then now() + interval '15 minutes' end where id = j.id;
+    return json_build_object('error', case when j.errades >= 4 then 'pin_bloquejat' else 'pin_dolent' end);
+  end if;
+  if jo.id is not null then
+    if p_ajunta is null then return json_build_object('tria', true, 'nom', j.nom); end if;
+    if p_ajunta then perform joc.ajunta(jo.id, j.id); elsif jo.pin_hash is null then return json_build_object('error', 'primer_pin'); end if;
+  end if;
+  update joc.jugadors set errades = 0, bloquejat = null where id = j.id;
+  insert into joc.claus (clau_hash, jugador) values (joc.empremta(c), j.id);
+  delete from joc.claus where jugador = j.id and clau_hash not in (select clau_hash from joc.claus where jugador = j.id order by creat desc limit 20);
+  return json_build_object('id', j.id, 'clau', c, 'nom', j.nom);
+end $$;
+
+create or replace function public.carrega_progres(p_id uuid, p_clau text) returns json language plpgsql stable security definer set search_path = '' as $$
 begin
   perform joc.valida(p_id, p_clau);
-  if p_progres is not null and (jsonb_typeof(p_progres) <> 'object' or length(p_progres::text) > 8000) then p_progres := null; end if;
-  select string_agg(substr('ABCDEFGHJKMNPQRSTUVWXYZ23456789', get_byte(b, i) % 31 + 1, 1), '' order by i) into c from generate_series(0, 5) i;
-  insert into joc.codis values (p_id, joc.empremta(c), now() + interval '15 minutes', p_progres)
-  on conflict (jugador) do update set codi_hash = excluded.codi_hash, caduca = excluded.caduca, progres = excluded.progres;
-  return json_build_object('codi', c);
+  return (select json_build_object('nom', nom, 'pin', pin_hash is not null, 'progres', progres) from joc.jugadors where id = p_id);
 end $$;
-
--- Torna buit si el codi no val (sense error, perquè la fallada quedi apuntada). Si aquí ja hi havia un altre nom, les seves marques passen al jugador bo
-create or replace function public.usa_codi(p_codi text, p_id uuid default null, p_clau text default null) returns json language plpgsql security definer set search_path = '' as $$
-declare k joc.codis; c text := gen_random_uuid()::text;
+create or replace function public.desa_progres(p_id uuid, p_clau text, p jsonb) returns void language plpgsql security definer set search_path = '' as $$
 begin
-  delete from joc.errades where quan < now() - interval '10 minutes';
-  if (select count(*) from joc.errades) >= 200 then raise exception 'massa_peticions'; end if;
-  delete from joc.codis where codi_hash = joc.empremta(upper(regexp_replace(coalesce(p_codi, ''), '[^A-Za-z0-9]', '', 'g'))) and caduca > now() returning * into k;
-  if k.jugador is null then insert into joc.errades default values; return null; end if;
-  if p_id is not null and p_id <> k.jugador then
-    perform joc.valida(p_id, p_clau);
-    update joc.partides set jugador = k.jugador where jugador = p_id;
-    update joc.reptes r set auto = false where r.jugador = p_id and r.auto and exists (select 1 from joc.reptes x where x.jugador = k.jugador and x.fase = r.fase and x.auto);
-    update joc.reptes set jugador = k.jugador where jugador = p_id;
-    delete from joc.respostes n using joc.respostes v where n.jugador = k.jugador and v.jugador = p_id and v.codi = n.codi
-      and ((v.arribat and (not n.arribat or v.temps < n.temps)) or (not v.arribat and not n.arribat and v.metres > n.metres));
-    update joc.respostes v set jugador = k.jugador where v.jugador = p_id and not exists (select 1 from joc.respostes n where n.codi = v.codi and n.jugador = k.jugador);
-    delete from joc.jugadors where id = p_id;
-  end if;
-  insert into joc.claus (clau_hash, jugador) values (joc.empremta(c), k.jugador);
-  delete from joc.claus where jugador = k.jugador and clau_hash not in (select clau_hash from joc.claus where jugador = k.jugador order by creat desc limit 20);
-  return json_build_object('id', k.jugador, 'clau', c, 'nom', (select nom from joc.jugadors where id = k.jugador), 'progres', k.progres);
+  perform joc.valida(p_id, p_clau);
+  if jsonb_typeof(p) is distinct from 'object' or length(p::text) > 8000 then raise exception 'progres_invalid'; end if;
+  update joc.jugadors set progres = p where id = p_id;
 end $$;
 
-revoke execute on function public.crea_codi(uuid, text, jsonb), public.usa_codi(text, uuid, text) from public;
-grant execute on function public.crea_codi(uuid, text, jsonb), public.usa_codi(text, uuid, text) to anon, authenticated;
+-- Tauler: si algú oblida el PIN, l'administrador l'esborra i durant 2 dies el primer que posi aquell nom en tria un de nou
+create or replace function public.esborra_pin(p_id uuid) returns void language plpgsql security definer set search_path = '' as $$
+begin perform joc.es_admin(); update joc.jugadors set pin_hash = null, pin_lliure = now() + interval '2 days', errades = 0, bloquejat = null where id = p_id; end $$;
+
+revoke execute on function public.entra(text, text, uuid, text, boolean), public.carrega_progres(uuid, text), public.desa_progres(uuid, text, jsonb), public.esborra_pin(uuid) from public, anon;
+grant execute on function public.entra(text, text, uuid, text, boolean), public.carrega_progres(uuid, text), public.desa_progres(uuid, text, jsonb) to anon, authenticated;
+grant execute on function public.esborra_pin(uuid) to authenticated;
+-- el codi d'un sol ús de la versió 23, que el PIN substitueix
+drop function if exists public.crea_codi(uuid, text, jsonb); drop function if exists public.usa_codi(text, uuid, text);
+drop table if exists joc.codis; drop table if exists joc.errades;
 
 -- ── Funcions del tauler (només administradors) ──
 create or replace function public.dades(p_dies int default 30) returns json language plpgsql stable security definer set search_path = '' as $$
@@ -261,7 +293,7 @@ begin
       'motius', (select coalesce(json_agg(json_build_object('id', motiu, 'n', n) order by n desc), '[]') from (select motiu, count(*) n from a where motiu is not null and not arribat group by 1) x),
       'motos', (select coalesce(json_agg(json_build_object('id', moto, 'n', n) order by n desc), '[]') from (select moto, count(*) n from a group by 1) x),
       'cascs', (select coalesce(json_agg(json_build_object('id', casc, 'n', n) order by n desc), '[]') from (select casc, count(*) n from a group by 1) x),
-      'jugadors', (select coalesce(json_agg(x order by x.darrera desc nulls last), '[]') from (select j.id, j.nom, j.ocult, j.creat, count(q.id) partides, max(q.quan) darrera, coalesce(max(q.punts), 0) millor from joc.jugadors j left join joc.partides q on q.jugador = j.id group by j.id order by max(q.quan) desc nulls last limit 200) x)
+      'jugadors', (select coalesce(json_agg(x order by x.darrera desc nulls last), '[]') from (select j.id, j.nom, j.ocult, j.pin_hash is not null pin, j.creat, count(q.id) partides, max(q.quan) darrera, coalesce(max(q.punts), 0) millor from joc.jugadors j left join joc.partides q on q.jugador = j.id group by j.id order by max(q.quan) desc nulls last limit 200) x)
     ));
 end $$;
 
