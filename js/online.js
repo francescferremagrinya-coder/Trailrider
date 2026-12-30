@@ -1,5 +1,6 @@
 // Rànquing públic: jugador, enviament de partides i consultes
-import { ONLINE } from './config.js?v=19';
+import { tr } from './i18n.js?v=20';
+import { ONLINE } from './config.js?v=20';
 
 export const online = !!(ONLINE.url && ONLINE.key);
 const get = (k, d) => { try { return JSON.parse(localStorage.getItem('trailrider.' + k)) ?? d; } catch { return d; } };
@@ -48,4 +49,4 @@ export async function rename(name) {
 }
 export async function forget() { if (me) await rpc('esborra_jugador', { p_id: me.id, p_clau: me.clau }); me = null; last = null; set('jugador', null); }
 export const ranking = (fase, dies) => rpc('ranking', { p_fase: fase, p_dies: dies, p_id: me?.id ?? null });
-export const why = (e) => ({ nom_ocupat: 'Aquest nom ja està agafat', nom_invalid: 'De 3 a 14 lletres o números', massa_peticions: 'Massa gent alhora. Torna-ho a provar', jugador_desconegut: 'Aquest jugador ja no existeix' }[e.message] || 'Sense connexió. Torna-ho a provar');
+export const why = (e) => tr({ nom_ocupat: 'Aquest nom ja està agafat', nom_invalid: 'De 3 a 14 lletres o números', massa_peticions: 'Massa gent alhora. Torna-ho a provar', jugador_desconegut: 'Aquest jugador ja no existeix' }[e.message] || 'Sense connexió. Torna-ho a provar');

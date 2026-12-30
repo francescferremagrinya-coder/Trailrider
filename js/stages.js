@@ -1,3 +1,5 @@
+import { LOCALE, tr, trList } from './i18n.js?v=20';
+
 // Fases de la carrera, de menys a més difícils. Les pistes s'inspiren en llocs reals; el traçat no és el real.
 // La velocitat és la mateixa a totes; la dificultat puja amb les corbes, els obstacles i l'ajuda al manillar.
 // speed: només si la fase en vol una de pròpia (el Pic Negre és més lent perquè és més tècnic)
@@ -24,10 +26,10 @@ export const STAGES = [
     intro: 'Pujada dura, revolts tancats i sense barrera. A dalt t\'espera la furgoneta.', goals: [['mult', 10], ['lost', 2]] },
 ];
 export const goalText = ([k, n]) => ({
-  jumps: n === 1 ? 'Fes un salt' : `Fes ${n} salts`, lost: n ? `Perd com a molt ${n} ${n === 1 ? 'vida' : 'vides'}` : 'No perdis cap vida',
-  drift: `Derrapa ${n} m`, score: `Passa de ${n.toLocaleString('ca')} punts`, mult: `Arriba a x${n}`, time: `Baixa de ${n} s`,
-  close: `Esquiva ${n} cops pels pèls`, bales: `Recull ${n} fardells`,
-}[k]);
+  jumps: () => (n === 1 ? tr('Fes un salt') : tr('Fes {0} salts', n)), lost: () => (n ? tr(n === 1 ? 'Perd com a molt {0} vida' : 'Perd com a molt {0} vides', n) : tr('No perdis cap vida')),
+  drift: () => tr('Derrapa {0} m', n), score: () => tr('Passa de {0} punts', n.toLocaleString(LOCALE)), mult: () => tr('Arriba a x{0}', n), time: () => tr('Baixa de {0} s', n),
+  close: () => tr('Esquiva {0} cops pels pèls', n), bales: () => tr('Recull {0} fardells', n),
+}[k]());
 
 // cv i kg reals (aproximats). vel: velocitat punta · acc: acceleració en m/s² · gir: agilitat · turbo: empenta i com s'omple · so: to del motor · cami: com rendeix sobre terra
 export const MOTOS = [
@@ -69,3 +71,5 @@ export const PANTALONS = [
   { id: 'cros', name: 'Pantalons de cros', info: 'Blaus, blancs i taronja', cost: 24000, look: { c: [0x1f5cc0, 0xf2f4f5, 0xff7a18], pat: 'cross' } },
   { id: 'or', name: "Pantalons d'or", info: 'Perquè pots', cost: 50000, look: { c: [0xd8a21e, 0xf4cc50, 0xa87810] } },
 ];
+
+trList(STAGES, MOTOS, CASCS, JAQUETES, PANTALONS);

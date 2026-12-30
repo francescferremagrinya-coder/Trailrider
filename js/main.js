@@ -1,13 +1,16 @@
 import * as THREE from '../vendor/three.min.js';
-import { ROAD, Track, clamp, lerp, rng, smooth } from './track.js?v=19';
-import { World } from './world.js?v=19';
-import { makeBike, obstacleGeometries, voxMat } from './models.js?v=19';
-import { Particles } from './fx.js?v=19';
-import { audio, sfx } from './audio.js?v=19';
-import { Post } from './post.js?v=19';
-import { CASCS, JAQUETES, MOTOS, PANTALONS, SPEED, STAGES, goalText } from './stages.js?v=19';
-import { THEMES } from './track.js?v=19';
-import { flush, forget, online, player, ranking, rename, send, why } from './online.js?v=19';
+import { ROAD, Track, clamp, lerp, rng, smooth } from './track.js?v=20';
+import { World } from './world.js?v=20';
+import { makeBike, obstacleGeometries, voxMat } from './models.js?v=20';
+import { Particles } from './fx.js?v=20';
+import { audio, sfx } from './audio.js?v=20';
+import { Post } from './post.js?v=20';
+import { COMA, LOCALE, lang, missing, tr, trPage } from './i18n.js?v=20';
+import { CASCS, JAQUETES, MOTOS, PANTALONS, SPEED, STAGES, goalText } from './stages.js?v=20';
+import { THEMES } from './track.js?v=20';
+import { flush, forget, online, player, ranking, rename, send, why } from './online.js?v=20';
+
+trPage();
 
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -31,12 +34,12 @@ const saveProg = () => store.set('prog', prog);
 saveProg();
 const starsOf = (id) => (prog.stars[id] || []).filter(Boolean).length, starTotal = () => STAGES.reduce((n, t) => n + starsOf(t.id), 0);
 const unlocked = (i) => i === 0 || (!!prog.stars[STAGES[i - 1].id]?.[0] && starTotal() >= (STAGES[i].need || 0));
-const fmt = (n) => Math.round(n).toLocaleString('ca');
+const fmt = (n) => Math.round(n).toLocaleString(LOCALE);
 
 // ── RENDER ───────────────────────────────────────────
 let renderer;
 try { renderer = new THREE.WebGLRenderer({ canvas: $('c'), antialias: true, powerPreference: 'high-performance' }); }
-catch (e) { $('fatal').hidden = false; $('fatal').textContent = 'Aquest navegador no pot mostrar gràfics 3D (WebGL). Prova-ho amb la versió més recent de Chrome, Safari o Firefox.'; throw e; }
+catch (e) { $('fatal').hidden = false; $('fatal').textContent = tr('Aquest navegador no pot mostrar gràfics 3D (WebGL). Prova-ho amb la versió més recent de Chrome, Safari o Firefox.'); throw e; }
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
 const post = new Post(renderer);
@@ -297,7 +300,7 @@ function fireBoost() {
 function award(base, label, cls = '') {
   const pts = base * multOf();
   G.score += pts;
-  pop((label ? label + ' ' : '') + '+' + pts, cls);
+  pop((label ? tr(label) + ' ' : '') + '+' + pts, cls);
 }
 
 // Tret a l'aire: només espanta, però et fa anar de tort
@@ -331,7 +334,7 @@ function hit(o) {
     sfx.hit(); if (o.type === 'cow') sfx.moo(); if (o.type === 'cavall') sfx.neigh(); navigator.vibrate?.(120); spray(18, 0xf0f0f0, 7, 0.1);
     return pop('DE REFILÓ! -2 VIDES', 'bad');
   }
-  if (k.bale) { G.bales++; o.g.visible = false; G.score += 150 * multOf(); chain(1, 0.1); sfx.heal(); spray(14, 0xb8965e, 5, 0.12); return pop('FARDELL ' + G.bales, 'good'); }
+  if (k.bale) { G.bales++; o.g.visible = false; G.score += 150 * multOf(); chain(1, 0.1); sfx.heal(); spray(14, 0xb8965e, 5, 0.12); return pop(tr('FARDELL {0}', G.bales), 'good'); }
   if (k.heal) {
     G.heal = 1; sfx.heal();
     if (G.hp < moto.vides) { G.hp++; pop('+1 VIDA', 'good'); } else { G.score += 50; pop('VIDA PLENA +50', 'good'); }
@@ -455,7 +458,7 @@ function step(dt) {
     G.v -= G.v * sl * 0.045 * dt; G.driftM += G.v * dt; G.driftT += dt; G.score += dt * 60 * sl * multOf(); addBoost(dt * 0.4 * sl); G.driftC = (G.driftC || 0) + dt; if (G.driftC > 0.8) { G.driftC = 0; chain(1, 0); }
     if (Math.random() < dt * 90 * sl) dust(2, true);
     if (G.s - G.markS > 0.55) { G.markS = G.s; skid(); }
-  } else if (G.driftT && sl < 0.12) { if (G.driftT > 0.7) { const p = Math.round(G.driftT * 40) * multOf(); G.score += p; pop('DERRAPADA! +' + p); } G.driftT = 0; }
+  } else if (G.driftT && sl < 0.12) { if (G.driftT > 0.7) { const p = Math.round(G.driftT * 40) * multOf(); G.score += p; pop(tr('DERRAPADA!') + ' +' + p); } G.driftT = 0; }
   roam(dt); if (state !== 'play') return;
 
   if (G.air) {
@@ -545,10 +548,10 @@ const patrol = new THREE.Mesh(obsGeo.patrulla, voxMat); patrol.castShadow = true
 function hint(text, secs = 3.6) { const h = $('hint'); h.textContent = text; h.classList.toggle('on', !!text); clearTimeout(hint.t); if (text) hint.t = setTimeout(() => h.classList.remove('on'), secs * 1000); }
 function modes(dt) {
   const L = track.length;
-  if (stage.tutorial) while (G.hint < HINTS.length && G.s > HINTS[G.hint][0]) { const t = HINTS[G.hint++][1].split('|'); hint((touch ? t[0] : t[1]) || t[0]); }
+  if (stage.tutorial) while (G.hint < HINTS.length && G.s > HINTS[G.hint][0]) { const t = HINTS[G.hint++][1].split('|'); hint(tr((touch ? t[0] : t[1]) || t[0])); }
   if (stage.mode === 'crono') {
     const was = Math.ceil(G.clock); G.clock -= dt;
-    if (G.cp < 2 && G.s > Math.round(L * (G.cp + 1) / 3)) { G.cp++; G.clock += Math.round(stage.bonus * slack()); pop('CONTROL! +' + Math.round(stage.bonus * slack()) + ' s', 'good'); sfx.full(); G.score += 500; }
+    if (G.cp < 2 && G.s > Math.round(L * (G.cp + 1) / 3)) { G.cp++; G.clock += Math.round(stage.bonus * slack()); pop(tr('CONTROL! +{0} s', Math.round(stage.bonus * slack())), 'good'); sfx.full(); G.score += 500; }
     if (G.clock < 6 && Math.ceil(G.clock) !== was) sfx.tick();
     if (G.clock <= 0) { G.clock = 0; stop('temps'); }
   }
@@ -607,38 +610,38 @@ function settle(won) {
   saveProg();
   const opened = STAGES.filter((_, i) => !before[i] && unlocked(i));
   const run = G; rankLine(null);
-  send({ fase: stage.id, moto: prog.moto, casc: prog.casc, punts: pts, temps: +Math.max(0.01, G.t).toFixed(2), metres: won ? track.length : Math.max(0, Math.min(track.length, Math.round(G.s))), arribat: won, estrelles: got.filter(Boolean).length, motiu: won ? null : G.reason || 'vida', mobil: touch, versio: 19 }).then((r) => { if (run === G) rankLine(r); });
+  send({ fase: stage.id, moto: prog.moto, casc: prog.casc, punts: pts, temps: +Math.max(0.01, G.t).toFixed(2), metres: won ? track.length : Math.max(0, Math.min(track.length, Math.round(G.s))), arribat: won, estrelles: got.filter(Boolean).length, motiu: won ? null : G.reason || 'vida', mobil: touch, versio: 20 }).then((r) => { if (run === G) rankLine(r); });
   return (G.res = { won, pts, rec, bonus, got, fresh, opened, crono, miss: G.best - pts, left: Math.max(1, Math.round(track.length - G.s)) });
 }
-const goal = (r) => (r.crono ? 'Et faltaven ' + r.left + ' m' : r.rec ? 'NOU RÈCORD: ' + fmt(r.pts) + '!' : r.miss <= 0 ? 'HAS EMPATAT EL TEU RÈCORD!' : (r.miss === 1 ? "T'ha faltat 1 punt" : "T'han faltat " + fmt(r.miss) + ' punts') + ' per al rècord');
+const goal = (r) => (r.crono ? tr('Et faltaven {0} m', r.left) : r.rec ? tr('NOU RÈCORD: {0}!', fmt(r.pts)) : r.miss <= 0 ? tr('HAS EMPATAT EL TEU RÈCORD!') : r.miss === 1 ? tr("T'ha faltat 1 punt per al rècord") : tr("T'han faltat {0} punts per al rècord", fmt(r.miss)));
 // El següent premi que tens a tocar
 function nextPrize() {
   const all = [...MOTOS.filter((m) => !prog.motos.includes(m.id) && (!m.after || prog.stars[m.after]?.[0])), ...CASCS.filter((c) => !prog.cascs.includes(c.id)), ...JAQUETES.filter((c) => !prog.jaquetes.includes(c.id)), ...PANTALONS.filter((c) => !prog.pantalons.includes(c.id))].sort((a, b) => a.cost - b.cost)[0];
-  if (!all) return 'Tens tot el garatge!';
-  return prog.pts >= all.cost ? 'Ja pots comprar «' + all.name + '» al garatge!' : 'Et falten ' + fmt(all.cost - prog.pts) + ' punts per a «' + all.name + '»';
+  if (!all) return tr('Tens tot el garatge!');
+  return prog.pts >= all.cost ? tr('Ja pots comprar «{0}» al garatge!', all.name) : tr('Et falten {0} punts per a «{1}»', fmt(all.cost - prog.pts), all.name);
 }
 
 // Rànquing: la línia del final de partida i la pantalla
 const rk = { i: 0, days: null, n: 0 };
 function rankLine(r) {
   $('endRank').hidden = !online || (!!player() && !r);
-  $('endRank').textContent = !player() ? 'POSA EL TEU NOM AL RÀNQUING' : r?.millor ? `ETS EL NÚMERO ${r.pos} DEL RÀNQUING!` : r ? `RÀNQUING: ETS EL NÚMERO ${r.pos}` : '';
+  $('endRank').textContent = !player() ? tr('POSA EL TEU NOM AL RÀNQUING') : r?.millor ? tr('ETS EL NÚMERO {0} DEL RÀNQUING!', r.pos) : r ? tr('RÀNQUING: ETS EL NÚMERO {0}', r.pos) : '';
 }
-const rkTabs = [{ id: 'total', name: 'Total', sub: 'Suma de la millor partida de cada fase' }, ...STAGES];
+const rkTabs = [{ id: 'total', name: tr('Total'), sub: tr('Suma de la millor partida de cada fase') }, ...STAGES];
 const cell = (tag, text, cls) => { const e = document.createElement(tag); e.textContent = text; if (cls) e.className = cls; return e; };
 async function drawRank() {
   const t = rkTabs[rk.i], n = ++rk.n, me = player();
-  $('rkName').textContent = t.name; $('rkInfo').textContent = t.mode === 'crono' ? 'Millor temps' : t.id === 'total' ? t.sub : 'Millor puntuació';
+  $('rkName').textContent = t.name; $('rkInfo').textContent = t.mode === 'crono' ? tr('Millor temps') : t.id === 'total' ? t.sub : tr('Millor puntuació');
   document.querySelectorAll('[data-days]').forEach((b) => b.classList.toggle('sel', b.dataset.days === String(rk.days ?? '')));
-  $('nickLbl').textContent = me ? 'Jugues com a ' + me.nom : 'Posa un nom per sortir-hi. El veurà tothom.'; $('nickOk').textContent = me ? 'CANVIA' : 'APUNTA-M\'HI'; $('nickDel').hidden = !me;
-  $('rkList').replaceChildren(cell('li', 'Carregant...', 'msg'));
+  $('nickLbl').textContent = me ? tr('Jugues com a {0}', me.nom) : tr('Posa un nom per sortir-hi. El veurà tothom.'); $('nickOk').textContent = me ? tr('CANVIA') : tr("APUNTA-M'HI"); $('nickDel').hidden = !me;
+  $('rkList').replaceChildren(cell('li', tr('Carregant...'), 'msg'));
   let rows; try { rows = await ranking(t.id, rk.days); } catch (e) { if (n === rk.n) $('rkList').replaceChildren(cell('li', why(e), 'msg')); return; }
   if (n !== rk.n) return;
-  if (!rows.length) return $('rkList').replaceChildren(cell('li', 'Encara no hi ha ningú. Sigues el primer!', 'msg'));
+  if (!rows.length) return $('rkList').replaceChildren(cell('li', tr('Encara no hi ha ningú. Sigues el primer!'), 'msg'));
   $('rkList').replaceChildren(...rows.map((r) => {
     const li = document.createElement('li'), v = Number(r.valor); if (r.jo) li.className = 'jo'; if (r.pos < 4) li.dataset.top = r.pos;
     const who = cell('span', r.nom), m = MOTOS.find((q) => q.id === r.moto); if (m) who.append(cell('small', m.name));
-    li.append(cell('i', r.pos), who, cell('b', t.mode === 'crono' ? v.toFixed(2).replace('.', ',') + ' s' : fmt(v))); return li;
+    li.append(cell('i', r.pos), who, cell('b', t.mode === 'crono' ? v.toFixed(2).replace('.', COMA) + ' s' : fmt(v))); return li;
   }));
 }
 $('rkPrev').onclick = () => { rk.i = (rk.i + rkTabs.length - 1) % rkTabs.length; drawRank(); };
@@ -646,15 +649,15 @@ $('rkNext').onclick = () => { rk.i = (rk.i + 1) % rkTabs.length; drawRank(); };
 document.querySelectorAll('[data-days]').forEach((b) => { b.onclick = () => { rk.days = b.dataset.days ? +b.dataset.days : null; drawRank(); }; });
 $('nick').onsubmit = async (e) => {
   e.preventDefault(); $('nickMsg').textContent = ''; $('nickOk').disabled = true;
-  try { await rename($('nickIn').value); $('nickIn').value = ''; $('nickIn').blur(); drawRank(); $('nickMsg').textContent = 'Fet!'; } catch (x) { $('nickMsg').textContent = why(x); }
+  try { await rename($('nickIn').value); $('nickIn').value = ''; $('nickIn').blur(); drawRank(); $('nickMsg').textContent = tr('Fet!'); } catch (x) { $('nickMsg').textContent = why(x); }
   $('nickOk').disabled = false;
 };
 $('nickDel').onclick = async () => {
-  if ($('nickDel').dataset.sure !== '1') { $('nickDel').dataset.sure = '1'; $('nickDel').textContent = 'Segur? Torna a tocar per esborrar-ho'; return; }
-  try { await forget(); $('nickMsg').textContent = 'Esborrat'; drawRank(); } catch (x) { $('nickMsg').textContent = why(x); }
+  if ($('nickDel').dataset.sure !== '1') { $('nickDel').dataset.sure = '1'; $('nickDel').textContent = tr('Segur? Torna a tocar per esborrar-ho'); return; }
+  try { await forget(); $('nickMsg').textContent = tr('Esborrat'); drawRank(); } catch (x) { $('nickMsg').textContent = why(x); }
   resetDel();
 };
-const resetDel = () => { $('nickDel').dataset.sure = ''; $('nickDel').textContent = 'Esborra el meu nom i les meves marques'; };
+const resetDel = () => { $('nickDel').dataset.sure = ''; $('nickDel').textContent = tr('Esborra el meu nom i les meves marques'); };
 $('rankBtn').hidden = !online; addEventListener('online', () => flush()); flush();
 
 function win() {
@@ -666,14 +669,14 @@ function win() {
 const WHY = { vaca: "T'HA ENVESTIT UNA VACA!", arbre: "T'HAS MENJAT UN ARBRE!", cavall: "T'HA ENVESTIT UN CAVALL!", cotxe: "T'HA ENVESTIT UN COTXE!", barranc: 'HAS CAIGUT AL BARRANC!', temps: "S'HA ACABAT EL TEMPS!", patrulla: "T'HA ENXAMPAT LA PATRULLA!" };
 function finish(won) {
   const r = settle(won), i = STAGES.indexOf(stage), next = STAGES[i + 1];
-  $('endTitle').textContent = won ? 'HAS ARRIBAT!' : WHY[G.reason] || 'GAME OVER';
-  $('endSub').textContent = won ? stage.dest + ' · ' + G.t.toFixed(1).replace('.', ',') + ' s' : 'Et faltaven ' + r.left + ' m';
-  const names = ['Arriba al final', ...stage.goals.map(goalText)];
+  $('endTitle').textContent = tr(won ? 'HAS ARRIBAT!' : WHY[G.reason] || 'GAME OVER');
+  $('endSub').textContent = won ? stage.dest + ' · ' + G.t.toFixed(1).replace('.', COMA) + ' s' : tr('Et faltaven {0} m', r.left);
+  const names = [tr('Arriba al final'), ...stage.goals.map(goalText)];
   $('endStars').replaceChildren(...names.map((n, k) => { const li = document.createElement('li'), b = document.createElement('b'); b.textContent = '★'; li.className = (prog.stars[stage.id][k] ? 'got ' : '') + (r.fresh[k] ? 'new' : ''); li.append(b, n); return li; }));
-  $('endPts').textContent = '+' + fmt(r.pts) + ' punts' + (r.bonus ? ' · +' + fmt(r.bonus) + ' per estrelles' : '');
-  $('endBest').textContent = won && r.crono ? (r.rec ? 'MILLOR TEMPS!' : 'Millor temps: ' + prog.time[stage.id].toFixed(1).replace('.', ',') + ' s') : goal(r);
-  $('endPrize').textContent = r.opened.length ? 'NOVA FASE: ' + r.opened[0].name.toUpperCase() + '!' : nextPrize();
-  const open = next && unlocked(i + 1); $('endNext').hidden = !open; if (open) $('endNext').textContent = 'SEGÜENT: ' + next.name.toUpperCase();
+  $('endPts').textContent = tr('+{0} punts', fmt(r.pts)) + (r.bonus ? ' · ' + tr('+{0} per estrelles', fmt(r.bonus)) : '');
+  $('endBest').textContent = won && r.crono ? (r.rec ? tr('MILLOR TEMPS!') : tr('Millor temps: {0} s', prog.time[stage.id].toFixed(1).replace('.', COMA))) : goal(r);
+  $('endPrize').textContent = r.opened.length ? tr('NOVA FASE: {0}!', r.opened[0].name.toUpperCase()) : nextPrize();
+  const open = next && unlocked(i + 1); $('endNext').hidden = !open; if (open) $('endNext').textContent = tr('SEGÜENT: {0}', next.name.toUpperCase());
   setState('end');
 }
 
@@ -786,13 +789,13 @@ function drawHud(dt) {
   setText('kmh', String(Math.round(G.v * 3.6)));
   setText('mult', mult > 1 ? 'x' + mult : ''); $('combo').style.setProperty('--h', mult); $('comboFill').style.width = (mult > 1 ? clamp(G.comboT / 5, 0, 1) * 100 : 0) + '%';
   $('combo').classList.toggle('on', mult > 1);
-  setText('gap', G.gap === null || G.gap === undefined ? '' : 'FANTASMA ' + (G.gap >= 0 ? '+' : '−') + Math.abs(Math.round(G.gap)) + ' m'); $('gap').classList.toggle('neg', G.gap < 0);
+  setText('gap', G.gap === null || G.gap === undefined ? '' : tr('FANTASMA {0} m', (G.gap >= 0 ? '+' : '−') + Math.abs(Math.round(G.gap)))); $('gap').classList.toggle('neg', G.gap < 0);
   $('progGhost').hidden = G.gap === null || G.gap === undefined; if (G.gap !== null && G.gap !== undefined) $('progGhost').style.left = clamp((G.s - G.gap) / track.length, 0, 1) * 100 + '%';
-  if (stage.mode === 'crono') { setText('clock', G.clock.toFixed(1).replace('.', ',')); $('clock').classList.toggle('low', G.clock < 8); }
-  if (stage.mode === 'fuga') { setText('clock', 'PATRULLA ' + Math.max(0, Math.round(G.pat)) + ' m'); $('clock').classList.toggle('low', G.pat < 25); }
-  setText('progTxt', stage.dest + ' · ' + (Math.max(0, track.length - G.s) / 1000).toFixed(1).replace('.', ',') + ' km');
+  if (stage.mode === 'crono') { setText('clock', G.clock.toFixed(1).replace('.', COMA)); $('clock').classList.toggle('low', G.clock < 8); }
+  if (stage.mode === 'fuga') { setText('clock', tr('PATRULLA {0} m', Math.max(0, Math.round(G.pat)))); $('clock').classList.toggle('low', G.pat < 25); }
+  setText('progTxt', stage.dest + ' · ' + (Math.max(0, track.length - G.s) / 1000).toFixed(1).replace('.', COMA) + ' km');
   $('progFill').style.width = p * 100 + '%'; $('progBike').style.left = p * 100 + '%';
-  $('turboFill').style.width = (G.nitro || G.boost) * 100 + '%'; $('bT').classList.toggle('ready', G.boost >= 0.3 && !G.nitro); $('bT').classList.toggle('full', G.boost >= 1 && !G.nitro); $('bT').classList.toggle('stop', G.nitro > 0); setText('turboTxt', G.nitro > 0 ? 'PARAR' : 'TURBO');
+  $('turboFill').style.width = (G.nitro || G.boost) * 100 + '%'; $('bT').classList.toggle('ready', G.boost >= 0.3 && !G.nitro); $('bT').classList.toggle('full', G.boost >= 1 && !G.nitro); $('bT').classList.toggle('stop', G.nitro > 0); setText('turboTxt', G.nitro > 0 ? tr('PARAR') : 'TURBO');
   $('wheelieFill').style.transform = `scaleY(${G.stamina.toFixed(3)})`; $('bW').classList.toggle('tired', G.tired);
   document.body.classList.toggle('nitro', G.nitro > 0 && state === 'play');
   G.flash = Math.max(0, G.flash - dt * 2.6); G.heal = Math.max(0, G.heal - dt * 2.2); G.shake = Math.max(0, G.shake - dt * 1.6);
@@ -803,15 +806,15 @@ let warned = null;
 function warn(o) {
   if (o === warned) return; warned = o;
   const w = $('warn'); w.classList.toggle('on', !!o);
-  if (o) { w.textContent = o.k.label; w.style.color = o.k.color; if (o.type === 'cotxe') sfx.horn(); }
+  if (o) { w.textContent = tr(o.k.label); w.style.color = o.k.color; if (o.type === 'cotxe') sfx.horn(); }
 }
 function pop(text, cls = '') {
-  const s = document.createElement('span'); s.textContent = text; s.className = cls;
+  const s = document.createElement('span'); s.textContent = tr(text); s.className = cls;
   while ($('pops').childElementCount > 2) $('pops').firstChild.remove();
   [...$('pops').children].forEach((c, i, a) => { c.style.top = 52 - (a.length - i) * 7 + '%'; });
   s.addEventListener('animationend', () => s.remove()); $('pops').append(s);
 }
-function big(text) { const s = document.createElement('span'); s.textContent = text; $('big').replaceChildren(s); s.addEventListener('animationend', () => s.remove()); }
+function big(text) { const s = document.createElement('span'); s.textContent = tr(text); $('big').replaceChildren(s); s.addEventListener('animationend', () => s.remove()); }
 
 // ── FLUX DEL JOC ─────────────────────────────────────
 function startGame(st, quick) {
@@ -927,7 +930,7 @@ async function toggleTilt() {
 
 function showOpts() {
   const v = { quality: { auto: 'AUTO', alta: 'ALTA', baixa: 'BAIXA' }[opts.quality], pixel: opts.pixel ? 'SÍ' : 'NO', tilt: opts.tilt ? 'SÍ' : 'NO', motor: opts.motor ? 'SÍ' : 'NO' };
-  document.querySelectorAll('.opt').forEach((b) => { b.querySelector('b').textContent = v[b.dataset.opt]; });
+  document.querySelectorAll('.opt').forEach((b) => { b.querySelector('b').textContent = tr(v[b.dataset.opt]); });
   $('snd').classList.toggle('muted', opts.muted);
 }
 const closeOptions = () => setState('menu');
@@ -949,24 +952,24 @@ document.querySelectorAll('[data-act]').forEach((b) => b.addEventListener('click
 // ── MAPA DE FASES ────────────────────────────────────
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
 const css = (h) => '#' + h.toString(16).padStart(6, '0');
-function showWallet() { document.querySelectorAll('.wallet').forEach((w) => { const s = el('b', 'st'); s.append(el('i', 'star', '★'), ' ' + starTotal() + '/' + STAGES.length * 3); w.replaceChildren(s, el('b', '', fmt(prog.pts) + ' punts')); }); }
+function showWallet() { document.querySelectorAll('.wallet').forEach((w) => { const s = el('b', 'st'); s.append(el('i', 'star', '★'), ' ' + starTotal() + '/' + STAGES.length * 3); w.replaceChildren(s, el('b', '', tr('{0} punts', fmt(prog.pts)))); }); }
 function openMap() {
   showWallet();
   let focus = null;
   $('stages').replaceChildren(...STAGES.map((st, i) => {
     const open = unlocked(i), t = THEMES[st.theme], c = el('button', 'stage' + (open ? '' : ' locked')), pic = el('span', 'pic');
-    pic.style.background = `url(img/fase-${st.id}.jpg?v=19) center/cover, linear-gradient(${css(t.sky.top)},${css(t.sky.low)} 60%,${css(t.grass[2])} 60%)`;
+    pic.style.background = `url(img/fase-${st.id}.jpg?v=20) center/cover, linear-gradient(${css(t.sky.top)},${css(t.sky.low)} 60%,${css(t.grass[2])} 60%)`;
     pic.append(el('i', '', String(i + 1)));
     c.append(pic, el('strong', '', st.name), el('em', '', st.sub));
     if (open) {
       const s = el('span', 'stars'); for (let k = 0; k < 3; k++) s.append(el('b', prog.stars[st.id]?.[k] ? 'got' : '', '★')); c.append(s);
       const ul = el('ul'); st.goals.forEach((g, k) => ul.append(el('li', prog.stars[st.id]?.[k + 1] ? 'got' : '', goalText(g)))); c.append(ul);
-      const rec = st.mode === 'crono' ? prog.time[st.id] && prog.time[st.id].toFixed(1).replace('.', ',') + ' s' : prog.best[st.id] && fmt(prog.best[st.id]);
-      c.append(el('small', '', rec ? 'Rècord: ' + rec : st.intro)); c.addEventListener('click', () => startGame(st));
+      const rec = st.mode === 'crono' ? prog.time[st.id] && prog.time[st.id].toFixed(1).replace('.', COMA) + ' s' : prog.best[st.id] && fmt(prog.best[st.id]);
+      c.append(el('small', '', rec ? tr('Rècord: {0}', rec) : st.intro)); c.addEventListener('click', () => startGame(st));
       if (!prog.stars[st.id]?.[0] || !focus) focus = c;
     } else {
       const prev = STAGES[i - 1], miss = (st.need || 0) - starTotal();
-      c.append(el('span', 'lock', 'TANCADA'), el('small', '', !prog.stars[prev.id]?.[0] ? 'Acaba «' + prev.name + '»' + (miss > 0 ? ' i aconsegueix ' + st.need + ' estrelles' : '') : miss === 1 ? 'Et falta 1 estrella' : 'Et falten ' + miss + ' estrelles')); c.disabled = true;
+      c.append(el('span', 'lock', tr('TANCADA')), el('small', '', !prog.stars[prev.id]?.[0] ? (miss > 0 ? tr('Acaba «{0}» i aconsegueix {1} estrelles', prev.name, st.need) : tr('Acaba «{0}»', prev.name)) : miss === 1 ? tr('Et falta 1 estrella') : tr('Et falten {0} estrelles', miss))); c.disabled = true;
     }
     return c;
   }));
@@ -982,12 +985,12 @@ function showItem() {
   const it = LIST[tab][pickI], own = prog[tab].includes(it.id), used = prog[SEL[tab]] === it.id, lockd = it.after && !prog.stars[it.after]?.[0];
   setBike(tab === 'motos' ? it.id : prog.moto, tab === 'cascs' ? it.id : prog.casc, tab === 'jaquetes' ? it.id : prog.jaqueta, tab === 'pantalons' ? it.id : prog.pantalo); if (track.theme.night) bike.root.add(lamp);
   document.querySelectorAll('[data-tab]').forEach((b) => b.classList.toggle('sel', b.dataset.tab === tab));
-  $('itName').textContent = it.name; $('itInfo').textContent = it.info; $('itPos').textContent = (it.cv ? it.cv + ' CV · ' + it.kg + ' kg · ' : '') + (pickI + 1) + '/' + LIST[tab].length;
-  const bars = tab === 'motos' ? [['Potència', it.cv / 160], ['Velocitat', (it.vel - 0.86) / 0.36], ['Agilitat', (it.gir - 0.76) / 0.42], ['Vides', it.vides / 9]] : [];
+  $('itName').textContent = it.name; $('itInfo').textContent = it.info; $('itPos').textContent = (it.cv ? it.cv + ' ' + tr('CV') + ' · ' + it.kg + ' kg · ' : '') + (pickI + 1) + '/' + LIST[tab].length;
+  const bars = tab === 'motos' ? [[tr('Potència'), it.cv / 160], [tr('Velocitat'), (it.vel - 0.86) / 0.36], [tr('Agilitat'), (it.gir - 0.76) / 0.42], [tr('Vides'), it.vides / 9]] : [];
   $('itStats').replaceChildren(...bars.map(([n, v]) => { const li = el('li', '', n), b = el('i'), f = el('em'); f.style.width = clamp(v, 0.08, 1) * 100 + '%'; b.append(f); li.append(b); return li; }));
   const b = $('itBuy'); b.disabled = used || (!own && (lockd || prog.pts < it.cost));
-  b.textContent = used ? 'TRIAT' : own ? 'TRIA' : lockd ? 'TANCADA' : fmt(it.cost) + ' PUNTS';
-  $('itMiss').textContent = !own && !lockd && prog.pts < it.cost ? 'Et falten ' + fmt(it.cost - prog.pts) + ' punts' : '';
+  b.textContent = used ? tr('TRIAT') : own ? tr('TRIA') : lockd ? tr('TANCADA') : tr('{0} PUNTS', fmt(it.cost));
+  $('itMiss').textContent = !own && !lockd && prog.pts < it.cost ? tr('Et falten {0} punts', fmt(it.cost - prog.pts)) : '';
   showWallet();
 }
 const step1 = (d) => { pickI = (pickI + d + LIST[tab].length) % LIST[tab].length; showItem(); };
@@ -1015,5 +1018,5 @@ Promise.race([document.fonts?.load('24px "Press Start 2P"'), new Promise((r) => 
 });
 
 if (new URLSearchParams(location.search).has('debug')) {
-  window.TR = { get G() { return G; }, get state() { return state; }, get track() { return track; }, get world() { return world; }, IN, tick, renderer, scene, camera, startGame, toMenu, openMap, openGarage, prog, STAGES, audio, KIND, setBike, settle, finish, draw, post, hold: () => { state = 'load'; } };
+  window.TR = { missing, lang, get G() { return G; }, get state() { return state; }, get track() { return track; }, get world() { return world; }, IN, tick, renderer, scene, camera, startGame, toMenu, openMap, openGarage, prog, STAGES, audio, KIND, setBike, settle, finish, draw, post, hold: () => { state = 'load'; } };
 }
