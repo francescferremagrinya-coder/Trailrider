@@ -192,6 +192,57 @@ $$;
 revoke execute on function public.crea_repte(uuid, text, jsonb), public.obre_repte(text, uuid), public.respon_repte(uuid, text, text, jsonb), public.repte_primer(text) from public;
 grant execute on function public.crea_repte(uuid, text, jsonb), public.obre_repte(text, uuid), public.respon_repte(uuid, text, text, jsonb), public.repte_primer(text) to anon, authenticated;
 
+-- ── El mateix jugador en un altre navegador o mòbil ──
+-- El joc demana un codi d'un sol ús (15 minuts) on ja hi jugues, i s'escriu a l'altre lloc. Cada lloc té la seva clau.
+create table if not exists joc.claus (clau_hash text primary key, jugador uuid not null references joc.jugadors on delete cascade, creat timestamptz not null default now());
+create index if not exists claus_jugador on joc.claus (jugador);
+create table if not exists joc.codis (jugador uuid primary key references joc.jugadors on delete cascade, codi_hash text not null unique, caduca timestamptz not null, progres jsonb);
+create table if not exists joc.errades (quan timestamptz not null default now()); -- codis fallats, per frenar qui els vulgui endevinar
+alter table joc.claus enable row level security; alter table joc.codis enable row level security; alter table joc.errades enable row level security;
+
+create or replace function joc.empremta(p text) returns text language sql immutable set search_path = '' as $$ select encode(sha256(convert_to(coalesce(p, ''), 'UTF8')), 'hex') $$;
+create or replace function joc.valida(p_id uuid, p_clau text) returns void language plpgsql stable set search_path = '' as $$
+begin
+  if not exists (select 1 from joc.jugadors where id = p_id and clau_hash = joc.empremta(p_clau)) and not exists (select 1 from joc.claus where jugador = p_id and clau_hash = joc.empremta(p_clau)) then raise exception 'jugador_desconegut'; end if;
+end $$;
+
+create or replace function public.crea_codi(p_id uuid, p_clau text, p_progres jsonb default null) returns json language plpgsql security definer set search_path = '' as $$
+declare b bytea := decode(replace(gen_random_uuid()::text, '-', ''), 'hex'); c text;
+begin
+  perform joc.valida(p_id, p_clau);
+  if p_progres is not null and (jsonb_typeof(p_progres) <> 'object' or length(p_progres::text) > 8000) then p_progres := null; end if;
+  select string_agg(substr('ABCDEFGHJKMNPQRSTUVWXYZ23456789', get_byte(b, i) % 31 + 1, 1), '' order by i) into c from generate_series(0, 5) i;
+  insert into joc.codis values (p_id, joc.empremta(c), now() + interval '15 minutes', p_progres)
+  on conflict (jugador) do update set codi_hash = excluded.codi_hash, caduca = excluded.caduca, progres = excluded.progres;
+  return json_build_object('codi', c);
+end $$;
+
+-- Torna buit si el codi no val (sense error, perquè la fallada quedi apuntada). Si aquí ja hi havia un altre nom, les seves marques passen al jugador bo
+create or replace function public.usa_codi(p_codi text, p_id uuid default null, p_clau text default null) returns json language plpgsql security definer set search_path = '' as $$
+declare k joc.codis; c text := gen_random_uuid()::text;
+begin
+  delete from joc.errades where quan < now() - interval '10 minutes';
+  if (select count(*) from joc.errades) >= 200 then raise exception 'massa_peticions'; end if;
+  delete from joc.codis where codi_hash = joc.empremta(upper(regexp_replace(coalesce(p_codi, ''), '[^A-Za-z0-9]', '', 'g'))) and caduca > now() returning * into k;
+  if k.jugador is null then insert into joc.errades default values; return null; end if;
+  if p_id is not null and p_id <> k.jugador then
+    perform joc.valida(p_id, p_clau);
+    update joc.partides set jugador = k.jugador where jugador = p_id;
+    update joc.reptes r set auto = false where r.jugador = p_id and r.auto and exists (select 1 from joc.reptes x where x.jugador = k.jugador and x.fase = r.fase and x.auto);
+    update joc.reptes set jugador = k.jugador where jugador = p_id;
+    delete from joc.respostes n using joc.respostes v where n.jugador = k.jugador and v.jugador = p_id and v.codi = n.codi
+      and ((v.arribat and (not n.arribat or v.temps < n.temps)) or (not v.arribat and not n.arribat and v.metres > n.metres));
+    update joc.respostes v set jugador = k.jugador where v.jugador = p_id and not exists (select 1 from joc.respostes n where n.codi = v.codi and n.jugador = k.jugador);
+    delete from joc.jugadors where id = p_id;
+  end if;
+  insert into joc.claus (clau_hash, jugador) values (joc.empremta(c), k.jugador);
+  delete from joc.claus where jugador = k.jugador and clau_hash not in (select clau_hash from joc.claus where jugador = k.jugador order by creat desc limit 20);
+  return json_build_object('id', k.jugador, 'clau', c, 'nom', (select nom from joc.jugadors where id = k.jugador), 'progres', k.progres);
+end $$;
+
+revoke execute on function public.crea_codi(uuid, text, jsonb), public.usa_codi(text, uuid, text) from public;
+grant execute on function public.crea_codi(uuid, text, jsonb), public.usa_codi(text, uuid, text) to anon, authenticated;
+
 -- ── Funcions del tauler (només administradors) ──
 create or replace function public.dades(p_dies int default 30) returns json language plpgsql stable security definer set search_path = '' as $$
 declare avui date := (now() at time zone 'Europe/Madrid')::date; d0 date; d1 date;

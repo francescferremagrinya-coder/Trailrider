@@ -1,14 +1,14 @@
 import * as THREE from '../vendor/three.min.js';
-import { ROAD, Track, clamp, lerp, rng, smooth } from './track.js?v=22';
-import { World } from './world.js?v=22';
-import { makeBike, obstacleGeometries, voxMat } from './models.js?v=22';
-import { Particles } from './fx.js?v=22';
-import { audio, sfx } from './audio.js?v=22';
-import { Post } from './post.js?v=22';
-import { COMA, LOCALE, lang, missing, tr, trPage } from './i18n.js?v=22';
-import { CASCS, JAQUETES, MOTOS, PANTALONS, SPEED, STAGES, goalText } from './stages.js?v=22';
-import { THEMES } from './track.js?v=22';
-import { answerDare, flush, forget, makeDare, online, openDare, player, ranking, rename, send, topDare, why } from './online.js?v=22';
+import { ROAD, Track, clamp, lerp, rng, smooth } from './track.js?v=23';
+import { World } from './world.js?v=23';
+import { makeBike, obstacleGeometries, voxMat } from './models.js?v=23';
+import { Particles } from './fx.js?v=23';
+import { audio, sfx } from './audio.js?v=23';
+import { Post } from './post.js?v=23';
+import { COMA, LOCALE, lang, missing, tr, trPage } from './i18n.js?v=23';
+import { CASCS, JAQUETES, MOTOS, PANTALONS, SPEED, STAGES, goalText } from './stages.js?v=23';
+import { THEMES } from './track.js?v=23';
+import { answerDare, flush, forget, makeCode, makeDare, online, openDare, player, ranking, rename, send, topDare, useCode, why } from './online.js?v=23';
 
 trPage();
 
@@ -32,6 +32,23 @@ if ((prog.v === 11 || prog.v === 12) && prog.motos.includes('cf')) prog.pts += 1
 prog.v = 13;
 const saveProg = () => store.set('prog', prog);
 saveProg();
+// Ajunta el progrés que ve d'un altre navegador: es queda el millor de cada lloc
+function mergeProg(o) {
+  if (!o || typeof o !== 'object') return;
+  const num = (x) => (Number.isFinite(x) && x > 0 ? x : 0);
+  prog.pts = Math.max(prog.pts, num(o.pts));
+  for (const { id } of STAGES) {
+    const s = o.stars?.[id], b = num(o.best?.[id]), t = num(o.time?.[id]);
+    if (Array.isArray(s)) prog.stars[id] = [0, 1, 2].map((i) => !!(prog.stars[id]?.[i] || s[i]));
+    if (b > (prog.best[id] || 0)) prog.best[id] = b;
+    if (t && (!prog.time[id] || t < prog.time[id])) prog.time[id] = t;
+  }
+  for (const [k, one, all] of [['motos', 'moto', MOTOS], ['cascs', 'casc', CASCS], ['jaquetes', 'jaqueta', JAQUETES], ['pantalons', 'pantalo', PANTALONS]]) {
+    prog[k] = all.map((x) => x.id).filter((id) => prog[k].includes(id) || (Array.isArray(o[k]) && o[k].includes(id)));
+    if (prog[k].includes(o[one])) prog[one] = o[one];
+  }
+  saveProg(); setBike(prog.moto, prog.casc); showWallet();
+}
 const starsOf = (id) => (prog.stars[id] || []).filter(Boolean).length, starTotal = () => STAGES.reduce((n, t) => n + starsOf(t.id), 0);
 const unlocked = (i) => i === 0 || (!!prog.stars[STAGES[i - 1].id]?.[0] && starTotal() >= (STAGES[i].need || 0));
 const fmt = (n) => Math.round(n).toLocaleString(LOCALE);
@@ -630,7 +647,7 @@ function settle(won) {
   lastRun = won ? { fase: stage.id, moto: moto.id, casc: prog.casc, jaqueta: prog.jaqueta, pantalo: prog.pantalo, temps: mine.temps, punts: pts, gravacio: G.rec } : null;
   if (duel) { duel.meva = mine; if (player()) duel.enviat = answerDare(duel.codi, mine).then((t) => { if (t) lastTable = t; }).catch(() => {}); else if (!duel.pendent || faster(mine, duel.pendent)) duel.pendent = mine; }
   const auto = lastRun && player() ? lastRun : null;
-  send({ fase: stage.id, moto: moto.id, casc: prog.casc, punts: pts, temps: +Math.max(0.01, G.t).toFixed(2), metres: won ? track.length : Math.max(0, Math.min(track.length, Math.round(G.s))), arribat: won, estrelles: got.filter(Boolean).length, motiu: won ? null : G.reason || 'vida', mobil: touch, versio: 22 }).then((r) => { if (r?.millor && r.pos === 1 && won && auto) makeDare({ ...auto, auto: true }).catch(() => {}); if (run === G) rankLine(r); });
+  send({ fase: stage.id, moto: moto.id, casc: prog.casc, punts: pts, temps: +Math.max(0.01, G.t).toFixed(2), metres: won ? track.length : Math.max(0, Math.min(track.length, Math.round(G.s))), arribat: won, estrelles: got.filter(Boolean).length, motiu: won ? null : G.reason || 'vida', mobil: touch, versio: 23 }).then((r) => { if (r?.millor && r.pos === 1 && won && auto) makeDare({ ...auto, auto: true }).catch(() => {}); if (run === G) rankLine(r); });
   return (G.res = { won, pts, rec, bonus, got, fresh, opened, crono, miss: G.best - pts, left: Math.max(1, Math.round(track.length - G.s)) });
 }
 const goal = (r) => (duel && !r.won ? tr('Et faltaven {0} m per acabar el repte de {1}', r.left, duel.nom) : r.crono ? tr('Et faltaven {0} m', r.left) : r.rec ? tr('NOU RÈCORD: {0}!', fmt(r.pts)) : r.miss <= 0 ? tr('HAS EMPATAT EL TEU RÈCORD!') : r.miss === 1 ? tr("T'ha faltat 1 punt per al rècord") : tr("T'han faltat {0} punts per al rècord", fmt(r.miss)));
@@ -653,7 +670,7 @@ async function drawRank() {
   const t = rkTabs[rk.i], n = ++rk.n, me = player();
   $('rkName').textContent = t.name; $('rkTop').hidden = true; if (t.id !== 'total') topDare(t.id).then((c) => { if (c && n === rk.n) { $('rkTop').hidden = false; $('rkTop').onclick = () => receive(c); } }).catch(() => {}); $('rkInfo').textContent = t.mode === 'crono' ? tr('Millor temps') : t.id === 'total' ? t.sub : tr('Millor puntuació');
   document.querySelectorAll('[data-days]').forEach((b) => b.classList.toggle('sel', b.dataset.days === String(rk.days ?? '')));
-  $('nickLbl').textContent = me ? tr('Jugues com a {0}', me.nom) : tr('Posa un nom per sortir-hi. El veurà tothom.'); $('nickOk').textContent = me ? tr('CANVIA') : tr("APUNTA-M'HI"); $('nickDel').hidden = !me;
+  $('nickLbl').textContent = me ? tr('Jugues com a {0}', me.nom) : tr('Posa un nom per sortir-hi. El veurà tothom.'); $('nickOk').textContent = me ? tr('CANVIA') : tr("APUNTA-M'HI"); $('nickDel').hidden = !me; $('nickDev').textContent = me ? tr('Fes servir el meu nom en un altre lloc') : tr('JA TINC NOM');
   $('rkList').replaceChildren(cell('li', tr('Carregant...'), 'msg'));
   let rows; try { rows = await ranking(t.id, rk.days); } catch (e) { if (n === rk.n) $('rkList').replaceChildren(cell('li', why(e), 'msg')); return; }
   if (n !== rk.n) return;
@@ -1003,23 +1020,39 @@ const secs = (t) => (+t).toFixed(1).replace('.', COMA) + ' s';
 const faster = (a, b) => (a.arribat !== b.arribat ? a.arribat : a.arribat ? a.temps < b.temps : a.metres > b.metres);
 const dareUrl = (codi) => location.origin + location.pathname + '?repte=' + codi;
 // Pinta la pantalla: títol, text, fase, taula, formulari del nom i botons. Tot el que no es passa s'amaga
-function duelView({ title, text = '', st = null, table = null, go = null, share = null, name = null, msg = '' }) {
+function duelView({ title, text = '', st = null, table = null, go = null, share = null, name = null, code = null, alt = null, msg = '' }) {
   $('duTitle').textContent = title; $('duText').textContent = text; $('duText').hidden = !text; $('duMsg').textContent = msg;
-  $('duPic').hidden = !st; if (st) { $('duPic').style.backgroundImage = `url(img/fase-${st.id}.jpg?v=22)`; $('duPic').textContent = st.name; }
+  $('duPic').hidden = !st; if (st) { $('duPic').style.backgroundImage = `url(img/fase-${st.id}.jpg?v=23)`; $('duPic').textContent = st.name; }
   $('duList').hidden = !table; if (table) $('duList').replaceChildren(...table.map((r, i) => {
     const li = document.createElement('li'); if (r.jo) li.className = 'jo'; if (!i) li.dataset.top = '1';
     const who = cell('span', r.nom); if (r.autor) who.append(cell('small', tr('ha llançat el repte')));
     li.append(cell('i', i + 1), who, cell('b', r.arribat ? secs(r.temps) : fmt(r.metres) + ' m')); return li;
   }));
-  $('duForm').hidden = !name; $('duForm').onsubmit = async (e) => {
+  $('duForm').hidden = !name && !code; $('duIn').value = ''; $('duIn').maxLength = code ? 8 : 14; $('duIn').autocapitalize = code ? 'characters' : 'words'; $('duIn').setAttribute('aria-label', tr(code ? 'Codi' : 'Nom'));
+  $('duAlt').hidden = !alt; if (alt) { $('duAlt').textContent = alt[0]; $('duAlt').onclick = alt[1]; }
+  $('duForm').onsubmit = async (e) => {
     e.preventDefault(); $('duOk').disabled = true; $('duMsg').textContent = '';
-    try { await rename($('duIn').value); $('duIn').blur(); name(); } catch (x) { $('duMsg').textContent = why(x); }
+    try { if (code) mergeProg(await useCode($('duIn').value)); else await rename($('duIn').value); $('duIn').blur(); (code || name)(); } catch (x) { $('duMsg').textContent = why(x); }
     $('duOk').disabled = false;
   };
   $('duGo').hidden = !go; if (go) { $('duGo').textContent = go[0]; $('duGo').onclick = go[1]; }
   $('duShare').hidden = !share; if (share) { $('duShare').textContent = share[0]; $('duShare').onclick = share[1]; $('duShare').className = go ? 'alt' : 'go'; }
   if (state !== 'duel') { if (state !== 'menu') toMenu(); setState('duel'); }
 }
+// Porta el teu jugador a un altre navegador o mòbil
+const haveName = (then) => [tr('JA TINC NOM'), () => askCode(then)];
+function askCode(then) {
+  duelView({ title: tr('POSA EL CODI'), text: tr('Obre el joc allà on ja hi jugues. A «Rànquing», toca «Fes servir el meu nom en un altre lloc» i copia aquí el codi.'), code: then, alt: [tr('ENRERE'), then] });
+}
+async function showCode() {
+  const other = [tr('TINC UN CODI'), () => askCode(ACTS.rank)];
+  duelView({ title: tr('Carregant...') });
+  try {
+    const c = await makeCode(prog); if (state !== 'duel') return;
+    duelView({ title: c.slice(0, 3) + ' ' + c.slice(3), text: tr("Escriu aquest codi a l'altre navegador o mòbil, on digui «Ja tinc nom». Hi tindràs el teu nom, les marques i el garatge."), msg: tr('Val 15 minuts i un sol cop. No el passis a ningú.'), alt: other });
+  } catch (e) { duelView({ title: tr('NO HA POGUT SER'), msg: why(e), go: [tr('TORNA-HO A PROVAR'), showCode], alt: other }); }
+}
+$('nickDev').addEventListener('click', () => (player() ? showCode() : askCode(ACTS.rank)));
 async function shareDare(codi, st, temps) {
   const url = dareUrl(codi), text = tr('Et repto a {0} al Trailrider! He fet {1}. Em guanyes?', st.name, secs(temps));
   if (navigator.share && touch) { try { await navigator.share({ text, url }); return; } catch (e) { if (e.name === 'AbortError') return; } }
@@ -1029,7 +1062,7 @@ async function shareDare(codi, st, temps) {
 async function dare(run = lastRun) {
   if (!run) return;
   const st = STAGES.find((q) => q.id === run.fase);
-  if (!player()) return duelView({ title: tr('COM ET DIUS?'), text: tr('Els amics veuran aquest nom quan corrin contra tu.'), st, name: () => dare(run) });
+  if (!player()) return duelView({ title: tr('COM ET DIUS?'), text: tr('Els amics veuran aquest nom quan corrin contra tu.'), st, name: () => dare(run), alt: haveName(() => dare(run)) });
   duelView({ title: tr('PREPARANT EL REPTE...'), st });
   try {
     const codi = run.codi ||= await makeDare(run); if (state !== 'duel') return;
@@ -1045,13 +1078,13 @@ async function receive(codi) {
   if (!st || !Array.isArray(d.gravacio)) return duelView({ title: tr('REPTE CADUCAT'), text: tr("Aquest repte ja no existeix. Demana'n un de nou!") });
   d.gravacio = d.gravacio.map(Number); if (d.llarg !== st.length) d.gravacio = null; // la pista ha canviat: sense fantasma
   duelView({ title: d.meu ? tr('EL TEU REPTE') : tr('{0} ET REPTA!', n), text: MOTOS.find((m) => m.id === d.moto)?.name + ' · ' + secs(d.temps), st, table: d.taula,
-    go: [d.meu ? tr('CORRE-HI') : tr('ACCEPTO EL REPTE'), () => { duel = d; lastTable = d.taula; drawTag(d.nom); startGame(st); }], share: [tr('ENVIA-HO A MÉS AMICS'), () => shareDare(codi, st, d.temps)] });
+    go: [d.meu ? tr('CORRE-HI') : tr('ACCEPTO EL REPTE'), () => { duel = d; lastTable = d.taula; drawTag(d.nom); startGame(st); }], ...(player() ? { share: [tr('ENVIA-HO A MÉS AMICS'), () => shareDare(codi, st, d.temps)] } : { alt: haveName(() => receive(codi)) }) });
 }
 // La taula després de córrer. Sense nom, primer te'l demana
 async function duelTable(d = duel) {
   if (!d) return;
   const st = STAGES.find((q) => q.id === d.fase), again = [tr('TORNA-HI'), () => { duel = d; startGame(st); }];
-  if (!player()) return duelView({ title: tr('ENTRA A LA TAULA'), text: tr('Posa un nom i hi sortirà la teva marca.'), st, name: () => duelTable(d), go: again });
+  if (!player()) return duelView({ title: tr('ENTRA A LA TAULA'), text: tr('Posa un nom i hi sortirà la teva marca.'), st, name: () => duelTable(d), alt: haveName(() => duelTable(d)), go: again });
   await d.enviat; if (d.pendent) { try { lastTable = await answerDare(d.codi, d.pendent); d.pendent = null; } catch (e) { return duelView({ title: tr('NO HA POGUT SER'), msg: why(e), go: again }); } } else { try { lastTable = (await openDare(d.codi))?.taula || lastTable; } catch { /* sense connexió: la que ja teníem */ } }
   duelView({ title: tr('EL REPTE DE {0}', d.nom.toUpperCase()), st, table: lastTable, go: again, share: [tr('ENVIA-HO A MÉS AMICS'), () => shareDare(d.codi, st, d.temps)] });
 }
@@ -1066,7 +1099,7 @@ function openMap() {
   let focus = null;
   $('stages').replaceChildren(...STAGES.map((st, i) => {
     const open = unlocked(i), t = THEMES[st.theme], c = el('button', 'stage' + (open ? '' : ' locked')), pic = el('span', 'pic');
-    pic.style.background = `url(img/fase-${st.id}.jpg?v=22) center/cover, linear-gradient(${css(t.sky.top)},${css(t.sky.low)} 60%,${css(t.grass[2])} 60%)`;
+    pic.style.background = `url(img/fase-${st.id}.jpg?v=23) center/cover, linear-gradient(${css(t.sky.top)},${css(t.sky.low)} 60%,${css(t.grass[2])} 60%)`;
     pic.append(el('i', '', String(i + 1)));
     c.append(pic, el('strong', '', st.name), el('em', '', st.sub));
     if (open) {
