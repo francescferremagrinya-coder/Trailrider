@@ -1,22 +1,25 @@
 // Fases de la carrera, de menys a més difícils. Les pistes s'inspiren en llocs reals; el traçat no és el real.
-// speed: velocitat base (m/s) a l'inici i al final · hard: proporció de corbes fortes · R: radi de les fortes (m)
+// La velocitat és la mateixa a totes; la dificultat puja amb les corbes, els obstacles i l'ajuda al manillar.
+// hard: proporció de corbes fortes · R: radi de les fortes (m) · swing: amplitud · ease: ajuda en deixar anar el manillar
+// gap: metres entre obstacles · deadly: proporció de mortals · pair: probabilitat que surtin en parella
 // goals: les estrelles 2 i 3 (la primera és arribar) · need: estrelles per obrir la fase
+export const SPEED = 46; // m/s, uns 166 km/h
 export const STAGES = [
-  { id: 'pla', name: 'El Pla', sub: 'Aprèn a pilotar', theme: 'camp', finish: 'pla', dest: 'EL PLA DE SANTA MARIA', length: 1500, seed: 4711, speed: [24, 33], hard: 0, R: 80, swing: 0.45, ease: 1, gap: 95, deadly: 0, tutorial: true,
+  { id: 'pla', name: 'El Pla', sub: 'Aprèn a pilotar', theme: 'camp', finish: 'pla', dest: 'EL PLA DE SANTA MARIA', length: 2000, seed: 4711, hard: 0, R: 80, swing: 0.45, ease: 1, gap: 95, deadly: 0, pair: 0, tutorial: true,
     intro: 'Terra plana i vinyes. Agafa-li el truc.', goals: [['jumps', 1], ['lost', 0]] },
-  { id: 'montblanc', name: 'Camí de Montblanc', sub: 'Camí de terra', theme: 'camp', finish: 'montblanc', dest: 'VILA DE MONTBLANC', length: 2300, seed: 987654321, speed: [33, 44], hard: 0.35, R: 68, swing: 0.62, ease: 0.8, gap: 80, deadly: 0.1,
+  { id: 'montblanc', name: 'Camí de Montblanc', sub: 'Camí de terra', theme: 'camp', finish: 'montblanc', dest: 'VILA DE MONTBLANC', length: 2300, seed: 987654321, hard: 0.25, R: 70, swing: 0.6, ease: 0.85, gap: 90, deadly: 0.05, pair: 0.2,
     intro: 'Vaques al mig i corbes que ja demanen girar.', goals: [['drift', 150], ['score', 5000]] },
-  { id: 'poboleda', name: 'Priorat', sub: "La Venta d'en Pubill > Poboleda", theme: 'priorat', finish: 'poboleda', dest: 'POBOLEDA', length: 2600, seed: 702, speed: [37, 48], hard: 0.6, R: 58, swing: 0.95, ease: 0.6, gap: 76, deadly: 0.1,
-    intro: 'Llicorella, vinyes i revolts sense parar.', goals: [['mult', 6], ['drift', 500]] },
-  { id: 'escaladei', name: 'Crono Scala Dei', sub: 'Poboleda > Scala Dei', theme: 'priorat', finish: 'cartoixa', dest: 'SCALA DEI', length: 2800, seed: 1194, speed: [42, 52], hard: 0.6, R: 58, swing: 1, ease: 0.5, gap: 120, deadly: 0.06, mode: 'crono', limit: 30, bonus: 17,
-    intro: 'Contra rellotge: passa els controls abans que s\'acabi el temps.', goals: [['time', 58], ['time', 55]] },
-  { id: 'montgarri', name: 'Montgarri', sub: "Alòs d'Isil > Montgarri", theme: 'bosc', finish: 'montgarri', dest: 'MONTGARRI', length: 3000, seed: 1645, speed: [40, 52], hard: 0.5, R: 60, swing: 0.8, ease: 0.45, gap: 66, deadly: 0.12, need: 5,
-    intro: 'Pista de bosc vora la Noguera Pallaresa. Boira, roques i bestiar.', goals: [['jumps', 5], ['lost', 1]] },
-  { id: 'bonaigua', name: 'Port de la Bonaigua', sub: 'Port de muntanya', theme: 'port', finish: 'bonaigua', dest: 'PORT DE LA BONAIGUA', length: 3200, seed: 20720815, speed: [44, 56], hard: 0.5, R: 62, swing: 0.95, ease: 0.35, gap: 68, deadly: 0.14, need: 7,
-    intro: 'Cotxes de cara i el barranc a la dreta.', goals: [['close', 5], ['score', 14000]] },
-  { id: 'tor', name: 'Contrabandistes', sub: 'Port de Cabús > Tor', theme: 'nit', finish: 'tor', dest: 'TOR', length: 3300, seed: 2302, speed: [43, 56], hard: 0.6, R: 56, swing: 1, ease: 0.3, gap: 66, deadly: 0.1, need: 10, mode: 'fuga',
+  { id: 'poboleda', name: 'Priorat', sub: "La Venta d'en Pubill > Poboleda", theme: 'priorat', finish: 'poboleda', dest: 'POBOLEDA', length: 2500, seed: 702, hard: 0.45, R: 60, swing: 0.85, ease: 0.65, gap: 80, deadly: 0.08, pair: 0.4,
+    intro: 'Llicorella, vinyes i revolts sense parar.', goals: [['mult', 6], ['drift', 250]] },
+  { id: 'escaladei', name: 'Crono Scala Dei', sub: 'Poboleda > Scala Dei', theme: 'priorat', finish: 'cartoixa', dest: 'SCALA DEI', length: 2600, seed: 1194, hard: 0.55, R: 55, swing: 0.95, ease: 0.55, gap: 100, deadly: 0.07, pair: 0.4, mode: 'crono', limit: 27, bonus: 16,
+    intro: 'Contra rellotge: passa els controls abans que s\'acabi el temps.', goals: [['time', 57], ['time', 54]] },
+  { id: 'montgarri', name: 'Montgarri', sub: "Alòs d'Isil > Montgarri", theme: 'bosc', finish: 'montgarri', dest: 'MONTGARRI', length: 2700, seed: 1645, hard: 0.6, R: 50, swing: 0.9, ease: 0.45, gap: 68, deadly: 0.12, pair: 0.6, need: 5,
+    intro: 'Pista de bosc vora la Noguera Pallaresa. Boira, roques i bestiar.', goals: [['jumps', 4], ['lost', 1]] },
+  { id: 'bonaigua', name: 'Port de la Bonaigua', sub: 'Port de muntanya', theme: 'port', finish: 'bonaigua', dest: 'PORT DE LA BONAIGUA', length: 2800, seed: 20720815, hard: 0.65, R: 46, swing: 1, ease: 0.35, gap: 62, deadly: 0.15, pair: 0.8, need: 7,
+    intro: 'Cotxes de cara i el barranc a la dreta.', goals: [['close', 3], ['score', 14000]] },
+  { id: 'tor', name: 'Contrabandistes', sub: 'Port de Cabús > Tor', theme: 'nit', finish: 'tor', dest: 'TOR', length: 2900, seed: 2302, hard: 0.75, R: 42, swing: 1.05, ease: 0.25, gap: 57, deadly: 0.15, pair: 0.9, need: 10, mode: 'fuga',
     intro: 'De nit, carregat de fardells i amb la patrulla al darrere. No afluixis.', goals: [['bales', 8], ['lost', 1]] },
-  { id: 'picnegre', name: 'Pic Negre', sub: 'Andorra · només per a valents', theme: 'pic', finish: 'pic', dest: 'PIC NEGRE', length: 3600, seed: 26420, speed: [44, 59], hard: 0.8, R: 48, swing: 1.05, ease: 0.2, gap: 58, deadly: 0.14, need: 14,
+  { id: 'picnegre', name: 'Pic Negre', sub: 'Andorra · només per a valents', theme: 'pic', finish: 'pic', dest: 'PIC NEGRE', length: 3000, seed: 26420, hard: 0.9, R: 38, swing: 1.1, ease: 0.15, gap: 46, deadly: 0.18, pair: 1, need: 14,
     intro: 'Sense barrera, sense arbres i sense perdó. Fins al cim.', goals: [['mult', 10], ['lost', 2]] },
 ];
 export const goalText = ([k, n]) => ({

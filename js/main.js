@@ -1,12 +1,12 @@
 import * as THREE from '../vendor/three.min.js';
-import { ROAD, Track, clamp, lerp, rng, smooth } from './track.js?v=8';
-import { World } from './world.js?v=8';
-import { makeBike, obstacleGeometries, voxMat } from './models.js?v=8';
-import { Particles } from './fx.js?v=8';
-import { audio, sfx } from './audio.js?v=8';
-import { Post } from './post.js?v=8';
-import { CASCS, MOTOS, STAGES, goalText } from './stages.js?v=8';
-import { THEMES } from './track.js?v=8';
+import { ROAD, Track, clamp, lerp, rng, smooth } from './track.js?v=9';
+import { World } from './world.js?v=9';
+import { makeBike, obstacleGeometries, voxMat } from './models.js?v=9';
+import { Particles } from './fx.js?v=9';
+import { audio, sfx } from './audio.js?v=9';
+import { Post } from './post.js?v=9';
+import { CASCS, MOTOS, SPEED, STAGES, goalText } from './stages.js?v=9';
+import { THEMES } from './track.js?v=9';
 
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -18,6 +18,7 @@ const saveOpts = () => store.set('opts', opts);
 
 // ── PROGRÉS ──────────────────────────────────────────
 const prog = { pts: 0, stars: {}, best: {}, time: {}, motos: ['tenere'], cascs: ['teu'], moto: 'tenere', casc: 'teu', seen: 0, ...store.get('prog', {}) };
+if (prog.v !== 9) { prog.v = 9; prog.best = {}; prog.time = {}; } // les pistes han canviat: rècords nous
 const saveProg = () => store.set('prog', prog);
 const starsOf = (id) => (prog.stars[id] || []).filter(Boolean).length, starTotal = () => STAGES.reduce((n, t) => n + starsOf(t.id), 0);
 const unlocked = (i) => i === 0 || (!!prog.stars[STAGES[i - 1].id]?.[0] && starTotal() >= (STAGES[i].need || 0));
@@ -117,7 +118,7 @@ function freshRun() {
   bike.rider.position.copy(riderHome); bike.rider.rotation.set(0, 0, 0);
   bike.root.rotation.set(0, 0, 0); bike.pitch.rotation.set(0, 0, 0);
   world.mend();
-  const saved = store.get('ghost8.' + stage.id, null), hp = moto.vides;
+  const saved = store.get('ghost9.' + stage.id, null), hp = moto.vides;
   if ($('hearts').childElementCount !== hp) { $('hearts').innerHTML = HEART.repeat(hp); hud.hp = null; }
   G = {
     boost: 0, charged: false, multSeen: 1, rec: [], recT: 0, res: null, best: prog.best[stage.id] || 0, lost: 0, close: 0, bales: 0, clock: stage.limit || 0, cp: 0, pat: 34, hint: 0, ghost: saved?.len === track.length ? saved.d : null, passed: false, beaten: false, wheelT: 0,
@@ -147,8 +148,8 @@ const SET = {
   camp: ['cow', 'water', 'bump', 'bush'], priorat: ['cotxe', 'water', 'bado', 'ciclista'], bosc: ['cow', 'water', 'bump', 'roc'],
   port: ['cotxe', 'cabirol', 'bado', 'ciclista'], nit: ['patrulla', 'cabirol', 'bump', 'roc'], pic: ['cotxe', 'cabirol', 'bump', 'roc'],
 };
-const TUTORIAL = [['bush', 400, -1.6], ['bush', 440, 1.6], ['bump', 640, 0], ['nitro', 850, 0], ['water', 1000, 1.5], ['bump', 1130, 0], ['bush', 1225, 0], ['bush', 1275, -2]];
-const HINTS = [[50, 'GIRA AMB ◀ ▶|GIRA AMB ← →'], [300, 'ESQUIVA ELS MATOLLS'], [540, 'MANTÉN WHEELIE I SALTA EL SOT|MANTÉN ESPAI (WHEELIE) I SALTA'], [760, 'EL RED BULL OMPLE EL TURBO'], [872, 'ARA PREM TURBO!|ARA PREM ↓ (TURBO)!'], [1050, 'DERRAPAR I ESQUIVAR TAMBÉ L\'OMPLE']];
+const TUTORIAL = [['bush', 540, -1.6], ['bush', 594, 1.6], ['bump', 864, 0], ['nitro', 1148, 0], ['water', 1350, 1.5], ['bump', 1526, 0], ['bush', 1654, 0], ['bush', 1721, -2]];
+const HINTS = [[50, 'GIRA AMB ◀ ▶|GIRA AMB ← →'], [405, 'ESQUIVA ELS MATOLLS'], [729, 'MANTÉN WHEELIE I SALTA EL SOT|MANTÉN ESPAI (WHEELIE) I SALTA'], [1026, 'EL RED BULL OMPLE EL TURBO'], [1177, 'ARA PREM TURBO!|ARA PREM ↓ (TURBO)!'], [1418, 'DERRAPAR I ESQUIVAR TAMBÉ L\'OMPLE']];
 
 // Mateix recorregut a cada partida, com a l'original
 function planObstacles() {
@@ -166,7 +167,7 @@ function planObstacles() {
     // alguns Red Bull són fora del camí, per qui s'hi atreveixi
     if (type === 'nitro' && r() < 0.45) o.lat = cliff ? -7.5 - r() * 2.5 : (r() < 0.5 ? -1 : 1) * (7.5 + r() * 3);
     // a mesura que avances, matolls i ciclistes surten en parella
-    if (type === set[3] && r() < p * 0.8) out.push({ type, s: s + 1.5 + r() * 2, lat: o.lat > 0 ? o.lat - 3 - r() * 0.6 : o.lat + 3 + r() * 0.6 });
+    if (type === set[3] && r() < stage.pair * (0.4 + p * 0.6)) out.push({ type, s: s + 1.5 + r() * 2, lat: o.lat > 0 ? o.lat - 3 - r() * 0.6 : o.lat + 3 + r() * 0.6 });
     if (type === set[0] && cars) { o.oncoming = r() < 0.65; o.lat = o.oncoming ? -2.3 : 2.3; o.v = o.oncoming ? -13 : 13; o.skin = Math.floor(r() * 3); }
     if (type === set[0] && !cars) o.vlat = (r() < 0.5 ? -1 : 1) * (0.7 + r() * 0.8);
     if (type === 'ciclista') { o.v = 6; o.lat = lerp(-0.6, 3.6, r()); }
@@ -379,7 +380,7 @@ function step(dt) {
   G.off = Math.abs(G.lat) > ROAD + 0.1 && !G.air;
   const turbo = G.nitro > 0;
   if (turbo) G.nitro = Math.max(0, G.nitro - dt / 4.6);
-  let top = lerp(...stage.speed, smooth(G.s / L * 1.15)) * moto.vel;
+  let top = SPEED * moto.vel;
   if (turbo) top += 13; if (G.off) top *= 0.72;
   G.v += clamp(top - G.v, -(turbo ? 10 : 20) * dt, (turbo ? 36 : 15) * dt);
   // La moto té direcció pròpia (psi = angle respecte al camí). Mentre gires, el manillar t'ajuda a
@@ -504,7 +505,7 @@ function modes(dt) {
     if (G.clock <= 0) { G.clock = 0; stop('temps'); }
   }
   if (stage.mode === 'fuga') {
-    const v = lerp(...stage.speed, smooth(G.s / L * 1.15)) * 0.995;
+    const v = SPEED * 1.01;
     if (G.t > 4) G.pat = Math.min(50, G.pat + (G.v - v) * dt);
     const near = clamp(1 - (G.pat - 8) / 42, 0, 1);
     G.siren = (G.siren || 0) - dt; if (near > 0.05 && G.siren < 0) { G.siren = 0.42; G.sirenUp = !G.sirenUp; sfx.siren(G.sirenUp, near); }
@@ -554,7 +555,7 @@ function settle(won) {
   const before = STAGES.map((_, i) => unlocked(i));
   prog.stars[stage.id] = had.map((h, i) => h || got[i]);
   const bonus = fresh.filter(Boolean).length * 1000; prog.pts += pts + bonus;
-  if (rec) store.set('ghost8.' + stage.id, { len: track.length, d: G.rec });
+  if (rec) store.set('ghost9.' + stage.id, { len: track.length, d: G.rec });
   saveProg();
   const opened = STAGES.filter((_, i) => !before[i] && unlocked(i));
   return (G.res = { won, pts, rec, bonus, got, fresh, opened, crono, miss: G.best - pts, left: Math.max(1, Math.round(track.length - G.s)) });
