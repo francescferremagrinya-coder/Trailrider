@@ -285,19 +285,22 @@ begin
   return true;
 end $$;
 
--- El jugador més ben classificat de cada fase que té la cursa gravada
-create or replace function joc.capdavanters() returns table (fase text, jugador uuid, pos bigint) language sql stable set search_path = '' as $$
-  select distinct on (f.id) f.id, m.jugador, m.pos from joc.fases f
-    cross join lateral (select x.jugador, x.quan, rank() over (order by case when f.crono then x.valor else -x.valor end) pos from joc.millors(f.id, '-infinity') x) m
-    join joc.fantasmes g on g.fase = f.id and g.jugador = m.jugador order by f.id, m.pos, m.quan
+-- Qui mana a cada fase, tingui o no la cursa gravada
+drop function if exists public.fantasmes(); drop function if exists joc.capdavanters();
+create or replace function public.fantasmes(p_id uuid default null) returns table (fase text, nom text, temps numeric, punts int, metres int, arribat boolean, partida bigint, jo boolean) language sql stable security definer set search_path = '' as $$
+  select distinct on (f.ordre) f.id, j.nom, p.temps, p.punts, p.metres, p.arribat, p.id, coalesce(j.id = p_id, false)
+  from joc.fases f join joc.partides p on p.fase = f.id and (p.arribat or not f.crono) join joc.jugadors j on j.id = p.jugador and not j.ocult
+  order by f.ordre, case when f.crono then p.temps else -p.punts end, p.quan
 $$;
-create or replace function public.fantasmes() returns table (fase text, nom text, pos bigint, temps numeric, punts int, metres int, arribat boolean, partida bigint) language sql stable security definer set search_path = '' as $$
-  select c.fase, j.nom, c.pos, p.temps, p.punts, p.metres, p.arribat, p.id from joc.capdavanters() c join joc.fantasmes g on g.fase = c.fase and g.jugador = c.jugador join joc.partides p on p.id = g.partida join joc.jugadors j on j.id = c.jugador
-$$;
+-- La cursa d'una partida. Si no es va gravar, torna de plantilla la millor gravació de la fase (aprox) i el joc l'ajusta al temps i als metres reals
 create or replace function public.fantasma(p_partida bigint) returns json language sql stable security definer set search_path = '' as $$
-  select json_build_object('partida', p.id, 'fase', p.fase, 'nom', j.nom, 'temps', p.temps, 'punts', p.punts, 'metres', p.metres, 'arribat', p.arribat, 'moto', p.moto, 'casc', p.casc, 'jaqueta', g.jaqueta, 'pantalo', g.pantalo, 'gravacio', g.gravacio)
-  from joc.fantasmes g join joc.partides p on p.id = g.partida join joc.jugadors j on j.id = g.jugador and not j.ocult where g.partida = p_partida
+  select json_build_object('partida', p.id, 'fase', p.fase, 'nom', j.nom, 'temps', p.temps, 'punts', p.punts, 'metres', p.metres, 'arribat', p.arribat, 'moto', p.moto, 'casc', p.casc,
+    'jaqueta', coalesce(g.jaqueta, 'teva'), 'pantalo', coalesce(g.pantalo, 'teus'), 'aprox', g.partida is null, 'gravacio', coalesce(g.gravacio, (
+      select x.gravacio from joc.fantasmes x join joc.partides q on q.id = x.partida where x.fase = p.fase and q.arribat order by q.moto = p.moto desc, abs(q.temps - p.temps) limit 1)))
+  from joc.partides p join joc.jugadors j on j.id = p.jugador and not j.ocult left join joc.fantasmes g on g.partida = p.id where p.id = p_partida
 $$;
+revoke execute on function public.fantasmes(uuid), public.fantasma(bigint) from public;
+grant execute on function public.fantasmes(uuid), public.fantasma(bigint) to anon, authenticated;
 -- en ajuntar dos jugadors, el bo es queda els fantasmes que no tenia o que són millors
 create or replace function joc.ajunta(p_vell uuid, p_bo uuid) returns void language plpgsql set search_path = '' as $$
 begin
@@ -314,8 +317,8 @@ begin
   delete from joc.jugadors where id = p_vell;
 end $$;
 
-revoke execute on function public.desa_fantasma(uuid, text, text, jsonb, text, text), public.fantasmes(), public.fantasma(bigint) from public;
-grant execute on function public.desa_fantasma(uuid, text, text, jsonb, text, text), public.fantasmes(), public.fantasma(bigint) to anon, authenticated;
+revoke execute on function public.desa_fantasma(uuid, text, text, jsonb, text, text) from public;
+grant execute on function public.desa_fantasma(uuid, text, text, jsonb, text, text) to anon, authenticated;
 -- els fantasmes automàtics de les versions 21 a 24 passen a la taula nova
 insert into joc.fantasmes select distinct on (r.jugador, r.fase) r.jugador, r.fase, p.id, r.jaqueta, r.pantalo, r.gravacio from joc.reptes r join joc.partides p on p.jugador = r.jugador and p.fase = r.fase and p.temps = r.temps and p.punts = r.punts where r.auto order by r.jugador, r.fase, p.id
 on conflict do nothing;

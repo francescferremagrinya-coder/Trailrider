@@ -164,7 +164,7 @@ header{display:flex;align-items:center;gap:16px;width:100%;padding-right:56px}he
 :is(#rkList,#duList) [data-top] i{color:var(--gold);font-size:14px}:is(#rkList,#duList) .jo{background:#5a2c10}:is(#rkList,#duList) .msg{display:block;text-align:center;padding:26px 14px;color:#e8c9a4}
 #nick{display:flex;flex-direction:column;gap:7px;font-size:9px;line-height:1.6}
 #nick input,#duForm input{flex:1.4;min-width:0;font:16px "Press Start 2P",monospace;padding:8px 10px;background:#fdf4ec;color:#17171b;border:3px solid #000;border-radius:0;-webkit-user-select:text;user-select:text;touch-action:auto}
-#nickMsg{min-height:1.6em;color:#ffd0a0}#nickDel{font-size:8px;color:#b8aca0;text-decoration:underline;padding:6px;align-self:flex-start}
+#nickMsg{min-height:1.6em;color:#ffd0a0}#nickDel,#nickPin{font-size:8px;color:#b8aca0;text-decoration:underline;padding:6px;align-self:flex-start}
 @media (max-height:430px) and (orientation:landscape){#board{width:100%;display:grid;grid-template:auto auto 1fr/minmax(250px,1fr) 1.35fr;gap:8px 14px}#rkList{grid-area:1/2/4/3;min-height:0}#nick{align-self:end}}
 @media (max-height:430px){#nav,nav{gap:7px}}
 #shop .tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px}#shop .tabs button{padding:10px 4px;font-size:9px}#itStats:empty{display:none}
@@ -181,3 +181,5 @@ header{display:flex;align-items:center;gap:16px;width:100%;padding-right:56px}he
 #rival{width:min(100%,560px);display:flex;flex-direction:column;gap:7px;font-size:9px;text-align:center;flex:none}#rival .tabs button{line-height:1.4;font-size:9px;padding:10px 5px}.stage .top{color:var(--gold)}.wait{cursor:progress}.wait #stages{opacity:.55}
 @media (max-height:430px) and (orientation:landscape){#rival{flex-direction:row;align-items:center;width:min(100%,680px)}#rival .tabs{flex:1}#rival .tabs button{padding:6px 5px}}
 @media (max-height:430px) and (orientation:landscape){.stage .pic{height:62px}.stage ul{display:none}#stages{padding-top:2px}}
+#gap{color:#ffe040;font-size:clamp(9px,2.4vw,13px)}
+#gap.neg{color:#ffe040}

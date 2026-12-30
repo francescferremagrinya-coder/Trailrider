@@ -1,6 +1,6 @@
 // Rànquing públic: jugador, enviament de partides i consultes
-import { tr } from './i18n.js?v=25';
-import { ONLINE } from './config.js?v=25';
+import { tr } from './i18n.js?v=26';
+import { ONLINE } from './config.js?v=26';
 
 export const online = !!(ONLINE.url && ONLINE.key);
 const get = (k, d) => { try { return JSON.parse(localStorage.getItem('trailrider.' + k)) ?? d; } catch { return d; } };
@@ -40,7 +40,15 @@ export async function send(run) {
   queue = [...queue, { ref: uuid(), ...run }].slice(-40); set('cua', queue);
   await busy; return flush();
 }
-// Nom i PIN: crea el jugador, li canvia el nom o el PIN, o hi entra des d'un lloc nou (llavors torna { nou: true }).
+// Només el nom: jugador nou o canvi de nom
+export async function rename(name) {
+  await busy;
+  if (me) { try { me = { ...me, nom: (await rpc('canvia_nom', { p_id: me.id, p_clau: me.clau, p_nom: name })).nom }; set('jugador', me); return; } catch (e) { if (e.message !== 'jugador_desconegut') throw e; me = null; } }
+  me = await rpc('registra', { p_nom: name }); set('jugador', me);
+  if (last) queue = [...queue, last];
+  flush();
+}
+// Nom i PIN (opcional, per jugar des de més d'un lloc): crea el jugador, li canvia el nom o el PIN, o hi entra des d'un lloc nou (llavors torna { nou: true }).
 // Si aquí ja hi jugava algú altre torna { tria: true } i cal repetir-ho dient si s'ajunten
 export async function enter(name, pin, join = null) {
   await busy;
@@ -67,6 +75,6 @@ export const openDare = (codi) => rpc('obre_repte', { p_codi: codi, p_id: me?.id
 export const answerDare = (codi, p) => rpc('respon_repte', { p_id: me.id, p_clau: me.clau, p_codi: codi, p });
 // Fantasmes: la millor cursa de cada jugador, gravada
 export const saveGhost = (fase, gravacio, jaqueta, pantalo) => rpc('desa_fantasma', { p_id: me.id, p_clau: me.clau, p_fase: fase, p_gravacio: gravacio, p_jaqueta: jaqueta, p_pantalo: pantalo });
-export const topGhosts = () => rpc('fantasmes', {});
+export const topGhosts = () => rpc('fantasmes', { p_id: me?.id ?? null });
 export const openGhost = (partida) => rpc('fantasma', { p_partida: partida });
-export const why = (e) => tr({ nom_ocupat: 'Aquest nom ja està agafat', pin_invalid: 'El PIN són 4 xifres', pin_dolent: 'Aquest nom ja el té algú i el PIN no és aquest', pin_bloquejat: 'Massa intents. Espera 15 minuts', nom_sense_pin: "Aquest nom ja el té algú. Si ets tu, obre el joc on hi jugues sempre i posa-t'hi un PIN", primer_pin: "Abans de canviar de jugador, posa't un PIN per no perdre aquest", nom_invalid: 'De 3 a 14 lletres o números', massa_peticions: 'Massa gent alhora. Torna-ho a provar', jugador_desconegut: 'Aquest jugador ja no existeix', repte_desconegut: 'Aquest repte ja no existeix' }[e.message] || 'Sense connexió. Torna-ho a provar');
+export const why = (e) => tr({ nom_ocupat: 'Aquest nom ja el té algú. Si ets tu, ves a Rànquing i toca «Juga des d\'un altre lloc»', pin_invalid: 'El PIN són 4 xifres', pin_dolent: 'Aquest nom ja el té algú i el PIN no és aquest', pin_bloquejat: 'Massa intents. Espera 15 minuts', nom_sense_pin: "Aquest nom ja el té algú. Si ets tu, obre el joc on hi jugues sempre i posa-t'hi un PIN", primer_pin: "Abans de canviar de jugador, posa't un PIN per no perdre aquest", nom_invalid: 'De 3 a 14 lletres o números', massa_peticions: 'Massa gent alhora. Torna-ho a provar', jugador_desconegut: 'Aquest jugador ja no existeix', repte_desconegut: 'Aquest repte ja no existeix' }[e.message] || 'Sense connexió. Torna-ho a provar');
