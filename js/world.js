@@ -1,14 +1,20 @@
 import * as THREE from '../vendor/three.min.js';
-import { ROAD, clamp, lerp, noise, rng, smooth } from './track.js?v=7';
-import { canvasTexture, mesh, sceneryGeometry, voxMat } from './models.js?v=7';
+import { ROAD, clamp, lerp, noise, rng, smooth } from './track.js?v=8';
+import { canvasTexture, glowBasic, mesh, sceneryGeometry, voxMat } from './models.js?v=8';
 
 const CH = 60, ROW = 3;
 const LATS = [-250, -170, -115, -80, -56, -40, -28, -20, -14, -9.5, -6.8, -5.2, 5.2, 6.8, 9.5, 14, 20, 28, 40, 56, 80, 115, 170, 250];
 const col = (hex) => new THREE.Color(hex);
+const hexes = (...h) => h.map(col);
 const PAL = {
-  terra: ['0x8a7a34', '0xa89440', '0xc0a24c', '0x6f7a30', '0xb47a3c'].map((h) => col(+h)),
-  muntanya: ['0x4f8a34', '0x6aa342', '0x3f7430', '0x86a85a', '0x7c7f7c', '0x9a9c98', '0xf2f7fc'].map((h) => col(+h)),
+  camp: hexes(0x8a7a34, 0xa89440, 0xc0a24c, 0x6f7a30, 0xb47a3c),
+  priorat: hexes(0x6c5c5c, 0x877470, 0x54484e, 0x7c7c40, 0x9a8272),
+  bosc: hexes(0x44702e, 0x5a8a3a, 0x365c2a, 0x7a8a4a, 0x6c706c, 0x8a8c86, 0xf2f7fc),
+  port: hexes(0x4f8a34, 0x6aa342, 0x3f7430, 0x86a85a, 0x7c7f7c, 0x9a9c98, 0xf2f7fc),
+  nit: hexes(0x4a6a42, 0x5c7c4c, 0x3c5838, 0x74805c, 0x6c7078, 0x888c94, 0xf2f7fc),
+  pic: hexes(0x848c4a, 0x9a9c5a, 0x6c7640, 0xa8a070, 0x7c7f7c, 0x9a9c98, 0xf2f7fc),
 };
+const DIRT = { camp: [178, 122, 70], bosc: [138, 112, 82], nit: [128, 116, 100], pic: [150, 138, 118] };
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _e = new THREE.Euler(), _c = new THREE.Color();
 
 function pixelNoise(size, lo, hi, seed) {
@@ -20,26 +26,27 @@ function pixelNoise(size, lo, hi, seed) {
     }
   });
 }
-function roadTexture(mtn) {
+function roadTexture(name, dirt) {
+  const mtn = !dirt, base = DIRT[name], pale = name === 'priorat' ? 22 : 0;
   const r = rng(77), W = 96, H = 128;
   const t = canvasTexture(W, H, (g) => {
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       const q = r();
       let c;
       if (mtn) {
-        const v = 74 + Math.floor(q * 4) * 5; c = [v, v, v + 6];
+        const v = 74 + pale + Math.floor(q * 4) * 5; c = [v, v, v + 6 - pale * 0.3];
       } else {
         // roderes de la terra: més clares i compactes
         const u = Math.abs(x / W - 0.5) * 2, rut = Math.exp(-(((u - 0.42) / 0.13) ** 2)), k = Math.floor(q * 4) / 3;
-        c = [178 + rut * 26 - k * 18, 122 + rut * 22 - k * 16, 70 + rut * 16 - k * 13];
+        c = [base[0] + rut * 26 - k * 18, base[1] + rut * 22 - k * 16, base[2] + rut * 16 - k * 13];
         if (u > 0.9) c = c.map((v) => v * 0.86);
-        if (q > 0.992) c = [214, 184, 146]; else if (q < 0.008) c = [112, 72, 40];
+        if (q > 0.992) c = base.map((v) => v + 46); else if (q < 0.008) c = base.map((v) => v - 54);
       }
       g.fillStyle = `rgb(${c.map(Math.round)})`; g.fillRect(x, y, 1, 1);
     }
     if (mtn) {
       g.fillStyle = '#e8e8e4';
-      g.fillRect(3, 0, 2, H); g.fillRect(W - 5, 0, 2, H); g.fillRect(W / 2 - 1, 0, 2, H * 0.5);
+      g.fillRect(3, 0, 2, H); g.fillRect(W - 5, 0, 2, H); if (!pale) g.fillRect(W / 2 - 1, 0, 2, H * 0.5);
     }
   });
   t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8;
@@ -60,15 +67,15 @@ const raw = (hex) => new THREE.Vector3((hex >> 16 & 255) / 255, (hex >> 8 & 255)
 
 export class World {
   constructor(scene, track) {
-    this.scene = scene; this.track = track; this.t = track.theme; this.mtn = track.themeName === 'muntanya';
+    this.scene = scene; this.track = track; this.t = track.theme; this.name = track.themeName; this.mtn = track.prof === 'alta' || track.prof === 'riu';
     this.group = new THREE.Group(); this.far = new THREE.Group();
     scene.add(this.group, this.far);
     this.chunks = new Map(); this.own = []; this.crowd = [];
 
     const map = pixelNoise(32, 205, 255, 5); map.wrapS = map.wrapT = THREE.RepeatWrapping;
     this.groundMat = new THREE.MeshLambertMaterial({ vertexColors: true, map, flatShading: true });
-    this.roadMat = new THREE.MeshLambertMaterial({ map: roadTexture(this.mtn) });
-    this.railMat = new THREE.MeshLambertMaterial({ color: 0xc4ccd2, side: THREE.DoubleSide });
+    this.roadMat = new THREE.MeshLambertMaterial({ map: roadTexture(this.name, this.t.dirt) });
+    this.railMat = new THREE.MeshLambertMaterial({ color: this.t.rail === 'pedra' ? 0x8c7c74 : 0xc4ccd2, map: this.t.rail === 'pedra' ? map : null, side: THREE.DoubleSide });
     this.signMat = new THREE.MeshLambertMaterial({
       map: canvasTexture(32, 32, (g) => {
         g.fillStyle = '#17202c'; g.fillRect(0, 0, 32, 32); g.fillStyle = '#ffffff';
@@ -101,7 +108,7 @@ export class World {
         const p = (j, y) => { const a = j / N * Math.PI * 2; return [Math.sin(a) * R, y, Math.cos(a) * R]; };
         const h0 = top(i), h1 = top(i + 1), lit = 0.92 + (h1 - h0) * 0.0022;
         const push = (v, c) => { pos.push(...v); cs.push(c.r, c.g, c.b); };
-        const cT = base.clone().multiplyScalar(clamp(lit, 0.75, 1.15)), snow = this.mtn && k < 2;
+        const cT = base.clone().multiplyScalar(clamp(lit, 0.75, 1.15)), snow = this.mtn && k < 2 && !this.t.night;
         const m0 = h0 * 0.68, m1 = h1 * 0.74, hi = snow ? _c.setHex(k ? 0xe2edf6 : 0xeaf3fa).clone().multiplyScalar(clamp(lit, 0.85, 1.04)) : cT;
         const isHi0 = snow && h0 > 250 ? hi : cT, isHi1 = snow && h1 > 250 ? hi : cT;
         push(p(i, m0), cT); push(p(i + 1, m1), cT); push(p(i + 1, h1), isHi1); push(p(i, m0), cT); push(p(i + 1, h1), isHi1); push(p(i, h0), isHi0);
@@ -113,7 +120,9 @@ export class World {
       m.renderOrder = -9 + k; m.material.depthWrite = false; m.frustumCulled = false;
       this.far.add(m);
     });
-    this.far.add(this.pedraforca(basic({ vertexColors: true, side: THREE.DoubleSide, depthWrite: false })));
+    const skyline = { pedraforca: 'pedraforca', montsant: 'montsant' }[this.t.far];
+    if (skyline) this.far.add(this[skyline](basic({ vertexColors: true, side: THREE.DoubleSide, depthWrite: false })));
+    if (this.t.night) this.stars(basic({ vertexColors: true, depthWrite: false }));
 
     // núvols de vòxels
     const r = rng(12), boxes = [];
@@ -128,6 +137,38 @@ export class World {
     boxes.forEach(([a, R, y, w, h, d], i) => this.clouds.setMatrixAt(i, _m.compose(_p.set(Math.sin(a) * R, y, Math.cos(a) * R), _q.setFromEuler(_e.set(0, a, 0)), _s.set(w, h, d))));
     this.clouds.frustumCulled = false; this.clouds.renderOrder = -5;
     this.far.add(this.clouds); this.own.push(g);
+  }
+
+  // Estels i lluna
+  stars(mat) {
+    const r = rng(9), n = 420, im = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), mat, n + 1), dir = new THREE.Vector3(), m = new THREE.Matrix4(), O = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
+    im.geometry.setAttribute('color', new THREE.Float32BufferAttribute(new Array(12).fill(1), 3));
+    for (let i = 0; i <= n; i++) {
+      if (i === n) dir.set(...this.t.sunSky).normalize(); else { const a = r() * 6.28, y = 0.1 + r() * 0.85, q = Math.sqrt(1 - y * y); dir.set(Math.sin(a) * q, y, Math.cos(a) * q); }
+      m.lookAt(O, dir, UP); _q.setFromRotationMatrix(m);
+      im.setMatrixAt(i, _m.compose(_p.copy(dir).multiplyScalar(2200), _q, _s.setScalar(i === n ? 150 : 5 + r() * r() * 11)));
+      im.setColorAt(i, _c.setHex(i === n ? 0xf4f6ff : [0xffffff, 0xbcd0ff, 0xffe8c0][Math.floor(r() * 3)]));
+    }
+    mat.side = THREE.DoubleSide; im.renderOrder = -9.5; im.frustumCulled = false; this.far.add(im); this.own.push(im.geometry, im);
+  }
+
+  // El Montsant: serra llarga i plana amb cingleres
+  montsant(mat) {
+    const pos = [], cs = [], tone = (h, k = 0.32) => _c.setHex(h).lerp(col(this.t.sky.low), k).clone(), N = 90, X = (i) => (i / N - 0.5) * 2500;
+    const top = (i) => 215 + Math.floor(noise(i * 0.12, 4) * 5) * 13 - smooth((Math.abs(i / N - 0.5) - 0.36) / 0.14) * 170, foot = (i) => top(i) * (0.46 + noise(i * 0.35, 8) * 0.16);
+    const quad = (x0, y0, x1, y1, X0, Y0, X1, Y1, c0, c1) => { for (const [x, y, c] of [[x0, y0, c0], [x1, y1, c0], [X1, Y1, c1], [x0, y0, c0], [X1, Y1, c1], [X0, Y0, c1]]) { pos.push(x, y, 0); cs.push(c.r, c.g, c.b); } };
+    const wood = tone(0x4a5a34, 0.36), wood2 = tone(0x6a6a44, 0.4), rock = [0xd0a67c, 0xbe9068, 0xdab48c, 0xb28662].map((h) => tone(h)), cap = tone(0x5c6a3c, 0.34);
+    for (let i = 0; i < N; i++) {
+      const f0 = foot(i), f1 = foot(i + 1), t0 = top(i), t1 = top(i + 1), c = rock[(i * 7) % 4], m0 = lerp(f0, t0, 0.55), m1 = lerp(f1, t1, 0.55);
+      quad(X(i), -200, X(i + 1), -200, X(i), f0, X(i + 1), f1, wood2, wood);
+      quad(X(i), f0, X(i + 1), f1, X(i), m0, X(i + 1), m1, c.clone().multiplyScalar(0.86), c);
+      quad(X(i), m0, X(i + 1), m1, X(i), t0, X(i + 1), t1, rock[(i * 7 + 2) % 4], rock[(i * 7 + 2) % 4]);
+      quad(X(i), t0, X(i + 1), t1, X(i), t0 + 9, X(i + 1), t1 + 9, cap, cap);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(cs, 3)); this.own.push(g);
+    const m = new THREE.Mesh(g, mat); m.position.set(150, -10, -1260); m.rotation.y = -0.1; m.renderOrder = -7.5; m.frustumCulled = false;
+    return m;
   }
 
   // El Pedraforca: dos pollegons amb l'enforcadura al mig
@@ -189,32 +230,55 @@ export class World {
 
   buildStart() {
     this.banner(26, 'TRAILRIDER.CAT', '#111114', '#ffffff', '#d6600f');
-    this.people(4, 40, 12, 6.2);
-    if (this.mtn) for (const s of [700, 1750]) this.waterfall(s);
-    else {
-      for (const [s, u] of [[520, 48], [2300, -52]]) this.place('xemeneia', s, u, u > 0 ? -1.2 : 1.2);
+    const L = this.track.length, st = this.track.stage;
+    if (st.mode !== 'fuga') this.people(4, 40, 12, 6.2);
+    if (st.mode === 'crono') for (const k of [1 / 3, 2 / 3]) this.banner(Math.round(L * k), 'CONTROL', '#f0c020', '#111114', '#111114');
+    if (this.name === 'port' || this.name === 'bosc') for (const k of [0.22, 0.55]) this.waterfall(L * k);
+    if (this.name === 'camp') {
+      for (const [k, u] of [[0.24, 48], [0.6, -52]]) this.place('xemeneia', L * k, u, u > 0 ? -1.2 : 1.2);
       this.glider = new THREE.Mesh(sceneryGeometry('parapent'), voxMat); this.glider.scale.setScalar(2.2); this.far.add(this.glider);
+    }
+    if (this.name === 'priorat') for (const [k, u] of [[0.2, -26], [0.5, 24], [0.75, -30]]) this.place('casa' + (1 + (k * 10 | 0) % 3), L * k, u, u > 0 ? Math.PI : 0);
+  }
+
+  // Carrer de cases a banda i banda, amb les finestres enceses si és de nit
+  street(names, n, u = 11.5) {
+    const L = this.track.length;
+    for (let i = 0; i < n; i++) for (const sd of [-1, 1]) {
+      const s = L + 24 + i * 11.5, rot = sd > 0 ? Math.PI : 0;
+      this.place(names[(i + (sd > 0 ? 1 : 0)) % names.length], s, sd * u, rot);
+      if (this.t.night && (i + sd) % 3) this.place('llums', s, sd * u, rot).material = glowBasic;
     }
   }
 
   buildFinish() {
-    const L = this.track.length;
-    if (this.mtn) {
-      this.banner(L, 'PORT DE LA BONAIGUA 2.072 m', '#0f4c8a', '#ffffff', '#ffffff');
-      this.place('refugi', L + 48, -17, 0);
-      this.place('refugi', L + 92, -19, 0.12, 0.85);
-      this.people(L - 24, L + 70, 24, 6.4);
-      for (let i = 0; i < 6; i++) this.place('firSnow', L + 20 + i * 24, i % 2 ? -34 : 15 + i, i, 1 + (i % 3) * 0.2);
-    } else {
-      this.place('porta', L + 6, 0);
-      for (let i = 0; i < 7; i++) {
-        const s = L + 24 + i * 11.5;
-        this.place('casa' + (1 + i % 3), s, -11.5, 0); this.place('casa' + (1 + (i + 1) % 3), s, 11.5, Math.PI);
-      }
-      this.place('esglesia', L + 150, 0);
-      for (const x of [-15, 15]) this.place('xiprer', L + 122, x, 0, 1.2);
-      this.people(L - 30, L - 4, 10, 6); this.people(L + 20, L + 110, 26, 5.6);
-      this.banner(L - 34, 'VILA DE MONTBLANC', '#8a1c1c', '#ffe9b8', '#f0b830');
+    const L = this.track.length, W = '#ffffff';
+    const sign = (t, bg, fg = W, ac = W, s = L) => this.banner(s, t, bg, fg, ac);
+    switch (this.track.stage.finish) {
+      case 'pla':
+        sign('EL PLA DE SANTA MARIA', '#8a1c1c', '#ffe9b8', '#f0b830'); this.street(['casa1', 'casa3', 'casa2'], 6);
+        this.place('xemeneia', L + 70, -36, 1.2); this.place('esglesia', L + 135, 0, 0, 0.8); this.people(L - 30, L + 60, 26, 5.8); break;
+      case 'montblanc':
+        this.place('porta', L + 6, 0); this.street(['casa1', 'casa2', 'casa3'], 7); this.place('esglesia', L + 150, 0);
+        for (const x of [-15, 15]) this.place('xiprer', L + 122, x, 0, 1.2);
+        this.people(L - 30, L - 4, 10, 6); this.people(L + 20, L + 110, 26, 5.6); sign('VILA DE MONTBLANC', '#8a1c1c', '#ffe9b8', '#f0b830', L - 34); break;
+      case 'poboleda':
+        sign('POBOLEDA', '#4a1c34', '#f6dcc0', '#c0a050'); this.street(['casa3', 'casa2', 'casa1'], 7, 11); this.place('esglesia', L + 140, 0, 0, 1.3); this.people(L - 20, L + 80, 30, 5.8); break;
+      case 'cartoixa':
+        sign('SCALA DEI', '#4a1c34', '#f6dcc0', '#c0a050'); this.place('cartoixa', L + 62, 0); this.place('cartoixa', L + 120, 0, 0, 1.15);
+        for (let i = 0; i < 6; i++) this.place('xiprer', L + 16 + i * 8, i % 2 ? 9.5 : -9.5, 0, 1.1);
+        this.place('casa1', L + 88, -18); this.place('casa3', L + 96, 19, Math.PI); this.people(L - 20, L + 50, 26, 6.2); break;
+      case 'montgarri':
+        sign('MONTGARRI', '#1f4a34'); this.place('montgarri', L + 104, 15, -0.5); this.place('casaLlosa1', L + 60, -15); this.place('casaLlosa2', L + 88, -17, 0.15); this.people(L - 20, L + 60, 22, 6.2);
+        for (let i = 0; i < 6; i++) this.place('fir', L + 20 + i * 24, i % 2 ? -34 : 30 + i, i, 1 + (i % 3) * 0.2); break;
+      case 'bonaigua':
+        sign('PORT DE LA BONAIGUA 2.072 m', '#0f4c8a'); this.place('refugi', L + 48, -17, 0); this.place('refugi', L + 92, -19, 0.12, 0.85); this.people(L - 24, L + 70, 24, 6.4);
+        for (let i = 0; i < 6; i++) this.place('firSnow', L + 20 + i * 24, i % 2 ? -34 : 15 + i, i, 1 + (i % 3) * 0.2); break;
+      case 'tor':
+        sign('TOR', '#17181c', '#ffd870', '#c79a3a'); this.street(['casaLlosa1', 'casaLlosa2'], 7, 11.5); this.place('montgarri', L + 140, 10, -0.2, 0.7); this.people(L + 20, L + 90, 12, 5.8); break;
+      default:
+        sign('PIC NEGRE', '#1a3a9c', '#ffffff', '#f8d020'); this.place('cim', L + 74, 0, 0.3, 1.5); this.people(L - 10, L + 64, 18, 6);
+        for (let i = 0; i < 12; i++) this.place('rocaGris', L + 10 + i * 9, i % 2 ? -9 - i : 10 + i, i, 0.8 + (i % 4) * 0.5);
     }
   }
 
@@ -222,7 +286,7 @@ export class World {
   buildChunk(i) {
     const s0 = i * CH, rows = CH / ROW, tr = this.track, W = LATS.length;
     const chunk = { group: new THREE.Group(), geos: [], inst: [], solids: [], s: s0 };
-    const pos = [], cs = [], uv = [], idx = [], pal = PAL[tr.themeName];
+    const pos = [], cs = [], uv = [], idx = [], pal = PAL[this.name], snow = this.t.snow;
     for (let j = 0; j <= rows; j++) {
       const s = s0 + j * ROW, y = tr.elevation(s), climb = clamp(s / tr.length, 0, 1);
       for (let k = 0; k < W; k++) {
@@ -232,8 +296,9 @@ export class World {
         if (this.mtn) {
           _c.copy(pal[0]).lerp(pal[1], n).lerp(pal[2], n2 * 0.5).lerp(pal[3], climb * 0.6);
           _c.lerp(pal[n2 > 0.5 ? 5 : 4], smooth((Math.abs(h) - 9 - n * 14) / 8) * 0.85);
-          _c.lerp(pal[6], smooth((climb - 0.62 + (n2 - 0.5) * 0.3) / 0.22) * (Math.abs(u) < 7 ? 0.75 : 1));
-        } else if (tr.vineyard(s, u) && Math.abs(u) > 9) _c.copy(pal[4]).lerp(pal[2], n2 * 0.6);
+          if (snow) _c.lerp(pal[6], smooth((climb - snow + (n2 - 0.5) * 0.3) / 0.22) * (Math.abs(u) < 7 ? 0.75 : 1));
+        } else if (this.name === 'priorat') _c.copy(pal[0]).lerp(pal[1], n).lerp(pal[2], n2 * 0.6).lerp(pal[3], tr.vineyard(s, u) ? 0 : 0.65).lerp(pal[4], smooth((noise(s * 0.03, u * 0.05 + 30) - 0.6) * 5) * 0.6);
+        else if (tr.vineyard(s, u) && Math.abs(u) > 9) _c.copy(pal[4]).lerp(pal[2], n2 * 0.6);
         else _c.copy(pal[0]).lerp(pal[1], n).lerp(pal[2], n2 * 0.7).lerp(pal[3], smooth((noise(s * 0.02, u * 0.02 + 70) - 0.5) * 4) * 0.8);
         cs.push(_c.r, _c.g, _c.b);
         if (j < rows && k < W - 1) { const a = j * W + k; idx.push(a, a + 1, a + W, a + 1, a + W + 1, a + W); }
@@ -261,7 +326,9 @@ export class World {
       return add(p, null, t, ix, mat);
     };
     strip([-ROAD, 0, ROAD], 9, this.roadMat);
-    if (this.mtn && s0 < tr.length) { strip([5.75, 5.68, 5.75], 1, this.railMat, [0.5, 0.65, 0.8]); this.posts(chunk, s0); }
+    if (s0 < tr.length && this.t.rail === 'metall') { strip([5.75, 5.68, 5.75], 1, this.railMat, [0.5, 0.65, 0.8]); this.posts(chunk, s0); }
+    if (s0 < tr.length && this.t.rail === 'pedra') strip([5.6, 5.6, 6.05, 6.05], 1.5, this.railMat, [-0.3, 0.72, 0.72, -0.6]);
+    if (this.name === 'bosc') { this.waterMat ||= this.riverMaterial(); strip([15, 21, 28], 14, this.waterMat, [-2.55, -2.5, -2.55]); }
 
     this.scatter(chunk, i);
     this.grass(chunk, s0, i);
@@ -296,7 +363,7 @@ export class World {
 
   // Herba amb vent a banda i banda del camí
   grass(chunk, s0, i) {
-    const tr = this.track, r = rng(i * 331 + 5), climb = s0 / tr.length, n = Math.round((this.mtn ? 900 : 620) * (this.mtn ? 1 - smooth((climb - 0.55) / 0.25) : 1));
+    const tr = this.track, r = rng(i * 331 + 5), climb = s0 / tr.length, [count, ...tint] = this.t.grass, n = Math.round(count * (this.t.snow ? 1 - smooth((climb - this.t.snow + 0.07) / 0.25) : 1));
     if (!n || s0 > tr.length + 20) return;
     if (!this.grassGeo) {
       const p = [], c = [], nn = [];
@@ -317,7 +384,7 @@ export class World {
       };
       this.own.push(g, this.grassMat);
     }
-    const im = new THREE.InstancedMesh(this.grassGeo, this.grassMat, n), tint = this.mtn ? [0x5f9a3a, 0x7fb24a, 0x4b8432, 0xa8bc5a] : [0xc2a24a, 0xa8963c, 0x8a8a38, 0xd8b45c];
+    const im = new THREE.InstancedMesh(this.grassGeo, this.grassMat, n);
     for (let k = 0; k < n; k++) {
       const u = (r() < 0.5 ? -1 : 1) * (4.95 + r() ** 2.2 * 17), s = s0 + r() * CH;
       tr.pos(s, u, _p); _p.y += this.height(s, u);
@@ -349,6 +416,12 @@ export class World {
     for (let k = 0; k < 16; k++) this.place('rocaGris', s + (k % 2 ? 1 : -1) * (3 + r() * 1.4), -8 - k * 3.4, r() * 6, 0.7 + r() * 0.9, -0.2);
   }
 
+  riverMaterial() {
+    const r = rng(8), tex = canvasTexture(48, 64, (g, w, h) => { for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { g.fillStyle = ['#3f7f94', '#4a90a4', '#5aa2b4', '#4a90a4', '#a8d4dc'][Math.floor(r() ** 1.4 * 5)]; g.fillRect(x, y, 1, 1 + r() * 4); } });
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    const m = new THREE.MeshPhongMaterial({ map: tex, specular: 0x8a9aa0, shininess: 60, side: THREE.DoubleSide }); this.own.push(tex, m); return m;
+  }
+
   posts(chunk, s0) {
     const g = this.postGeo ||= new THREE.BoxGeometry(0.12, 1.1, 0.16), im = new THREE.InstancedMesh(g, this.railMat, CH / 4);
     for (let k = 0; k < CH / 4; k++) {
@@ -363,11 +436,28 @@ export class World {
     const put = (name, s, u, sc = 1, rot = r() * 6.28) => Math.abs(tr.reach(s, u) - u) < 0.01 && (lists[name] ||= []).push([s, u, sc, rot]);
     const side = () => (r() < 0.5 ? -1 : 1), away = (min, max) => min + (max - min) * r() ** 1.6;
     const town = s0 + CH > L - 20;
-    if (this.mtn) {
-      const climb = s0 / L, trees = town ? 0 : Math.round(lerp(24, 9, climb));
+    if (this.name === 'priorat') {
+      if (!town) for (const sd of [-1, 1]) {
+        if (tr.vineyard(s0 + 1, sd * 20)) {
+          for (let u = 10.5; u < 46; u += 4.6) for (let q = 1; q < CH; q += 3.2) if (r() > 0.05) put('vinyaT', s0 + q, sd * u, 0.92, null);
+          if (r() < 0.5) put('olivera', s0 + r() * CH, sd * 9, 0.7);
+        } else for (let k = 0; k < 9; k++) put(r() < 0.6 ? 'pi' : 'olivera', s0 + r() * CH, sd * away(9.5, 100), 0.7 + r() * 0.6);
+        for (let k = 0; k < 6; k++) put('mata', s0 + r() * CH, sd * away(6.8, 40), 0.4 + r() * 0.7);
+        for (let k = 0; k < 3; k++) put('rocaGris', s0 + r() * CH, sd * away(7, 40), 0.2 + r() * r() * 0.8);
+        if (r() < 0.3) put('xiprer', s0 + r() * CH, sd * away(9, 40), 0.8);
+      }
+    } else if (this.name === 'pic') {
+      if (!town) for (let k = 0; k < 26; k++) put('rocaGris', s0 + r() * CH, side() * away(6.6, 80), 0.3 + r() * r() * 2.6);
+      if (s0 / L < 0.6) for (let k = 0; k < 8; k++) put('flor', s0 + r() * CH, side() * away(6.6, 20), 0.5 + r() * 0.5);
+    } else if (this.name === 'bosc') {
+      if (!town) for (let k = 0; k < 40; k++) { const left = r() < 0.66; put('fir', s0 + r() * CH, left ? -away(8.5, 100) : 31 + r() * 60, 0.8 + r() * 0.8); }
+      for (let k = 0; k < 8; k++) put('rocaGris', s0 + r() * CH, r() < 0.4 ? -away(7, 40) : 10 + r() * 20, 0.4 + r() * r() * 1.6);
+      for (let k = 0; k < 12; k++) put('flor', s0 + r() * CH, side() * away(6.4, 14), 0.5 + r() * 0.6);
+    } else if (this.mtn) {
+      const climb = s0 / L, trees = town ? 0 : Math.round(lerp(24, this.t.night ? 22 : 9, climb));
       for (let k = 0; k < trees; k++) {
         const left = r() < 0.6;
-        put(climb > 0.55 + r() * 0.2 ? 'firSnow' : 'fir', s0 + r() * CH, left ? -away(10, 120) : away(15, 100), 0.75 + r() * 0.7);
+        put(this.t.snow && climb > 0.55 + r() * 0.2 ? 'firSnow' : 'fir', s0 + r() * CH, left ? -away(10, 120) : away(15, 100), 0.75 + r() * 0.7);
       }
       for (let k = 0; k < 7; k++) put('rocaGris', s0 + r() * CH, r() < 0.7 ? -away(7.4, 60) : away(8, 50), 0.4 + r() * r() * 2);
       if (climb < 0.65) for (let k = 0; k < 14; k++) put('flor', s0 + r() * CH, side() * away(6.6, 22), 0.5 + r() * 0.6);
@@ -391,11 +481,11 @@ export class World {
         tr.pos(s, u, _p); _p.y += tr.ground(s, u) - 0.1;
         im.setMatrixAt(k, _m.compose(_p, _q.setFromEuler(_e.set(0, -tr.heading(s) + (rot ?? 0), 0)), _s.setScalar(sc)));
       });
-      const hard = { fir: 1.1, firSnow: 1.1, pi: 0.45, olivera: 0.5, xiprer: 0.6 }[name], soft = { vinya: 0.45, mata: 0.6, flor: 0.5 }[name];
+      const hard = { fir: 1.1, firSnow: 1.1, pi: 0.45, olivera: 0.5, xiprer: 0.6 }[name], soft = { vinya: 0.45, vinyaT: 0.45, mata: 0.6, flor: 0.5 }[name];
       list.forEach(([s, u, sc], k) => {
         if (Math.abs(u) > 48) return;
         if (hard) chunk.solids.push({ kind: 'tree', s, u, r: hard * sc, rs: 1, h: 6, im, k });
-        else if (soft) chunk.solids.push({ kind: name, s, u, r: soft * sc, rs: name === 'vinya' ? 1.7 : 0.9, h: 1, im, k });
+        else if (soft) chunk.solids.push({ kind: name === 'vinyaT' ? 'vinya' : name, s, u, r: soft * sc, rs: name.startsWith('vinya') ? 1.7 : 0.9, h: 1, im, k });
         else if (name.startsWith('roca') && sc > 0.35) chunk.solids.push({ kind: 'rock', s, u, r: 0.85 * sc, rs: 0.6 + sc * 0.6, h: sc * 0.9, im, k });
       });
       im.receiveShadow = false;
@@ -409,7 +499,7 @@ export class World {
       const g = this.signGeo ||= new THREE.PlaneGeometry(1.1, 1.1);
       const im = new THREE.InstancedMesh(g, this.signMat, signs.length);
       signs.forEach(([s, k], n) => {
-        const u = k > 0 ? -6.3 : 6.3;
+        const u = k > 0 ? -6.5 : 6.5;
         tr.pos(s, u, _p); _p.y += 1.15;
         im.setMatrixAt(n, _m.compose(_p, _q.setFromEuler(_e.set(0, -tr.heading(s), k > 0 ? 0 : Math.PI)), _s.setScalar(1)));
       });
@@ -430,6 +520,7 @@ export class World {
     this.clouds.rotation.y = time * 0.0035;
     if (this.wind) this.wind.value = time;
     if (this.fallMat) this.fallMat.map.offset.y = time * 1.1;
+    if (this.waterMat) this.waterMat.map.offset.y = time * 0.25;
     if (this.glider) { const a = time * 0.05; this.glider.position.set(-150 + Math.sin(a) * 60, 88 + Math.sin(a * 3) * 5, -330 + Math.cos(a) * 40); this.glider.rotation.set(0, Math.sin(a) * 0.5, Math.sin(a * 2) * 0.12); }
     for (const p of this.crowd) p.position.y = p.userData.y + Math.abs(Math.sin(time * p.userData.f + p.userData.p)) * 0.35;
   }

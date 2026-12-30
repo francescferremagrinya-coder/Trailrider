@@ -21,42 +21,71 @@ export function noise(x, y) {
   return lerp(lerp(h2(i, j), h2(i + 1, j), u), lerp(h2(i, j + 1), h2(i + 1, j + 1), u), v);
 }
 
+// Aspecte i relleu de cada escenari.
+// prof: forma del terreny · climb: desnivell per metre · rail: què hi ha al costat del barranc · snow: punt on comença la neu
+const PORT = {
+  sky: { top: 0x2f74c4, mid: 0x78b2e4, low: 0xcfe4f2, sun: 0xfffbe8 }, sunSky: [0.5, 0.5, -1], sunLight: [0.75, 1.1, 0.35],
+  fog: [130, 900], sun: [0xfff4dc, 3.0], hemi: [0xcfe4ff, 0x6a7458, 1.6], fill: [0xffffff, 0.35],
+  ridges: [0xa3bdd6, 0x7f9dbb, 0x5f7f98], cloud: [0xffffff, 0xd4e2f0], rays: 0.3,
+};
 export const THEMES = {
-  terra: {
-    name: 'Camí de terra', dest: 'VILA DE MONTBLANC', length: 5300, seed: 987654321, swing: 0.62,
+  camp: {
+    dirt: true, prof: 'camp', climb: 0, far: 'pedraforca', rays: 0.5,
     sky: { top: 0x4a5c80, mid: 0xd98a5c, low: 0xffc27a, sun: 0xffe9b0 }, sunSky: [-0.42, 0.13, -1], sunLight: [-0.9, 0.72, -0.12],
     fog: [90, 780], sun: [0xffc88a, 3.2], hemi: [0xffd8c0, 0x9a6a48, 1.75], fill: [0xffc0a0, 0.75],
     ridges: [0xc98d6c, 0xa36f58, 0x7a5448], cloud: [0xffd9b4, 0xe39a7e],
+    grass: [620, 0xc2a24a, 0xa8963c, 0x8a8a38, 0xd8b45c], dust: [0xb98350, 0xcf9c66, 0x9c6a3c],
   },
-  muntanya: {
-    name: 'Port de muntanya', dest: 'PORT DE LA BONAIGUA', length: 6000, seed: 20720815, swing: 0.95,
-    sky: { top: 0x2f74c4, mid: 0x78b2e4, low: 0xcfe4f2, sun: 0xfffbe8 }, sunSky: [0.5, 0.5, -1], sunLight: [0.75, 1.1, 0.35],
-    fog: [130, 900], sun: [0xfff4dc, 3.0], hemi: [0xcfe4ff, 0x6a7458, 1.6], fill: [0xffffff, 0.35],
-    ridges: [0xa3bdd6, 0x7f9dbb, 0x5f7f98], cloud: [0xffffff, 0xd4e2f0],
+  priorat: {
+    dirt: false, prof: 'terrassa', climb: -0.012, far: 'montsant', rail: 'pedra', rays: 0.4,
+    sky: { top: 0x3a78b8, mid: 0x9cc4dc, low: 0xf6dfb4, sun: 0xfff2cc }, sunSky: [-0.75, 0.32, -1], sunLight: [-0.8, 0.85, 0.3],
+    fog: [140, 1000], sun: [0xffe2b0, 3.3], hemi: [0xdfe6f4, 0x7a5a50, 1.6], fill: [0xffe0c0, 0.5],
+    ridges: [0xb8b4bc, 0x94909c, 0x6e6a70], cloud: [0xffffff, 0xf0d8bc],
+    grass: [420, 0x9a9a48, 0xb8a452, 0x76803a, 0xc8b468], dust: [0xa8a098, 0xc0b8ae, 0x8a827c],
+  },
+  bosc: {
+    dirt: true, prof: 'riu', climb: 0.022, far: 'alta', rays: 0.55,
+    sky: { top: 0x4c88b4, mid: 0xa8c8d4, low: 0xe6ecdc, sun: 0xfffbe0 }, sunSky: [0.4, 0.36, -1], sunLight: [0.7, 0.95, 0.2],
+    fog: [45, 430], sun: [0xfff0c8, 2.8], hemi: [0xd8ecf0, 0x4a5a3a, 1.75], fill: [0xf0ffe8, 0.4],
+    ridges: [0x9ab4bc, 0x6e929a, 0x48706c], cloud: [0xffffff, 0xdce8e8],
+    grass: [900, 0x4f8a34, 0x6aa840, 0x3f7430, 0x9ab050], dust: [0x8a7252, 0xa48a66, 0x6a563c],
+  },
+  port: { ...PORT, dirt: false, prof: 'alta', climb: 0.055, far: 'pedraforca', rail: 'metall', snow: 0.62, grass: [900, 0x5f9a3a, 0x7fb24a, 0x4b8432, 0xa8bc5a], dust: [0x9a9a9c, 0xb4b4b6, 0x868688] },
+  nit: {
+    dirt: true, prof: 'alta', climb: -0.05, far: 'alta', night: true, rays: 0.12,
+    sky: { top: 0x060b1e, mid: 0x10204a, low: 0x2a4470, sun: 0xdce8ff }, sunSky: [-0.45, 0.42, -1], sunLight: [-0.7, 1, 0.1],
+    fog: [50, 520], sun: [0x9ab8ff, 2.1], hemi: [0x7090d0, 0x2c3850, 1.6], fill: [0x90b0ff, 0.35],
+    ridges: [0x24365c, 0x1a2848, 0x101a32], cloud: [0x3a4c78, 0x1c2848],
+    grass: [500, 0x5f8a4a, 0x7a9a54, 0x4b7432, 0x98a860], dust: [0x7a746c, 0x948c80, 0x5e5850],
+  },
+  pic: {
+    ...PORT, dirt: true, prof: 'alta', climb: 0.085, far: 'alta', snow: 0.72, bare: true,
+    sky: { top: 0x1c5cb0, mid: 0x6aa6dc, low: 0xdde8ee, sun: 0xffffff }, fog: [70, 620],
+    ridges: [0xb4c8dc, 0x90a8c0, 0x7088a0], grass: [420, 0x98a04c, 0xb0ac60, 0x7c8840, 0xc0b878], dust: [0x9a9284, 0xb0a898, 0x7c756a],
   },
 };
 
 export class Track {
-  constructor(themeName) {
-    this.themeName = themeName;
-    this.theme = THEMES[themeName];
-    this.length = this.theme.length;
+  constructor(stage) {
+    this.stage = stage; this.id = stage.id;
+    this.theme = THEMES[stage.theme]; this.themeName = stage.theme; this.prof = this.theme.prof;
+    this.length = stage.length;
     const n = Math.ceil((this.length + 520 - S0) / STEP) + 1;
     this.n = n;
     this.x = new Float32Array(n); this.y = new Float32Array(n); this.z = new Float32Array(n); this.h = new Float32Array(n);
 
-    const r = rng(this.theme.seed), mtn = themeName === 'muntanya';
+    const r = rng(stage.seed), climb = this.theme.climb;
     let from = 0, to = 0, a = S0, b = 90, side = 1;
     for (let i = 0; i < n; i++) {
       const s = S0 + i * STEP;
       if (s > b) {
         from = to; a = b;
         const last = s > this.length - 260;
-        const next = last || r() < 0.2 ? from * (last ? 0 : 1) : side * this.theme.swing * (0.45 + 0.55 * r());
+        const next = last || r() < 0.12 ? from * (last ? 0 : 1) : side * stage.swing * (0.5 + 0.5 * r());
         side = -side; to = next;
-        // corbes obertes (radi ~95 m) barrejades amb corbes fortes (~62 m)
-        const hard = !last && s > 250 && r() < 0.5;
-        b = a + Math.max(hard ? 50 : 70 + r() * 90, Math.abs(to - from) * 1.5 * (hard ? 62 : 95));
+        // corbes obertes barrejades amb les fortes, segons la fase
+        const hard = !last && s > 200 && r() < stage.hard;
+        b = a + Math.max(hard ? 46 : 70 + r() * 80, Math.abs(to - from) * 1.5 * (hard ? stage.R : 95));
         if (last) b = Math.max(b, this.length - 90);
         if (s > this.length - 80) b = 1e9;
       }
@@ -66,9 +95,9 @@ export class Track {
         this.z[i] = this.z[i - 1] - Math.cos(this.h[i]) * STEP;
       }
       const wave = smooth((s - 40) / 200) * (1 - smooth((s - this.length + 260) / 200));
-      this.y[i] = mtn
-        ? Math.max(0, Math.min(s, this.length)) * 0.055 + wave * (Math.sin(s / 95) * 3 + Math.sin(s / 41 + 2) * 0.8)
-        : wave * (Math.sin(s / 88) * 4.2 + Math.sin(s / 37 + 1) * 1.1);
+      this.y[i] = climb * clamp(s, 0, this.length) + wave * (this.prof === 'camp'
+        ? Math.sin(s / 88) * 4.2 + Math.sin(s / 37 + 1) * 1.1
+        : Math.sin(s / 95) * 3 + Math.sin(s / 41 + 2) * 0.8);
     }
   }
   _at(arr, s) {
@@ -92,16 +121,29 @@ export class Track {
 
   // Alçada del terreny respecte a la carretera
   ground(s, u) {
-    const a = Math.abs(u), end = 1 - smooth((s - this.length + 60) / 90);
-    if (this.themeName === 'muntanya') {
-      const n = noise(s * 0.018 + 7, u * 0.03) * 14 + noise(s * 0.07, u * 0.09) * 4;
-      const t = smooth((a - 8) / 26);
-      if (u < 0) return t * ((a - 7) * 0.62 + n - 4) * lerp(0.22, 1, end);
-      return -smooth((a - 6.4) / 15) * ((a - 6) * 0.62 - n * 0.5 + 5) * lerp(0.1, 1, end);
+    const a = Math.abs(u), end = 1 - smooth((s - this.length + 60) / 90), p = this.prof;
+    if (p === 'camp') {
+      const t = smooth((a - 8) / 60) * end, field = this.vineyard(s, u) ? 0.3 : 1;
+      return t * ((noise(s * 0.009, u * 0.011 + 40) - 0.32) * 34 * field + noise(s * 0.04, u * 0.04) * 3) + smooth((a - 100) / 140) * 26 * end;
     }
-    const t = smooth((a - 8) / 60) * end;
-    const field = this.vineyard(s, u) ? 0.3 : 1;
-    return t * ((noise(s * 0.009, u * 0.011 + 40) - 0.32) * 34 * field + noise(s * 0.04, u * 0.04) * 3) + smooth((a - 100) / 140) * 26 * end;
+    const n = noise(s * 0.018 + 7, u * 0.03) * 14 + noise(s * 0.07, u * 0.09) * 4, flat = lerp(0.22, 1, end);
+    if (p === 'terrassa') {
+      // bancals: el pendent puja o baixa a graons
+      const h = smooth((a - 7.5) / 10) * (a - 7) * (0.34 + noise(s * 0.006, 3) * 0.2) * flat * smooth((190 - a) / 80 + 0.6) + (n - 6) * smooth((a - 60) / 60) * end;
+      const f = h / 2.3, g = Math.floor(f), st = (g + smooth((f - g - 0.68) / 0.32)) * 2.3;
+      return u < 0 ? st : -st * 0.8;
+    }
+    if (p === 'riu' && u > 0) {
+      const bank = -3.4 * smooth((a - 8) / 7) * lerp(0.3, 1, end);
+      return bank + smooth((a - 27) / 14) * ((a - 27) * 0.5 + n * 0.8 + 2) * flat;
+    }
+    const steep = p === 'riu' ? 0.46 : 0.62;
+    if (u < 0) return smooth((a - 8) / 26) * ((a - 7) * steep + n - 4) * flat;
+    return -smooth((a - 6.4) / 15) * ((a - 6) * steep - n * 0.5 + 5) * lerp(0.1, 1, end);
   }
-  vineyard(s, u) { return this.themeName === 'terra' && Math.abs(u) < 70 && noise(Math.floor(s / 60) * 0.73 + 3, u > 0 ? 9.5 : 2.5) > 0.52; }
+  vineyard(s, u) {
+    const a = Math.abs(u);
+    if (this.prof === 'terrassa') return a < 95 && noise(Math.floor(s / 60) * 0.73 + 3, u > 0 ? 9.5 : 2.5) > 0.3;
+    return this.prof === 'camp' && a < 70 && noise(Math.floor(s / 60) * 0.73 + 3, u > 0 ? 9.5 : 2.5) > 0.52;
+  }
 }
