@@ -1,14 +1,14 @@
 import * as THREE from '../vendor/three.min.js';
-import { ROAD, Track, clamp, lerp, rng, smooth } from './track.js?v=21';
-import { World } from './world.js?v=21';
-import { makeBike, obstacleGeometries, voxMat } from './models.js?v=21';
-import { Particles } from './fx.js?v=21';
-import { audio, sfx } from './audio.js?v=21';
-import { Post } from './post.js?v=21';
-import { COMA, LOCALE, lang, missing, tr, trPage } from './i18n.js?v=21';
-import { CASCS, JAQUETES, MOTOS, PANTALONS, SPEED, STAGES, goalText } from './stages.js?v=21';
-import { THEMES } from './track.js?v=21';
-import { answerDare, flush, forget, makeDare, online, openDare, player, ranking, rename, send, topDare, why } from './online.js?v=21';
+import { ROAD, Track, clamp, lerp, rng, smooth } from './track.js?v=22';
+import { World } from './world.js?v=22';
+import { makeBike, obstacleGeometries, voxMat } from './models.js?v=22';
+import { Particles } from './fx.js?v=22';
+import { audio, sfx } from './audio.js?v=22';
+import { Post } from './post.js?v=22';
+import { COMA, LOCALE, lang, missing, tr, trPage } from './i18n.js?v=22';
+import { CASCS, JAQUETES, MOTOS, PANTALONS, SPEED, STAGES, goalText } from './stages.js?v=22';
+import { THEMES } from './track.js?v=22';
+import { answerDare, flush, forget, makeDare, online, openDare, player, ranking, rename, send, topDare, why } from './online.js?v=22';
 
 trPage();
 
@@ -630,7 +630,7 @@ function settle(won) {
   lastRun = won ? { fase: stage.id, moto: moto.id, casc: prog.casc, jaqueta: prog.jaqueta, pantalo: prog.pantalo, temps: mine.temps, punts: pts, gravacio: G.rec } : null;
   if (duel) { duel.meva = mine; if (player()) duel.enviat = answerDare(duel.codi, mine).then((t) => { if (t) lastTable = t; }).catch(() => {}); else if (!duel.pendent || faster(mine, duel.pendent)) duel.pendent = mine; }
   const auto = lastRun && player() ? lastRun : null;
-  send({ fase: stage.id, moto: moto.id, casc: prog.casc, punts: pts, temps: +Math.max(0.01, G.t).toFixed(2), metres: won ? track.length : Math.max(0, Math.min(track.length, Math.round(G.s))), arribat: won, estrelles: got.filter(Boolean).length, motiu: won ? null : G.reason || 'vida', mobil: touch, versio: 21 }).then((r) => { if (r?.millor && r.pos === 1 && won && auto) makeDare({ ...auto, auto: true }).catch(() => {}); if (run === G) rankLine(r); });
+  send({ fase: stage.id, moto: moto.id, casc: prog.casc, punts: pts, temps: +Math.max(0.01, G.t).toFixed(2), metres: won ? track.length : Math.max(0, Math.min(track.length, Math.round(G.s))), arribat: won, estrelles: got.filter(Boolean).length, motiu: won ? null : G.reason || 'vida', mobil: touch, versio: 22 }).then((r) => { if (r?.millor && r.pos === 1 && won && auto) makeDare({ ...auto, auto: true }).catch(() => {}); if (run === G) rankLine(r); });
   return (G.res = { won, pts, rec, bonus, got, fresh, opened, crono, miss: G.best - pts, left: Math.max(1, Math.round(track.length - G.s)) });
 }
 const goal = (r) => (duel && !r.won ? tr('Et faltaven {0} m per acabar el repte de {1}', r.left, duel.nom) : r.crono ? tr('Et faltaven {0} m', r.left) : r.rec ? tr('NOU RÈCORD: {0}!', fmt(r.pts)) : r.miss <= 0 ? tr('HAS EMPATAT EL TEU RÈCORD!') : r.miss === 1 ? tr("T'ha faltat 1 punt per al rècord") : tr("T'han faltat {0} punts per al rècord", fmt(r.miss)));
@@ -862,7 +862,7 @@ function toMenu() {
   setState('menu');
 }
 let resumeTo = 'play';
-function pause() { if (state !== 'play' && state !== 'count') return; resumeTo = state; setState('pause'); audio.pause(); }
+function pause() { if (state !== 'play' && state !== 'count') return; resumeTo = state; letGo(); setState('pause'); audio.pause(); }
 function resume() { if (state !== 'pause') return; setState(resumeTo); audio.resume(); }
 
 function tick(dt) {
@@ -933,12 +933,31 @@ $('bT').addEventListener('pointerdown', (e) => { e.preventDefault(); IN.boost = 
 for (const n of ['pointerup', 'pointercancel', 'pointerleave']) $('bT').addEventListener(n, () => $('bT').classList.remove('on'));
 $('bT').addEventListener('contextmenu', (e) => e.preventDefault()); $('bT').tabIndex = -1;
 addEventListener('keyup', (e) => { if (KEYS[e.key] && KEYS[e.key] !== 'boost') IN[KEYS[e.key]] = false; });
-for (const [id, k] of [['bL', 'left'], ['bR', 'right'], ['bW', 'wheelie']]) {
-  const el = $(id), up = () => { IN[k] = false; el.classList.remove('on'); };
-  el.addEventListener('pointerdown', (e) => { e.preventDefault(); try { el.setPointerCapture(e.pointerId); } catch { /* punter ja alliberat */ } IN[k] = true; el.classList.add('on'); });
-  el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); el.addEventListener('lostpointercapture', up);
-  el.addEventListener('contextmenu', (e) => e.preventDefault()); el.tabIndex = -1;
+// Els botons es llegeixen sempre dels dits que hi ha ara a la pantalla, no de sumar i restar tocs:
+// si el mòbil es menja un «deixar anar», el toc següent ho corregeix i cap botó queda enganxat.
+const PADS = { bL: 'left', bR: 'right', bW: 'wheelie' };
+const press = (on) => { for (const id in PADS) { IN[PADS[id]] = on.has(id); $(id).classList.toggle('on', on.has(id)); } };
+const letGo = () => { press(new Set()); $('bT').classList.remove('on'); };
+const padAt = (start, x) => { // el polze pot lliscar d'una fletxa a l'altra sense aixecar-se
+  if (start !== 'bL' && start !== 'bR') return start;
+  const l = $('bL').getBoundingClientRect(), r = $('bR').getBoundingClientRect(); return x < (l.right + r.left) / 2 ? 'bL' : 'bR';
+};
+const padOf = (t) => t.closest?.('#bL,#bR,#bW')?.id;
+function touches(e) {
+  const on = new Set(); let mine = false;
+  for (const t of e.touches) { const id = padOf(t.target); if (id) on.add(padAt(id, t.clientX)); }
+  if (padOf(e.target)) mine = true;
+  press(state === 'play' || state === 'count' ? on : new Set());
+  if (mine && e.cancelable) e.preventDefault();
 }
+for (const n of ['touchstart', 'touchmove', 'touchend', 'touchcancel']) addEventListener(n, touches, { passive: false, capture: true });
+// ratolí i llapis
+let held = null;
+addEventListener('pointerdown', (e) => { const id = e.pointerType !== 'touch' && padOf(e.target); if (id) { e.preventDefault(); held = id; press(new Set([id])); } });
+for (const n of ['pointerup', 'pointercancel']) addEventListener(n, (e) => { if (held && e.pointerType !== 'touch') { held = null; letGo(); } });
+for (const id in PADS) { $(id).addEventListener('contextmenu', (e) => e.preventDefault()); $(id).tabIndex = -1; }
+// en perdre el focus (avisos, trucades, canvi de finestra) no arriba el «deixar anar»
+addEventListener('blur', letGo); addEventListener('pagehide', letGo);
 
 addEventListener('deviceorientation', (e) => {
   if (!opts.tilt || e.gamma === null) return;
@@ -986,7 +1005,7 @@ const dareUrl = (codi) => location.origin + location.pathname + '?repte=' + codi
 // Pinta la pantalla: títol, text, fase, taula, formulari del nom i botons. Tot el que no es passa s'amaga
 function duelView({ title, text = '', st = null, table = null, go = null, share = null, name = null, msg = '' }) {
   $('duTitle').textContent = title; $('duText').textContent = text; $('duText').hidden = !text; $('duMsg').textContent = msg;
-  $('duPic').hidden = !st; if (st) { $('duPic').style.backgroundImage = `url(img/fase-${st.id}.jpg?v=21)`; $('duPic').textContent = st.name; }
+  $('duPic').hidden = !st; if (st) { $('duPic').style.backgroundImage = `url(img/fase-${st.id}.jpg?v=22)`; $('duPic').textContent = st.name; }
   $('duList').hidden = !table; if (table) $('duList').replaceChildren(...table.map((r, i) => {
     const li = document.createElement('li'); if (r.jo) li.className = 'jo'; if (!i) li.dataset.top = '1';
     const who = cell('span', r.nom); if (r.autor) who.append(cell('small', tr('ha llançat el repte')));
@@ -1047,7 +1066,7 @@ function openMap() {
   let focus = null;
   $('stages').replaceChildren(...STAGES.map((st, i) => {
     const open = unlocked(i), t = THEMES[st.theme], c = el('button', 'stage' + (open ? '' : ' locked')), pic = el('span', 'pic');
-    pic.style.background = `url(img/fase-${st.id}.jpg?v=21) center/cover, linear-gradient(${css(t.sky.top)},${css(t.sky.low)} 60%,${css(t.grass[2])} 60%)`;
+    pic.style.background = `url(img/fase-${st.id}.jpg?v=22) center/cover, linear-gradient(${css(t.sky.top)},${css(t.sky.low)} 60%,${css(t.grass[2])} 60%)`;
     pic.append(el('i', '', String(i + 1)));
     c.append(pic, el('strong', '', st.name), el('em', '', st.sub));
     if (open) {
@@ -1095,7 +1114,7 @@ $('garBtn').addEventListener('click', () => { audio.unlock(); openGarage(); });
 $('pauseBtn').addEventListener('click', pause);
 $('resumeBtn').addEventListener('click', resume);
 $('snd').addEventListener('click', () => { opts.muted = !opts.muted; audio.setMuted(opts.muted); if (!opts.muted && state !== 'pause') audio.resume(); saveOpts(); showOpts(); });
-document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); audio.pause(); } });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { letGo(); pause(); audio.pause(); } });
 addEventListener('pagehide', () => audio.pause());
 
 // ── ARRENCADA ────────────────────────────────────────
