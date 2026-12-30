@@ -1,14 +1,14 @@
 import * as THREE from '../vendor/three.min.js';
-import { ROAD, Track, clamp, lerp, rng, smooth } from './track.js?v=24';
-import { World } from './world.js?v=24';
-import { makeBike, obstacleGeometries, voxMat } from './models.js?v=24';
-import { Particles } from './fx.js?v=24';
-import { audio, sfx } from './audio.js?v=24';
-import { Post } from './post.js?v=24';
-import { COMA, LOCALE, lang, missing, tr, trPage } from './i18n.js?v=24';
-import { CASCS, JAQUETES, MOTOS, PANTALONS, SPEED, STAGES, goalText } from './stages.js?v=24';
-import { THEMES } from './track.js?v=24';
-import { answerDare, enter, flush, forget, loadProg, makeDare, online, openDare, player, ranking, send, topDare, putProg, why } from './online.js?v=24';
+import { ROAD, Track, clamp, lerp, rng, smooth } from './track.js?v=25';
+import { World } from './world.js?v=25';
+import { makeBike, obstacleGeometries, voxMat } from './models.js?v=25';
+import { Particles } from './fx.js?v=25';
+import { audio, sfx } from './audio.js?v=25';
+import { Post } from './post.js?v=25';
+import { COMA, LOCALE, lang, missing, tr, trPage } from './i18n.js?v=25';
+import { CASCS, JAQUETES, MOTOS, PANTALONS, SPEED, STAGES, goalText } from './stages.js?v=25';
+import { THEMES } from './track.js?v=25';
+import { answerDare, enter, flush, forget, loadProg, makeDare, online, openDare, player, ranking, send, openGhost, putProg, saveGhost, topGhosts, why } from './online.js?v=25';
 
 trPage();
 
@@ -17,7 +17,7 @@ const store = {
   get(k, d) { try { return JSON.parse(localStorage.getItem('trailrider.' + k)) ?? d; } catch { return d; } },
   set(k, v) { try { localStorage.setItem('trailrider.' + k, JSON.stringify(v)); } catch { /* mode privat */ } },
 };
-const opts = { quality: 'auto', pixel: false, tilt: false, motor: true, muted: false, ...store.get('opts', {}), tilt: false };
+const opts = { rival: 'meu', quality: 'auto', pixel: false, tilt: false, motor: true, muted: false, ...store.get('opts', {}), tilt: false };
 const saveOpts = () => store.set('opts', opts);
 
 // ── PROGRÉS ──────────────────────────────────────────
@@ -96,7 +96,7 @@ addEventListener('resize', resize);
 addEventListener('orientationchange', () => setTimeout(resize, 200));
 
 // La moto, el casc i la roba triats es construeixen un sol cop i es guarden
-let bike, ghost, moto = MOTOS[0], duel = null; // duel: el repte que s'està corrent
+let bike, ghost, moto = MOTOS[0], duel = null, foe = null; // duel: el repte que s'està corrent; foe: el rival que es veu a la pista (el del repte o el número 1)
 const garage = new Map(), riderHome = new THREE.Vector3();
 const ghostMat = new THREE.MeshLambertMaterial({ color: 0x9adcff, emissive: 0x0f4c78, vertexColors: true, transparent: true, opacity: 0.5 });
 const glow = new THREE.Mesh(new THREE.CircleGeometry(0.16, 12), new THREE.MeshBasicMaterial({ color: 0xff5020, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false }));
@@ -119,8 +119,8 @@ function setBike(motoId, cascId, jaqId = prog.jaqueta, panId = prog.pantalo) {
   moto = MOTOS.find((m) => m.id === motoId) || MOTOS[0];
   const e = build(motoId, cascId, jaqId, panId);
   if (bike) scene.remove(bike.root, ghost);
-  bike = e.b; ghost = duel ? build(duel.moto, duel.casc, duel.jaqueta, duel.pantalo).g : e.g; ghost.visible = false;
-  ghostMat.color.set(duel ? 0xffffff : 0x9adcff); ghostMat.emissive.set(duel ? 0x141a20 : 0x0f4c78); riderHome.copy(bike.riderHome ||= bike.rider.position.clone());
+  bike = e.b; ghost = foe ? build(foe.moto, foe.casc, foe.jaqueta, foe.pantalo).g : e.g; ghost.visible = false;
+  ghostMat.color.set(foe ? 0xffffff : 0x9adcff); ghostMat.emissive.set(foe ? 0x141a20 : 0x0f4c78); riderHome.copy(bike.riderHome ||= bike.rider.position.clone());
   glow.position.set(0, moto.kit === 'custom' ? 0.6 : 0.91, moto.kit === 'custom' ? 0.45 : 0.38); bike.chassis.add(glow);
   lamp.position.set(0, 1.35, -1.5); lamp.target.position.set(0, 0.2, -16); bike.root.add(lamp.target);
   audio.setTone(moto.so); if (lamp.parent) bike.root.add(lamp);
@@ -171,7 +171,7 @@ function freshRun() {
   const saved = store.get('ghost10.' + stage.id, null), hp = moto.vides;
   if ($('hearts').childElementCount !== hp) { $('hearts').innerHTML = HEART.repeat(hp); hud.hp = null; }
   G = {
-    boost: 0, charged: false, multSeen: 1, rec: [], recT: 0, res: null, best: prog.best[stage.id] || 0, lost: 0, close: 0, bales: 0, clock: stage.limit * slack() || 0, cp: 0, pat: 34, hint: 0, ghost: duel ? duel.gravacio : saved?.len === track.length ? saved.d : null, passed: false, beaten: false, wheelT: 0,
+    boost: 0, charged: false, multSeen: 1, rec: [], recT: 0, res: null, best: prog.best[stage.id] || 0, lost: 0, close: 0, bales: 0, clock: stage.limit * slack() || 0, cp: 0, pat: 34, hint: 0, ghost: foe ? foe.gravacio : opts.rival === 'cap' ? null : saved?.len === track.length ? saved.d : null, passed: false, beaten: false, wheelT: 0,
     s: 8, lat: 0, vlat: 0, v: 0, y: 0, vy: 0, air: false, airT: 0, wheelie: 0, stamina: 1, tired: false, lean: 0,
     hp, inv: 0, nitro: 0, score: 0, combo: 0, comboT: 0, maxCombo: 0, jumps: 0, psi: 0, hold: 1, assist: 1, slide: 0, slideV: 0, push: 0, driftM: 0, driftT: 0, markS: 0, wheelieM: 0, t: 0, shake: 0, flash: 0, heal: 0,
     obs: [], next: 0, plan: planObstacles(), endT: 0, count: 0, off: false, crash: null,
@@ -627,16 +627,16 @@ function poseGhost(t) {
   const f = clamp(t / GSTEP, 0, n - 1.001), i = Math.max(0, Math.floor(f)), k = f - i, at = (j, q) => lerp(d[i * 6 + j], d[Math.min(n - 1, i + 1) * 6 + j], k) / q;
   const s = at(0, 20), lat = at(1, 50), over = t / GSTEP > n - 1; G.gap = G.s - s;
   if (state === 'play' && G.t > 4) {
-    if (!duel && over && s < track.length - 5 && G.gap > 5 && !G.farther) { G.farther = true; pop('MÉS LLUNY QUE MAI!', 'good'); sfx.full(); }
-    else if (!over && G.gap > 3 && !G.passed) { G.passed = true; pop(duel ? tr('AVANCES {0}!', duel.nom.toUpperCase()) : 'AVANCES EL FANTASMA!', 'good'); }
-    else if (G.gap < (duel ? -3 : -12) && G.passed) { G.passed = false; if (duel) pop(tr("{0} T'AVANÇA!", duel.nom.toUpperCase()), 'bad'); }
+    if (!foe && over && s < track.length - 5 && G.gap > 5 && !G.farther) { G.farther = true; pop('MÉS LLUNY QUE MAI!', 'good'); sfx.full(); }
+    else if (!over && G.gap > 3 && !G.passed) { G.passed = true; pop(foe ? tr('AVANCES {0}!', foe.nom.toUpperCase()) : 'AVANCES EL FANTASMA!', 'good'); }
+    else if (G.gap < (foe ? -3 : -12) && G.passed) { G.passed = false; if (foe) pop(tr("{0} T'AVANÇA!", foe.nom.toUpperCase()), 'bad'); }
   }
   if (over || G.gap > 6 || G.gap < -240) return;
   ghost.visible = true;
   spot(s, lat, ghost.position); ghost.position.y += at(2, 50) + 0.02;
   ghost.rotation.set(Math.atan(track.slope(s)) + at(5, 50) * 0.62, -track.heading(s) + at(3, 100), -at(4, 100));
-  if (duel) { tag.visible = true; tag.position.copy(ghost.position); tag.position.y += 2.35; tag.quaternion.copy(camera.quaternion); tag.scale.setScalar(clamp(-G.gap / 6, 1.1, 9)); tag.material.opacity = 0.25 + 0.75 * smooth((Math.abs(G.gap) - 1) / 5); }
-  ghostMat.opacity = (duel ? 0.3 : 0.1) + 0.6 * smooth((Math.abs(G.gap) - 1) / 7);
+  if (foe) { tag.visible = true; tag.position.copy(ghost.position); tag.position.y += 2.35; tag.quaternion.copy(camera.quaternion); tag.scale.setScalar(clamp(-G.gap / 6, 1.1, 9)); tag.material.opacity = 0.25 + 0.75 * smooth((Math.abs(G.gap) - 1) / 5); }
+  ghostMat.opacity = (foe ? 0.3 : 0.1) + 0.6 * smooth((Math.abs(G.gap) - 1) / 7);
 }
 
 // Tanca la partida un sol cop: punts, estrelles, rècord i fantasma nou
@@ -658,8 +658,7 @@ function settle(won) {
   rankLine(null);
   lastRun = won ? { fase: stage.id, moto: moto.id, casc: prog.casc, jaqueta: prog.jaqueta, pantalo: prog.pantalo, temps: mine.temps, punts: pts, gravacio: G.rec } : null;
   if (duel) { duel.meva = mine; if (player()) duel.enviat = answerDare(duel.codi, mine).then((t) => { if (t) lastTable = t; }).catch(() => {}); else if (!duel.pendent || faster(mine, duel.pendent)) duel.pendent = mine; }
-  const auto = lastRun && player() ? lastRun : null;
-  send({ fase: stage.id, moto: moto.id, casc: prog.casc, punts: pts, temps: +Math.max(0.01, G.t).toFixed(2), metres: won ? track.length : Math.max(0, Math.min(track.length, Math.round(G.s))), arribat: won, estrelles: got.filter(Boolean).length, motiu: won ? null : G.reason || 'vida', mobil: touch, versio: 24 }).then((r) => { if (r?.millor && r.pos === 1 && won && auto) makeDare({ ...auto, auto: true }).catch(() => {}); if (run === G) rankLine(r); });
+  send({ fase: stage.id, moto: moto.id, casc: prog.casc, punts: pts, temps: +Math.max(0.01, G.t).toFixed(2), metres: won ? track.length : Math.max(0, Math.min(track.length, Math.round(G.s))), arribat: won, estrelles: got.filter(Boolean).length, motiu: won ? null : G.reason || 'vida', mobil: touch, versio: 25 }).then((r) => { if (rec && player()) shareGhosts(); if (run === G) rankLine(r); });
   return (G.res = { won, pts, rec, bonus, got, fresh, opened, crono, miss: G.best - pts, left: Math.max(1, Math.round(track.length - G.s)) });
 }
 const goal = (r) => (duel && !r.won ? tr('Et faltaven {0} m per acabar el repte de {1}', r.left, duel.nom) : r.crono ? tr('Et faltaven {0} m', r.left) : r.rec ? tr('NOU RÈCORD: {0}!', fmt(r.pts)) : r.miss <= 0 ? tr('HAS EMPATAT EL TEU RÈCORD!') : r.miss === 1 ? tr("T'ha faltat 1 punt per al rècord") : tr("T'han faltat {0} punts per al rècord", fmt(r.miss)));
@@ -680,7 +679,7 @@ const rkTabs = [{ id: 'total', name: tr('Total'), sub: tr('Suma de la millor par
 const cell = (tag, text, cls) => { const e = document.createElement(tag); e.textContent = text; if (cls) e.className = cls; return e; };
 async function drawRank() {
   const t = rkTabs[rk.i], n = ++rk.n, me = player();
-  $('rkName').textContent = t.name; $('rkTop').hidden = true; if (t.id !== 'total') topDare(t.id).then((c) => { if (c && n === rk.n) { $('rkTop').hidden = false; $('rkTop').onclick = () => receive(c); } }).catch(() => {}); $('rkInfo').textContent = t.mode === 'crono' ? tr('Millor temps') : t.id === 'total' ? t.sub : tr('Millor puntuació');
+  $('rkName').textContent = t.name; $('rkTop').hidden = true; const si = STAGES.indexOf(t); if (si >= 0 && unlocked(si)) loadTops().then(() => { if (tops[t.id] && n === rk.n) { $('rkTop').hidden = false; $('rkTop').textContent = tr('CORRE CONTRA {0}', tops[t.id].nom.toUpperCase()); $('rkTop').onclick = () => { opts.rival = 'top'; saveOpts(); play(t); }; } });
   document.querySelectorAll('[data-days]').forEach((b) => b.classList.toggle('sel', b.dataset.days === String(rk.days ?? '')));
   $('nickLbl').textContent = me ? tr('Jugues com a {0}', me.nom) : tr('Posa un nom per sortir-hi. El veurà tothom.'); $('nickDel').hidden = !me;
   $('nickDev').className = me?.pin ? 'alt' : 'go'; $('nickDev').textContent = !me ? tr('POSA EL TEU NOM') : me.pin ? tr('CANVIA EL NOM O EL PIN') : tr("POSA'T UN PIN");
@@ -716,7 +715,7 @@ const WHY = { vaca: "T'HA ENVESTIT UNA VACA!", arbre: "T'HAS MENJAT UN ARBRE!", 
 function finish(won) {
   const r = settle(won), i = STAGES.indexOf(stage), next = STAGES[i + 1];
   $('endTitle').textContent = tr(won ? 'HAS ARRIBAT!' : WHY[G.reason] || 'GAME OVER');
-  $('endSub').textContent = won ? stage.dest + ' · ' + G.t.toFixed(1).replace('.', COMA) + ' s' : tr('Et faltaven {0} m', r.left);
+  $('endSub').textContent = (won ? stage.dest + ' · ' + G.t.toFixed(1).replace('.', COMA) + ' s' : tr('Et faltaven {0} m', r.left)) + (foe && !duel ? ' · ' + foe.nom + ': ' + markOf(foe) : '');
   const names = [tr('Arriba al final'), ...stage.goals.map(goalText)];
   $('endStars').replaceChildren(...names.map((n, k) => { const li = document.createElement('li'), b = document.createElement('b'); b.textContent = '★'; li.className = (prog.stars[stage.id]?.[k] ? 'got ' : '') + (r.fresh[k] ? 'new' : ''); li.append(b, n); return li; }));
   $('endPts').textContent = tr('+{0} punts', fmt(r.pts)) + (r.bonus ? ' · ' + tr('+{0} per estrelles', fmt(r.bonus)) : '');
@@ -842,7 +841,7 @@ function drawHud(dt) {
   setText('kmh', String(Math.round(G.v * 3.6)));
   setText('mult', mult > 1 ? 'x' + mult : ''); $('combo').style.setProperty('--h', mult); $('comboFill').style.width = (mult > 1 ? clamp(G.comboT / 5, 0, 1) * 100 : 0) + '%';
   $('combo').classList.toggle('on', mult > 1);
-  setText('gap', G.gap === null || G.gap === undefined ? '' : (duel ? (n, v) => duel.nom.toUpperCase() + ' ' + v + ' m' : tr)('FANTASMA {0} m', (G.gap >= 0 ? '+' : '−') + Math.abs(Math.round(G.gap)))); $('gap').classList.toggle('neg', G.gap < 0);
+  setText('gap', G.gap === null || G.gap === undefined ? '' : (foe ? (n, v) => foe.nom.toUpperCase() + ' ' + v + ' m' : tr)('FANTASMA {0} m', (G.gap >= 0 ? '+' : '−') + Math.abs(Math.round(G.gap)))); $('gap').classList.toggle('neg', G.gap < 0);
   $('progGhost').hidden = G.gap === null || G.gap === undefined; if (G.gap !== null && G.gap !== undefined) $('progGhost').style.left = clamp((G.s - G.gap) / track.length, 0, 1) * 100 + '%';
   if (stage.mode === 'crono') { setText('clock', G.clock.toFixed(1).replace('.', COMA)); $('clock').classList.toggle('low', G.clock < 8); }
   if (stage.mode === 'fuga') { setText('clock', tr('PATRULLA {0} m', Math.max(0, Math.round(G.pat)))); $('clock').classList.toggle('low', G.pat < 25); }
@@ -872,15 +871,16 @@ function big(text) { const s = document.createElement('span'); s.textContent = t
 // ── FLUX DEL JOC ─────────────────────────────────────
 function startGame(st, quick) {
   if (typeof st === 'string') st = STAGES.find((x) => x.id === st);
+  foe = duel || (opts.rival === 'top' && tops[st.id]?.full) || null; if (foe?.llarg && foe.llarg !== st.length) foe = duel; if (foe) drawTag(foe.nom);
   setBike(duel ? duel.moto : prog.moto, prog.casc); patrol.visible = false; lamp.intensity = 2600;
-  audio.unlock(); loadStage(st); freshRun(); hint(quick ? '' : duel ? tr('Corres contra {0}, amb la mateixa moto', duel.nom) : st.intro, 4.5); document.body.dataset.mode = st.mode || 'cursa'; warn(null); $('pops').replaceChildren(); $('big').replaceChildren();
+  audio.unlock(); loadStage(st); freshRun(); hint(quick ? '' : duel ? tr('Corres contra {0}, amb la mateixa moto', duel.nom) : foe ? tr('Atrapa {0}! {1}', foe.nom, markOf(foe)) : st.intro, 4.5); document.body.dataset.mode = st.mode || 'cursa'; warn(null); $('pops').replaceChildren(); $('big').replaceChildren();
   bike.pitch.add(bike.rider); bike.rider.position.copy(riderHome); bike.rider.rotation.set(0, 0, 0, 'XYZ');
   IN.left = IN.right = IN.wheelie = false; IN.boost = false; tiltBase = null;
   if (quick) { G.quick = true; G.count = 2.2; big('SOM-HI!'); }
   setState('count'); audio.start();
 }
 function toMenu() {
-  duel = null;
+  duel = foe = null;
   audio.stop(); setBike(prog.moto, prog.casc); patrol.visible = false; lamp.intensity = 2600; loadStage(STAGES[1]); freshRun(); hint(''); warn(null); $('pops').replaceChildren(); $('big').replaceChildren();
   bike.pitch.add(bike.rider); bike.rider.position.copy(riderHome); bike.rider.rotation.set(0, 0, 0, 'XYZ');
   G.s = 200; G.v = 14; G.plan = [];
@@ -1017,7 +1017,7 @@ $('optBtn').addEventListener('click', () => setState('options'));
 $('optBack').addEventListener('click', closeOptions);
 const ACTS = {
   menu: toMenu, replay: () => startGame(stage, true), map: () => { toMenu(); openMap(); }, garage: () => { toMenu(); openGarage(); },
-  next: () => startGame(STAGES[STAGES.indexOf(stage) + 1]),
+  next: () => play(STAGES[STAGES.indexOf(stage) + 1]),
   rank: () => { if (state === 'end') { rk.i = 1 + STAGES.indexOf(stage); rk.days = null; } if (state !== 'menu') toMenu(); setState('rank'); $('nickMsg').textContent = ''; resetDel(); drawRank(); },
 };
 document.querySelectorAll('[data-act]').forEach((b) => b.addEventListener('click', () => ACTS[b.dataset.act]()));
@@ -1031,7 +1031,7 @@ const dareUrl = (codi) => location.origin + location.pathname + '?repte=' + codi
 // Pinta la pantalla: títol, text, fase, taula, formulari del nom i botons. Tot el que no es passa s'amaga
 function duelView({ title, text = '', st = null, table = null, go = null, share = null, name = null, alt = null, msg = '' }) {
   $('duTitle').textContent = title; $('duText').textContent = text; $('duText').hidden = !text; $('duMsg').textContent = msg;
-  $('duPic').hidden = !st; if (st) { $('duPic').style.backgroundImage = `url(img/fase-${st.id}.jpg?v=24)`; $('duPic').textContent = st.name; }
+  $('duPic').hidden = !st; if (st) { $('duPic').style.backgroundImage = `url(img/fase-${st.id}.jpg?v=25)`; $('duPic').textContent = st.name; }
   $('duList').hidden = !table; if (table) $('duList').replaceChildren(...table.map((r, i) => {
     const li = document.createElement('li'); if (r.jo) li.className = 'jo'; if (!i) li.dataset.top = '1';
     const who = cell('span', r.nom); if (r.autor) who.append(cell('small', tr('ha llançat el repte')));
@@ -1061,7 +1061,7 @@ function askName(then, { title = tr('COM ET DIUS?'), text = '', st = null, alt =
   } });
 }
 // Ja som el jugador: porta el seu garatge i les seves marques
-async function arrive(fresh) { await sync(fresh); setBike(prog.moto, prog.casc); showWallet(); }
+async function arrive(fresh) { await sync(fresh); shareGhosts(); setBike(prog.moto, prog.casc); showWallet(); }
 async function shareDare(codi, st, temps) {
   const url = dareUrl(codi), text = tr('Et repto a {0} al Trailrider! He fet {1}. Em guanyes?', st.name, secs(temps));
   if (navigator.share && touch) { try { await navigator.share({ text, url }); return; } catch (e) { if (e.name === 'AbortError') return; } }
@@ -1103,19 +1103,44 @@ $('endDare').addEventListener('click', () => dare()); $('endTable').addEventList
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
 const css = (h) => '#' + h.toString(16).padStart(6, '0');
 function showWallet() { document.querySelectorAll('.wallet').forEach((w) => { const s = el('b', 'st'); s.append(el('i', 'star', '★'), ' ' + starTotal() + '/' + STAGES.length * 3); w.replaceChildren(s, el('b', '', tr('{0} punts', fmt(prog.pts)))); }); }
-function openMap() {
-  showWallet();
+// Contra qui corres: el teu fantasma, el del millor del rànquing (amb la seva moto i roba) o ningú
+let tops = {};
+const markOf = (t) => (t.arribat ? secs(t.temps) : fmt(t.metres) + ' m');
+async function loadTops() {
+  if (!online) return;
+  try { const rows = await topGhosts(), next = { ok: true }; for (const t of rows) next[t.fase] = tops[t.fase]?.partida === t.partida ? { ...tops[t.fase], ...t } : t; tops = next; } catch { tops.ok = true; }
+}
+const loadTop = async (id) => { const t = tops[id]; if (t && !t.full) { const d = await openGhost(t.partida); if (Array.isArray(d?.gravacio)) t.full = { ...d, gravacio: d.gravacio.map(Number) }; } };
+async function play(st) {
+  audio.unlock();
+  if (opts.rival === 'top' && online) { document.body.classList.add('wait'); await Promise.race([(async () => { if (!tops[st.id]) await loadTops(); await loadTop(st.id); })().catch(() => {}), new Promise((f) => setTimeout(f, 3000))]); document.body.classList.remove('wait'); }
+  startGame(st);
+}
+function pickRival(k) { opts.rival = k; saveOpts(); openMap(); }
+document.querySelectorAll('[data-rival]').forEach((b) => b.addEventListener('click', () => pickRival(b.dataset.rival)));
+// Puja el fantasma dels rècords que ja hi havia en aquest mòbil d'abans; el servidor comprova que quadri amb la teva millor partida
+async function shareGhosts() {
+  const done = store.get('pujats', {}), me = player(); if (!online || !me) return;
+  for (const st of STAGES) {
+    const g = store.get('ghost10.' + st.id, null), key = me.id + ':' + (g?.d.length || 0) + ':' + (prog.best[st.id] || 0); if (!g || done[st.id] === key || state === 'play') continue;
+    try { await saveGhost(st.id, g.d, prog.jaqueta, prog.pantalo); done[st.id] = key; store.set('pujats', done); } catch { return; }
+  }
+}
+function openMap(fresh = true) {
+  showWallet(); $('rival').hidden = !online; document.querySelectorAll('[data-rival]').forEach((b) => b.classList.toggle('sel', b.dataset.rival === opts.rival));
+  if (fresh && opts.rival === 'top') loadTops().then(() => { if (state === 'map') { const x = $('stages').scrollLeft; openMap(false); $('stages').scrollLeft = x; } });
   let focus = null;
   $('stages').replaceChildren(...STAGES.map((st, i) => {
     const open = unlocked(i), t = THEMES[st.theme], c = el('button', 'stage' + (open ? '' : ' locked')), pic = el('span', 'pic');
-    pic.style.background = `url(img/fase-${st.id}.jpg?v=24) center/cover, linear-gradient(${css(t.sky.top)},${css(t.sky.low)} 60%,${css(t.grass[2])} 60%)`;
+    pic.style.background = `url(img/fase-${st.id}.jpg?v=25) center/cover, linear-gradient(${css(t.sky.top)},${css(t.sky.low)} 60%,${css(t.grass[2])} 60%)`;
     pic.append(el('i', '', String(i + 1)));
     c.append(pic, el('strong', '', st.name), el('em', '', st.sub));
     if (open) {
       const s = el('span', 'stars'); for (let k = 0; k < 3; k++) s.append(el('b', prog.stars[st.id]?.[k] ? 'got' : '', '★')); c.append(s);
       const ul = el('ul'); st.goals.forEach((g, k) => ul.append(el('li', prog.stars[st.id]?.[k + 1] ? 'got' : '', goalText(g)))); c.append(ul);
       const rec = st.mode === 'crono' ? prog.time[st.id] && prog.time[st.id].toFixed(1).replace('.', COMA) + ' s' : prog.best[st.id] && fmt(prog.best[st.id]);
-      c.append(el('small', '', rec ? tr('Rècord: {0}', rec) : st.intro)); c.addEventListener('click', () => startGame(st));
+      if (rec || opts.rival !== 'top') c.append(el('small', '', rec ? tr('Rècord: {0}', rec) : st.intro)); c.addEventListener('click', () => play(st));
+      if (opts.rival === 'top') { const t = tops[st.id]; c.append(el('small', 'top', t ? (t.pos + '. ') + t.nom + ' · ' + markOf(t) : tops.ok ? tr('Encara no hi ha cap cursa gravada') : tr('Carregant...'))); }
       if (!prog.stars[st.id]?.[0] || !focus) focus = c;
     } else {
       const prev = STAGES[i - 1], miss = (st.need || 0) - starTotal();
@@ -1168,9 +1193,9 @@ Promise.race([document.fonts?.load('24px "Press Start 2P"'), new Promise((r) => 
   const codi = new URLSearchParams(location.search).get('repte');
   if (codi && online) { history.replaceState(null, '', location.pathname + location.hash); receive(codi); }
   // els que ja tenien nom abans dels PIN: se'ls demana en obrir el joc
-  sync().then(() => { if (player() && player().pin === false && state === 'menu') askName(toMenu, { title: tr("POSA'T UN PIN"), text: tr('Hola, {0}!', player().nom) }); });
+  sync().then(() => { shareGhosts(); if (player() && player().pin === false && state === 'menu') askName(toMenu, { title: tr("POSA'T UN PIN"), text: tr('Hola, {0}!', player().nom) }); });
 });
 
 if (new URLSearchParams(location.search).has('debug')) {
-  window.TR = { get duel() { return duel; }, get lastRun() { return lastRun; }, dare, receive, duelTable, missing, lang, get G() { return G; }, get state() { return state; }, get track() { return track; }, get world() { return world; }, IN, tick, renderer, scene, camera, startGame, toMenu, openMap, openGarage, prog, STAGES, audio, KIND, setBike, settle, finish, draw, post, hold: () => { state = 'load'; } };
+  window.TR = { get foe() { return foe; }, get tops() { return tops; }, opts, play, get duel() { return duel; }, get lastRun() { return lastRun; }, dare, receive, duelTable, missing, lang, get G() { return G; }, get state() { return state; }, get track() { return track; }, get world() { return world; }, IN, tick, renderer, scene, camera, startGame, toMenu, openMap, openGarage, prog, STAGES, audio, KIND, setBike, settle, finish, draw, post, hold: () => { state = 'load'; } };
 }

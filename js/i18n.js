@@ -45,6 +45,14 @@ const D = {
   'Jugues com a {0}': ['Juegas como {0}', 'Playing as {0}'], 'Posa un nom per sortir-hi. El veurà tothom.': ['Pon un nombre para salir. Lo verá todo el mundo.', 'Enter a name to appear here. Everyone will see it.'], 'CANVIA': ['CAMBIAR', 'CHANGE'], "APUNTA-M'HI": ['APÚNTAME', 'SIGN ME UP'], 'Carregant...': ['Cargando...', 'Loading...'], 'Encara no hi ha ningú. Sigues el primer!': ['Todavía no hay nadie. ¡Sé el primero!', 'Nobody here yet. Be the first!'], 'Fet!': ['¡Hecho!', 'Done!'], 'Segur? Torna a tocar per esborrar-ho': ['¿Seguro? Vuelve a tocar para borrarlo', 'Sure? Tap again to delete'], 'Esborrat': ['Borrado', 'Deleted'],
   'Sense connexió. Torna-ho a provar': ['Sin conexión. Inténtalo de nuevo', 'No connection. Try again'],
   'De 3 a 14 lletres o números': ['De 3 a 14 letras o números', '3 to 14 letters or numbers'], 'Massa gent alhora. Torna-ho a provar': ['Demasiada gente a la vez. Inténtalo de nuevo', 'Too many people at once. Try again'], 'Aquest jugador ja no existeix': ['Ese jugador ya no existe', 'That player no longer exists'],
+  // fantasmes
+  "CORRE CONTRA": ["CORRE CONTRA", "RACE AGAINST"],
+  "EL MEU RÈCORD": ["MI RÉCORD", "MY BEST"],
+  "EL NÚMERO 1": ["EL NÚMERO 1", "THE NUMBER 1"],
+  "NINGÚ": ["NADIE", "NOBODY"],
+  "CORRE CONTRA {0}": ["CORRE CONTRA {0}", "RACE {0}"],
+  "Atrapa {0}! {1}": ["¡Atrapa a {0}! {1}", "Catch {0}! {1}"],
+  "Encara no hi ha cap cursa gravada": ["Aún no hay ninguna carrera grabada", "No recorded run yet"],
   // nom i PIN
   "POSA EL TEU NOM": ["PON TU NOMBRE", "ADD YOUR NAME"],
   "CANVIA EL NOM O EL PIN": ["CAMBIA EL NOMBRE O EL PIN", "CHANGE NAME OR PIN"],
@@ -69,7 +77,6 @@ const D = {
   // reptes
   "REPTA UN AMIC": ["RETA A UN AMIGO", "CHALLENGE A FRIEND"],
   "TAULA DEL REPTE": ["TABLA DEL RETO", "CHALLENGE TABLE"],
-  "CORRE CONTRA EL NÚMERO 1": ["CORRE CONTRA EL NÚMERO 1", "RACE THE NUMBER 1"],
   "MENÚ": ["MENÚ", "MENU"],
   "D'ACORD": ["VALE", "OK"],
   "Nom": ["Nombre", "Name"],

@@ -206,18 +206,6 @@ begin
   if not exists (select 1 from joc.jugadors where id = p_id and clau_hash = joc.empremta(p_clau)) and not exists (select 1 from joc.claus where jugador = p_id and clau_hash = joc.empremta(p_clau)) then raise exception 'jugador_desconegut'; end if;
 end $$;
 
--- Passa les marques d'un jugador repetit al bo i esborra el repetit
-create or replace function joc.ajunta(p_vell uuid, p_bo uuid) returns void language plpgsql set search_path = '' as $$
-begin
-  update joc.partides set jugador = p_bo where jugador = p_vell;
-  update joc.reptes r set auto = false where r.jugador = p_vell and r.auto and exists (select 1 from joc.reptes x where x.jugador = p_bo and x.fase = r.fase and x.auto);
-  update joc.reptes set jugador = p_bo where jugador = p_vell;
-  delete from joc.respostes n using joc.respostes v where n.jugador = p_bo and v.jugador = p_vell and v.codi = n.codi
-    and ((v.arribat and (not n.arribat or v.temps < n.temps)) or (not v.arribat and not n.arribat and v.metres > n.metres));
-  update joc.respostes v set jugador = p_bo where v.jugador = p_vell and not exists (select 1 from joc.respostes n where n.codi = v.codi and n.jugador = p_bo);
-  delete from joc.jugadors where id = p_vell;
-end $$;
-
 -- Una sola porta: crea el jugador, li canvia el nom o el PIN, o hi entra des d'un lloc nou.
 -- Els errors tornen com a { error } i no com a excepció, perquè els intents fallats quedin apuntats.
 -- Si en aquest lloc ja hi ha un altre jugador torna { tria }: cal repetir la crida dient si s'ajunten (p_ajunta) o no.
@@ -274,6 +262,63 @@ grant execute on function public.esborra_pin(uuid) to authenticated;
 -- el codi d'un sol ús de la versió 23, que el PIN substitueix
 drop function if exists public.crea_codi(uuid, text, jsonb); drop function if exists public.usa_codi(text, uuid, text);
 drop table if exists joc.codis; drop table if exists joc.errades;
+
+-- ── Fantasmes: la millor cursa gravada de cada jugador a cada fase ──
+create table if not exists joc.fantasmes (
+  jugador uuid not null references joc.jugadors on delete cascade, fase text not null references joc.fases, partida bigint not null references joc.partides on delete cascade,
+  jaqueta text not null, pantalo text not null, gravacio jsonb not null, primary key (jugador, fase));
+create index if not exists fantasmes_partida on joc.fantasmes (partida);
+alter table joc.fantasmes enable row level security;
+
+-- La gravació s'accepta si quadra amb la millor partida del jugador (durada i metres); la moto, el casc i la marca surten d'aquella partida
+create or replace function public.desa_fantasma(p_id uuid, p_clau text, p_fase text, p_gravacio jsonb, p_jaqueta text, p_pantalo text) returns boolean language plpgsql security definer set search_path = '' as $$
+declare q joc.partides; n int; cr boolean := (select crono from joc.fases where id = p_fase);
+begin
+  perform joc.valida(p_id, p_clau);
+  if jsonb_typeof(p_gravacio) is distinct from 'array' or length(p_gravacio::text) > 160000 or coalesce(p_jaqueta, '') !~ '^[a-z]{2,12}$' or coalesce(p_pantalo, '') !~ '^[a-z]{2,12}$' then return false; end if;
+  select * into q from joc.partides where jugador = p_id and fase = p_fase and (arribat or not cr) order by case when cr then temps else -punts end, quan limit 1;
+  n := jsonb_array_length(p_gravacio);
+  if q.id is null or n < 60 or n % 6 <> 0 or exists (select 1 from jsonb_array_elements(p_gravacio) e where jsonb_typeof(e) <> 'number' or abs(e::text::numeric) > 100000)
+    or abs(n / 6 - q.temps * 10) > 6 or abs((p_gravacio->>(n - 6))::numeric / 20 - q.metres) > 20 then return false; end if;
+  insert into joc.fantasmes values (p_id, p_fase, q.id, p_jaqueta, p_pantalo, p_gravacio)
+  on conflict (jugador, fase) do update set partida = excluded.partida, jaqueta = excluded.jaqueta, pantalo = excluded.pantalo, gravacio = excluded.gravacio;
+  return true;
+end $$;
+
+-- El jugador més ben classificat de cada fase que té la cursa gravada
+create or replace function joc.capdavanters() returns table (fase text, jugador uuid, pos bigint) language sql stable set search_path = '' as $$
+  select distinct on (f.id) f.id, m.jugador, m.pos from joc.fases f
+    cross join lateral (select x.jugador, x.quan, rank() over (order by case when f.crono then x.valor else -x.valor end) pos from joc.millors(f.id, '-infinity') x) m
+    join joc.fantasmes g on g.fase = f.id and g.jugador = m.jugador order by f.id, m.pos, m.quan
+$$;
+create or replace function public.fantasmes() returns table (fase text, nom text, pos bigint, temps numeric, punts int, metres int, arribat boolean, partida bigint) language sql stable security definer set search_path = '' as $$
+  select c.fase, j.nom, c.pos, p.temps, p.punts, p.metres, p.arribat, p.id from joc.capdavanters() c join joc.fantasmes g on g.fase = c.fase and g.jugador = c.jugador join joc.partides p on p.id = g.partida join joc.jugadors j on j.id = c.jugador
+$$;
+create or replace function public.fantasma(p_partida bigint) returns json language sql stable security definer set search_path = '' as $$
+  select json_build_object('partida', p.id, 'fase', p.fase, 'nom', j.nom, 'temps', p.temps, 'punts', p.punts, 'metres', p.metres, 'arribat', p.arribat, 'moto', p.moto, 'casc', p.casc, 'jaqueta', g.jaqueta, 'pantalo', g.pantalo, 'gravacio', g.gravacio)
+  from joc.fantasmes g join joc.partides p on p.id = g.partida join joc.jugadors j on j.id = g.jugador and not j.ocult where g.partida = p_partida
+$$;
+-- en ajuntar dos jugadors, el bo es queda els fantasmes que no tenia o que són millors
+create or replace function joc.ajunta(p_vell uuid, p_bo uuid) returns void language plpgsql set search_path = '' as $$
+begin
+  delete from joc.fantasmes n using joc.fantasmes v, joc.partides pn, joc.partides pv, joc.fases f where n.jugador = p_bo and v.jugador = p_vell and v.fase = n.fase and pn.id = n.partida and pv.id = v.partida and f.id = n.fase
+    and case when f.crono then pv.temps < pn.temps else pv.punts > pn.punts end;
+  update joc.fantasmes v set jugador = p_bo where v.jugador = p_vell and not exists (select 1 from joc.fantasmes n where n.fase = v.fase and n.jugador = p_bo);
+  delete from joc.fantasmes where jugador = p_vell;
+  update joc.partides set jugador = p_bo where jugador = p_vell;
+  update joc.reptes r set auto = false where r.jugador = p_vell and r.auto and exists (select 1 from joc.reptes x where x.jugador = p_bo and x.fase = r.fase and x.auto);
+  update joc.reptes set jugador = p_bo where jugador = p_vell;
+  delete from joc.respostes n using joc.respostes v where n.jugador = p_bo and v.jugador = p_vell and v.codi = n.codi
+    and ((v.arribat and (not n.arribat or v.temps < n.temps)) or (not v.arribat and not n.arribat and v.metres > n.metres));
+  update joc.respostes v set jugador = p_bo where v.jugador = p_vell and not exists (select 1 from joc.respostes n where n.codi = v.codi and n.jugador = p_bo);
+  delete from joc.jugadors where id = p_vell;
+end $$;
+
+revoke execute on function public.desa_fantasma(uuid, text, text, jsonb, text, text), public.fantasmes(), public.fantasma(bigint) from public;
+grant execute on function public.desa_fantasma(uuid, text, text, jsonb, text, text), public.fantasmes(), public.fantasma(bigint) to anon, authenticated;
+-- els fantasmes automàtics de les versions 21 a 24 passen a la taula nova
+insert into joc.fantasmes select distinct on (r.jugador, r.fase) r.jugador, r.fase, p.id, r.jaqueta, r.pantalo, r.gravacio from joc.reptes r join joc.partides p on p.jugador = r.jugador and p.fase = r.fase and p.temps = r.temps and p.punts = r.punts where r.auto order by r.jugador, r.fase, p.id
+on conflict do nothing;
 
 -- ── Funcions del tauler (només administradors) ──
 create or replace function public.dades(p_dies int default 30) returns json language plpgsql stable security definer set search_path = '' as $$

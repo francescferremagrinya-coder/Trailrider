@@ -1,6 +1,6 @@
 // Rànquing públic: jugador, enviament de partides i consultes
-import { tr } from './i18n.js?v=24';
-import { ONLINE } from './config.js?v=24';
+import { tr } from './i18n.js?v=25';
+import { ONLINE } from './config.js?v=25';
 
 export const online = !!(ONLINE.url && ONLINE.key);
 const get = (k, d) => { try { return JSON.parse(localStorage.getItem('trailrider.' + k)) ?? d; } catch { return d; } };
@@ -65,5 +65,8 @@ export const ranking = (fase, dies) => rpc('ranking', { p_fase: fase, p_dies: di
 export const makeDare = async (p) => (await rpc('crea_repte', { p_id: me.id, p_clau: me.clau, p })).codi;
 export const openDare = (codi) => rpc('obre_repte', { p_codi: codi, p_id: me?.id ?? null });
 export const answerDare = (codi, p) => rpc('respon_repte', { p_id: me.id, p_clau: me.clau, p_codi: codi, p });
-export const topDare = (fase) => rpc('repte_primer', { p_fase: fase });
+// Fantasmes: la millor cursa de cada jugador, gravada
+export const saveGhost = (fase, gravacio, jaqueta, pantalo) => rpc('desa_fantasma', { p_id: me.id, p_clau: me.clau, p_fase: fase, p_gravacio: gravacio, p_jaqueta: jaqueta, p_pantalo: pantalo });
+export const topGhosts = () => rpc('fantasmes', {});
+export const openGhost = (partida) => rpc('fantasma', { p_partida: partida });
 export const why = (e) => tr({ nom_ocupat: 'Aquest nom ja està agafat', pin_invalid: 'El PIN són 4 xifres', pin_dolent: 'Aquest nom ja el té algú i el PIN no és aquest', pin_bloquejat: 'Massa intents. Espera 15 minuts', nom_sense_pin: "Aquest nom ja el té algú. Si ets tu, obre el joc on hi jugues sempre i posa-t'hi un PIN", primer_pin: "Abans de canviar de jugador, posa't un PIN per no perdre aquest", nom_invalid: 'De 3 a 14 lletres o números', massa_peticions: 'Massa gent alhora. Torna-ho a provar', jugador_desconegut: 'Aquest jugador ja no existeix', repte_desconegut: 'Aquest repte ja no existeix' }[e.message] || 'Sense connexió. Torna-ho a provar');
