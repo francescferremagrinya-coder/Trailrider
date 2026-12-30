@@ -1,12 +1,12 @@
 import * as THREE from '../vendor/three.min.js';
-import { ROAD, Track, clamp, lerp, rng, smooth } from './track.js?v=9';
-import { World } from './world.js?v=9';
-import { makeBike, obstacleGeometries, voxMat } from './models.js?v=9';
-import { Particles } from './fx.js?v=9';
-import { audio, sfx } from './audio.js?v=9';
-import { Post } from './post.js?v=9';
-import { CASCS, MOTOS, SPEED, STAGES, goalText } from './stages.js?v=9';
-import { THEMES } from './track.js?v=9';
+import { ROAD, Track, clamp, lerp, rng, smooth } from './track.js?v=10';
+import { World } from './world.js?v=10';
+import { makeBike, obstacleGeometries, voxMat } from './models.js?v=10';
+import { Particles } from './fx.js?v=10';
+import { audio, sfx } from './audio.js?v=10';
+import { Post } from './post.js?v=10';
+import { CASCS, MOTOS, SPEED, STAGES, goalText } from './stages.js?v=10';
+import { THEMES } from './track.js?v=10';
 
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -18,7 +18,8 @@ const saveOpts = () => store.set('opts', opts);
 
 // ── PROGRÉS ──────────────────────────────────────────
 const prog = { pts: 0, stars: {}, best: {}, time: {}, motos: ['tenere'], cascs: ['teu'], moto: 'tenere', casc: 'teu', seen: 0, ...store.get('prog', {}) };
-if (prog.v !== 9) { prog.v = 9; prog.best = {}; prog.time = {}; } // les pistes han canviat: rècords nous
+if (prog.v !== 9 && prog.v !== 10) { prog.best = {}; prog.time = {}; }
+if (prog.v !== 10) { prog.v = 10; for (const k of ['tor', 'picnegre']) { delete prog.best[k]; delete prog.time[k]; } } // les pistes han canviat: rècords nous
 const saveProg = () => store.set('prog', prog);
 const starsOf = (id) => (prog.stars[id] || []).filter(Boolean).length, starTotal = () => STAGES.reduce((n, t) => n + starsOf(t.id), 0);
 const unlocked = (i) => i === 0 || (!!prog.stars[STAGES[i - 1].id]?.[0] && starTotal() >= (STAGES[i].need || 0));
@@ -79,6 +80,7 @@ function setBike(motoId, cascId) {
 }
 setBike(prog.moto, prog.casc);
 const solid = new Particles(scene, 260, new THREE.MeshLambertMaterial());
+const aigua = new Particles(scene, 560, new THREE.MeshLambertMaterial({ transparent: true, opacity: 0.8, emissive: 0x24404c }));
 const fire = new Particles(scene, 120, new THREE.MeshBasicMaterial());
 
 // ── ESTAT ────────────────────────────────────────────
@@ -114,11 +116,11 @@ function spot(s, lat, out) { track.pos(s, lat, out); out.y += world.height(s, la
 let markN = 0;
 function freshRun() {
   G?.obs?.forEach(removeObs);
-  solid.clear(); fire.clear(); if (markN) { markN = 0; clearMarks(); }
+  solid.clear(); fire.clear(); aigua.clear(); if (markN) { markN = 0; clearMarks(); }
   bike.rider.position.copy(riderHome); bike.rider.rotation.set(0, 0, 0);
   bike.root.rotation.set(0, 0, 0); bike.pitch.rotation.set(0, 0, 0);
   world.mend();
-  const saved = store.get('ghost9.' + stage.id, null), hp = moto.vides;
+  const saved = store.get('ghost10.' + stage.id, null), hp = moto.vides;
   if ($('hearts').childElementCount !== hp) { $('hearts').innerHTML = HEART.repeat(hp); hud.hp = null; }
   G = {
     boost: 0, charged: false, multSeen: 1, rec: [], recT: 0, res: null, best: prog.best[stage.id] || 0, lost: 0, close: 0, bales: 0, clock: stage.limit || 0, cp: 0, pat: 34, hint: 0, ghost: saved?.len === track.length ? saved.d : null, passed: false, beaten: false, wheelT: 0,
@@ -132,6 +134,8 @@ function freshRun() {
 // ── OBSTACLES ────────────────────────────────────────
 const KIND = {
   patrulla: { w: 0.88, l: 2.0, h: 1.4, deadly: 'cotxe', label: 'PATRULLA!', color: '#6aa8ff' },
+  cavall: { w: 0.62, l: 0.95, h: 1.7, deadly: 'cavall', label: 'CAVALL!', color: '#ff5a40' },
+  home: { w: 0.4, l: 0.4, h: 2, passive: true },
   fardell: { w: 0.85, l: 0.7, h: 1.6, bale: true, label: 'FARDELL', color: '#ffd860' },
   roc: { w: 0.75, l: 0.6, h: 0.8, hurt: true, label: 'ROCA', color: '#c8ccd0' },
   cow: { w: 0.62, l: 0.95, h: 1.45, deadly: 'vaca', label: 'VACA!', color: '#ff5a40' },
@@ -146,10 +150,10 @@ const KIND = {
 };
 const SET = {
   camp: ['cow', 'water', 'bump', 'bush'], priorat: ['cotxe', 'water', 'bado', 'ciclista'], bosc: ['cow', 'water', 'bump', 'roc'],
-  port: ['cotxe', 'cabirol', 'bado', 'ciclista'], nit: ['patrulla', 'cabirol', 'bump', 'roc'], pic: ['cotxe', 'cabirol', 'bump', 'roc'],
+  port: ['cotxe', 'cabirol', 'bado', 'ciclista'], nit: ['cotxe', 'cabirol', 'bump', 'roc'], pic: ['cotxe', 'cabirol', 'bump', 'roc'],
 };
 const TUTORIAL = [['bush', 540, -1.6], ['bush', 594, 1.6], ['bump', 864, 0], ['nitro', 1148, 0], ['water', 1350, 1.5], ['bump', 1526, 0], ['bush', 1654, 0], ['bush', 1721, -2]];
-const HINTS = [[50, 'GIRA AMB ◀ ▶|GIRA AMB ← →'], [405, 'ESQUIVA ELS MATOLLS'], [729, 'MANTÉN WHEELIE I SALTA EL SOT|MANTÉN ESPAI (WHEELIE) I SALTA'], [1026, 'EL RED BULL OMPLE EL TURBO'], [1177, 'ARA PREM TURBO!|ARA PREM ↓ (TURBO)!'], [1418, 'DERRAPAR I ESQUIVAR TAMBÉ L\'OMPLE']];
+const HINTS = [[50, 'GIRA AMB ◀ ▶|GIRA AMB ← →'], [405, 'ESQUIVA ELS MATOLLS'], [729, 'MANTÉN WHEELIE I SALTA EL SOT|MANTÉN ESPAI (WHEELIE) I SALTA'], [1026, 'EL RED BULL OMPLE EL TURBO'], [1177, 'ARA PREM TURBO!|ARA PREM ↓ (TURBO)!'], [1418, 'PREM TURBO UN ALTRE COP PER PARAR-LO']];
 
 // Mateix recorregut a cada partida, com a l'original
 function planObstacles() {
@@ -168,13 +172,17 @@ function planObstacles() {
     if (type === 'nitro' && r() < 0.45) o.lat = cliff ? -7.5 - r() * 2.5 : (r() < 0.5 ? -1 : 1) * (7.5 + r() * 3);
     // a mesura que avances, matolls i ciclistes surten en parella
     if (type === set[3] && r() < stage.pair * (0.4 + p * 0.6)) out.push({ type, s: s + 1.5 + r() * 2, lat: o.lat > 0 ? o.lat - 3 - r() * 0.6 : o.lat + 3 + r() * 0.6 });
-    if (type === set[0] && cars) { o.oncoming = r() < 0.65; o.lat = o.oncoming ? -2.3 : 2.3; o.v = o.oncoming ? -13 : 13; o.skin = Math.floor(r() * 3); }
+    if (type === set[0] && stage.theme === 'nit') { const q2 = r(); o.type = q2 < 0.25 ? 'patrulla' : q2 < 0.6 ? 'cotxe' : 'cavall'; }
+    if (o.type === 'cavall') o.vlat = (r() < 0.5 ? -1 : 1) * (0.9 + r() * 0.9);
+    else if (type === set[0] && cars) { o.oncoming = r() < 0.65; o.lat = o.oncoming ? -2.3 : 2.3; o.v = o.oncoming ? -13 : 13; o.skin = Math.floor(r() * 3); }
     if (type === set[0] && !cars) o.vlat = (r() < 0.5 ? -1 : 1) * (0.7 + r() * 0.8);
     if (type === 'ciclista') { o.v = 6; o.lat = lerp(-0.6, 3.6, r()); }
     s += stage.gap * lerp(1.15, 0.85, p) + r() * 32;
   }
   if (stage.mode === 'fuga') for (let q = 170; q < track.length - 100; q += 190 + r() * 40) out.push({ type: 'fardell', s: q, lat: lerp(-3, 3, r()) });
+  for (const [k, sd] of stage.guards || []) out.push({ type: 'home', s: k * track.length, lat: sd * 5.9 });
   out.sort((a, b) => a.s - b.s);
+  if (track.fords.length) return out.filter((o) => o.type === 'fardell' || track.fords.every((f) => Math.abs(o.s - f) > 26));
   return out;
 }
 
@@ -196,7 +204,7 @@ function spawn(plan) {
   const k = KIND[plan.type], g = new THREE.Group(), o = { ...plan, k, g, v: plan.v || 0, vlat: plan.vlat || 0, hit: false, done: false, dead: 0 };
   const add = (geo, mat = voxMat, y = 0) => { const m = new THREE.Mesh(geo, mat); m.position.y = y; m.castShadow = mat === voxMat; g.add(m); return m; };
   if (plan.type === 'water') { add(mudGeo, mudMat, 0.03); add(puddleGeo, waterMat, 0.05); o.glint = add(glintGeo, glint, 0.065); }
-  else o.body = add(plan.type === 'cotxe' ? obsGeo[['cotxe', 'cotxe2', 'cotxe3'][plan.skin]] : obsGeo[plan.type]);
+  else o.body = add(plan.type === 'cotxe' ? obsGeo[(track.theme.dirt ? ['tot1', 'tot2', 'tot3'] : ['cotxe', 'cotxe2', 'cotxe3'])[plan.skin]] : obsGeo[plan.type]);
   if (track.theme.night && (plan.type === 'cotxe' || plan.type === 'patrulla')) for (const x of [-0.64, 0.64]) for (const z of plan.oncoming ? [2.02] : [-2.02]) { const m = add(lampGeo, plan.oncoming ? lampMat : tailMat, 0.7); m.position.set(x, 0.7, z); }
   if (k.heal) { o.float = add(obsGeo.heart, voxMat, plan.type === 'water' ? 0.9 : 2.3); }
   if (k.nitro || k.bale) o.float = o.body;
@@ -226,6 +234,8 @@ function updateObstacles(dt) {
     }
     const yaw = -track.heading(o.s);
     spot(o.s, o.lat, o.g.position); o.g.rotation.set(Math.atan(track.slope(o.s)), yaw, 0, 'YXZ');
+    if (o.type === 'cavall') { o.body.rotation.y = o.vlat > 0 ? -Math.PI / 2 : Math.PI / 2; o.body.position.y = Math.abs(Math.sin(time * 5 + o.s)) * 0.1; o.body.rotation.x = Math.sin(time * 5 + o.s) * 0.05; }
+    if (o.k.passive) { o.body.rotation.y = o.lat > 0 ? Math.PI / 2 : -Math.PI / 2; if (!o.done && state === 'play' && ds < 34) { o.done = true; gunshot(o); } continue; }
     if (o.type === 'cow') { o.body.rotation.y = o.vlat > 0 ? -Math.PI / 2 : Math.PI / 2; o.body.rotation.z = Math.sin(time * 6 + o.s) * 0.03; }
     if ((o.type === 'cotxe' || o.type === 'patrulla') && o.oncoming) o.body.rotation.y = Math.PI;
     if (o.type === 'cabirol') { o.body.rotation.y = 0.9; o.body.position.y = Math.max(0, Math.sin(time * 7 + o.s)) * 0.12; }
@@ -268,14 +278,37 @@ function addBoost(x) {
   if (G.boost >= 1 && !G.charged) { G.charged = true; sfx.full(); pop('TURBO A PUNT!', 'good'); }
 }
 function fireBoost() {
+  // tornar a prémer talla el turbo i guarda el que en quedava
+  if (state === 'play' && G.nitro > 0) { if (G.nitroT > 0.2) { G.boost = G.nitro; G.nitro = 0; G.charged = false; sfx.cut(); pop('TURBO PARAT'); } return; }
   if (state !== 'play' || G.nitro > 0 || G.boost < 0.3) return;
-  G.nitro = G.boost; G.boost = 0; G.charged = false; sfx.nitro(); big('TURBO!');
+  G.nitroT = 0; G.nitro = G.boost; G.boost = 0; G.charged = false; sfx.nitro(); big('TURBO!');
 }
 
 function award(base, label, cls = '') {
   const pts = base * multOf();
   G.score += pts;
   pop((label ? label + ' ' : '') + '+' + pts, cls);
+}
+
+// Tret a l'aire: només espanta, però et fa anar de tort
+function gunshot(o) {
+  sfx.shot(); G.shake = 0.55; G.vlat += o.lat > 0 ? -3.5 : 3.5; chain(1, 0.1); pop("FORA D'AQUÍ!", 'bad');
+  v1.set(0.1, 2.35, -0.9).applyAxisAngle(v2.set(0, 1, 0), o.body.rotation.y + o.g.rotation.y).add(o.g.position);
+  for (let i = 0; i < 26; i++) { v2.set(RND(2), 3 + Math.random() * 7, RND(2)); fire.emit(v1, v2, { life: 0.12 + Math.random() * 0.25, size: 0.22, grav: 2, color: [0xfff6c0, 0xffd040, 0xff8a1e][i % 3] }); }
+  for (let i = 0; i < 12; i++) { v2.set(RND(1), 1 + Math.random() * 2, RND(1)); solid.emit(v1, v2, { life: 1 + Math.random(), size: 0.12, grow: 0.5, grav: -0.4, drag: 1.5, color: 0x9a9ca4 }); }
+}
+// Creuar el gual aixeca dues parets d'aigua
+function wade(dt) {
+  const f = track.fords.find((q) => Math.abs(G.s - q) < 9);
+  if (f === undefined || G.air) return;
+  if (G.ford !== f) { G.ford = f; sfx.splash(); G.v *= 0.9; G.shake = 0.6; chain(2, 0.25); award(100, 'ESQUITXADA!', 'good'); navigator.vibrate?.(60); const w = $('wet'); w.classList.remove('on'); void w.offsetWidth; w.classList.add('on'); }
+  const h = track.heading(G.s), rx = Math.cos(h), rz = Math.sin(h);
+  for (let i = 0, n = Math.ceil(dt * 1300); i < n; i++) {
+    const sd = i % 2 ? 1 : -1, out = sd * (2 + Math.random() * 8), fw = G.v * (0.25 + Math.random() * 0.75);
+    spot(G.s + RND(1.4), G.lat + sd * 0.25, v1); v1.y += 0.35;
+    v2.set(rx * out + Math.sin(h) * fw, 3 + Math.random() * 7.5, rz * out - Math.cos(h) * fw);
+    aigua.emit(v1, v2, { life: 0.7 + Math.random() * 0.6, size: 0.08 + Math.random() * 0.2, grow: 0.12, grav: 15, drag: 0.5, color: [0xffffff, 0xd8f0fa, 0x9ad0e8, 0x6ab4d4][i % 4] });
+  }
 }
 
 function hit(o) {
@@ -285,7 +318,7 @@ function hit(o) {
     if (G.inv > 0) return;
     if (Math.abs(o.lat - G.lat) < k.w * 0.6 || G.hp <= 2) return crash(o);
     G.hp -= 2; G.lost += 2; G.inv = 1.6; G.shake = 0.9; G.flash = 1; G.v *= 0.62; G.vlat = o.lat > G.lat ? -8 : 8; G.hold = 1; breakCombo();
-    sfx.hit(); if (o.type === 'cow') sfx.moo(); navigator.vibrate?.(120); spray(18, 0xf0f0f0, 7, 0.1);
+    sfx.hit(); if (o.type === 'cow') sfx.moo(); if (o.type === 'cavall') sfx.neigh(); navigator.vibrate?.(120); spray(18, 0xf0f0f0, 7, 0.1);
     return pop('DE REFILÓ! -2 VIDES', 'bad');
   }
   if (k.bale) { G.bales++; o.g.visible = false; G.score += 150 * multOf(); chain(1, 0.1); sfx.heal(); spray(14, 0xb8965e, 5, 0.12); return pop('FARDELL ' + G.bales, 'good'); }
@@ -306,7 +339,7 @@ function hit(o) {
     award(20, 'TRITURAT!'); spray(26, 0x4f8026, 7, 0.16); o.g.visible = false; sfx.hit();
   } else if (G.inv <= 0) {
     G.hp--; G.lost++; G.inv = 1.1; G.shake = 0.6; G.flash = 1; breakCombo(); G.v *= 0.7;
-    sfx.hit(); if (o.type === 'ciclista') { sfx.bell(); launch(o, 0.7); } else { spray(26, 0x4f8026, 6, 0.16); o.g.visible = false; }
+    sfx.hit(); if (o.type === 'ciclista') { sfx.bell(); launch(o, 0.7); } else { spray(26, o.type === 'roc' ? 0x8a8e90 : 0x4f8026, 6, 0.16); o.g.visible = false; }
     navigator.vibrate?.(80);
     if (G.hp <= 0) return crash(o); pop('-1 VIDA', 'bad');
   }
@@ -318,7 +351,7 @@ function launch(o, k) {
 
 function crash(o) {
   $('retry').classList.remove('on'); setState('crash'); audio.stop(); sfx.crash(); navigator.vibrate?.([120, 60, 200]);
-  if (o.type === 'cow') sfx.moo();
+  if (o.type === 'cow') sfx.moo(); if (o.type === 'cavall') sfx.neigh();
   G.hp = 0; G.flash = 1; G.shake = 1.4; G.endT = 0; G.reason = o.k.deadly || 'vida'; G.nitro = 0; ghost.visible = false;
   $('retryGoal').textContent = goal(settle(false));
   const h = track.heading(G.s), keep = o.k.deadly ? 0.3 : 0.55;
@@ -379,8 +412,8 @@ function step(dt) {
 
   G.off = Math.abs(G.lat) > ROAD + 0.1 && !G.air;
   const turbo = G.nitro > 0;
-  if (turbo) G.nitro = Math.max(0, G.nitro - dt / 4.6);
-  let top = SPEED * moto.vel;
+  if (turbo) { G.nitro = Math.max(0, G.nitro - dt / 4.6); G.nitroT += dt; }
+  let top = (stage.speed || SPEED) * moto.vel;
   if (turbo) top += 13; if (G.off) top *= 0.72;
   G.v += clamp(top - G.v, -(turbo ? 10 : 20) * dt, (turbo ? 36 : 15) * dt);
   // La moto té direcció pròpia (psi = angle respecte al camí). Mentre gires, el manillar t'ajuda a
@@ -423,6 +456,7 @@ function step(dt) {
 
   if (!G.air && Math.random() < dt * (track.theme.dirt || G.off ? 55 : 9)) dust(turbo ? 3 : 1, turbo);
   if (turbo && Math.random() < dt * 90) flames();
+  if (track.fords.length) wade(dt);
   updateObstacles(dt);
   if (state === 'play') modes(dt);
   if (state === 'play' && G.s >= L) win();
@@ -555,7 +589,7 @@ function settle(won) {
   const before = STAGES.map((_, i) => unlocked(i));
   prog.stars[stage.id] = had.map((h, i) => h || got[i]);
   const bonus = fresh.filter(Boolean).length * 1000; prog.pts += pts + bonus;
-  if (rec) store.set('ghost9.' + stage.id, { len: track.length, d: G.rec });
+  if (rec) store.set('ghost10.' + stage.id, { len: track.length, d: G.rec });
   saveProg();
   const opened = STAGES.filter((_, i) => !before[i] && unlocked(i));
   return (G.res = { won, pts, rec, bonus, got, fresh, opened, crono, miss: G.best - pts, left: Math.max(1, Math.round(track.length - G.s)) });
@@ -574,7 +608,7 @@ function win() {
   big('ARRIBADA!');
 }
 
-const WHY = { vaca: "T'HA ENVESTIT UNA VACA!", arbre: "T'HAS MENJAT UN ARBRE!", cotxe: "T'HA ENVESTIT UN COTXE!", barranc: 'HAS CAIGUT AL BARRANC!', temps: "S'HA ACABAT EL TEMPS!", patrulla: "T'HA ENXAMPAT LA PATRULLA!" };
+const WHY = { vaca: "T'HA ENVESTIT UNA VACA!", arbre: "T'HAS MENJAT UN ARBRE!", cavall: "T'HA ENVESTIT UN CAVALL!", cotxe: "T'HA ENVESTIT UN COTXE!", barranc: 'HAS CAIGUT AL BARRANC!', temps: "S'HA ACABAT EL TEMPS!", patrulla: "T'HA ENXAMPAT LA PATRULLA!" };
 function finish(won) {
   const r = settle(won), i = STAGES.indexOf(stage), next = STAGES[i + 1];
   $('endTitle').textContent = won ? 'HAS ARRIBAT!' : WHY[G.reason] || 'GAME OVER';
@@ -703,7 +737,7 @@ function drawHud(dt) {
   if (stage.mode === 'fuga') { setText('clock', 'PATRULLA ' + Math.max(0, Math.round(G.pat)) + ' m'); $('clock').classList.toggle('low', G.pat < 25); }
   setText('progTxt', stage.dest + ' · ' + (Math.max(0, track.length - G.s) / 1000).toFixed(1).replace('.', ',') + ' km');
   $('progFill').style.width = p * 100 + '%'; $('progBike').style.left = p * 100 + '%';
-  $('turboFill').style.width = (G.nitro || G.boost) * 100 + '%'; $('bT').classList.toggle('ready', G.boost >= 0.3 && !G.nitro); $('bT').classList.toggle('full', G.boost >= 1 && !G.nitro);
+  $('turboFill').style.width = (G.nitro || G.boost) * 100 + '%'; $('bT').classList.toggle('ready', G.boost >= 0.3 && !G.nitro); $('bT').classList.toggle('full', G.boost >= 1 && !G.nitro); $('bT').classList.toggle('stop', G.nitro > 0); setText('turboTxt', G.nitro > 0 ? 'PARAR' : 'TURBO');
   $('wheelieFill').style.transform = `scaleY(${G.stamina.toFixed(3)})`; $('bW').classList.toggle('tired', G.tired);
   document.body.classList.toggle('nitro', G.nitro > 0 && state === 'play');
   G.flash = Math.max(0, G.flash - dt * 2.6); G.heal = Math.max(0, G.heal - dt * 2.2); G.shake = Math.max(0, G.shake - dt * 1.6);
@@ -765,7 +799,7 @@ function tick(dt) {
       if (state === 'win' && G.endT > 5.2) finish(true);
     } else updateObstacles(0);
   }
-  poseBike(dt); poseGhost(G.t); solid.update(dt); fire.update(dt);
+  poseBike(dt); poseGhost(G.t); solid.update(dt); fire.update(dt); aigua.update(dt);
   poseCamera(dt);
   world.update(G.s, camera, time, isHigh() ? (touch ? 9 : 12) : 7);
   if (state === 'play' || state === 'count') audio.engine(state === 'count' ? 3 + Math.abs(Math.sin(time * 5)) * 5 : G.v, (G.nitro > 0 ? 1 : 0) + G.wheelie * 0.3);

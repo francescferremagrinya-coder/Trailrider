@@ -1,6 +1,6 @@
 import * as THREE from '../vendor/three.min.js';
-import { ROAD, clamp, lerp, noise, rng, smooth } from './track.js?v=9';
-import { canvasTexture, glowBasic, mesh, sceneryGeometry, voxMat } from './models.js?v=9';
+import { ROAD, clamp, lerp, noise, rng, smooth } from './track.js?v=10';
+import { canvasTexture, glowBasic, mesh, sceneryGeometry, stickerTexture, voxMat } from './models.js?v=10';
 
 const CH = 60, ROW = 3;
 const LATS = [-250, -170, -115, -80, -56, -40, -28, -20, -14, -9.5, -6.8, -5.2, 5.2, 6.8, 9.5, 14, 20, 28, 40, 56, 80, 115, 170, 250];
@@ -234,11 +234,37 @@ export class World {
     if (st.mode !== 'fuga') this.people(4, 40, 12, 6.2);
     if (st.mode === 'crono') for (const k of [1 / 3, 2 / 3]) this.banner(Math.round(L * k), 'CONTROL', '#f0c020', '#111114', '#111114');
     if (this.name === 'port' || this.name === 'bosc') for (const k of [0.22, 0.55]) this.waterfall(L * k);
+    for (const f of this.track.fords) this.ford(f);
     if (this.name === 'camp') {
       for (const [k, u] of [[0.24, 48], [0.6, -52]]) this.place('xemeneia', L * k, u, u > 0 ? -1.2 : 1.2);
       this.glider = new THREE.Mesh(sceneryGeometry('parapent'), voxMat); this.glider.scale.setScalar(2.2); this.far.add(this.glider);
     }
     if (this.name === 'priorat') for (const [k, u] of [[0.2, -26], [0.5, 24], [0.75, -30]]) this.place('casa' + (1 + (k * 10 | 0) % 3), L * k, u, u > 0 ? Math.PI : 0);
+  }
+
+  // Gual: el torrent travessa la pista i omple el sot
+  ford(f) {
+    const tr = this.track, p = [], t = [], ix = [], y0 = tr.elevation(f); this.waterMat ||= this.riverMaterial();
+    for (let j = 0; j <= 24; j++) {
+      const u = -10 + j * 1.5, w = Math.abs(u) < 7 ? 10 : 10 - Math.min(6.5, (Math.abs(u) - 7) * 1.6), y = y0 + tr.ground(f, u) + 0.36;
+      for (const d of [-w, w]) { tr.pos(f + d, u, _p); p.push(_p.x, y, _p.z); t.push(d > 0 ? 1.4 : 0, -j * 0.16); }
+      if (j < 24) { const a = j * 2; ix.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(t, 2)); g.setIndex(ix); g.computeVertexNormals();
+    const m = new THREE.Mesh(g, this.waterMat); m.receiveShadow = true; this.group.add(m); this.own.push(g); this.waterfall(f);
+    for (const [d, u, k] of [[-11, -7.5, 0.7], [11, -8, 1], [-10, 7.4, 0.8], [10, 7, 0.6], [3, 9, 0.7]]) this.place('rocaGris', f + d, u, d, k);
+  }
+
+  // La furgoneta del cim, amb les enganxines als costats i al darrere
+  kombi(s, u, rot, scale) {
+    const m = this.place('kombi', s, u, rot, scale); m.rotation.z = 0.05;
+    for (const [sd, seed] of [[-1, 77], [1, 4242]]) {
+      const tex = stickerTexture(seed), mat = new THREE.MeshLambertMaterial({ map: tex, alphaTest: 0.5, transparent: true }), geo = new THREE.PlaneGeometry(sd > 0 ? 1.6 : 3.7, 0.7), q = new THREE.Mesh(geo, mat);
+      if (sd > 0) { geo.attributes.uv.array.forEach((v, i, a) => { if (i % 2 === 0) a[i] = v * 0.43; }); }
+      q.position.set(sd * 0.92, 0.82, sd > 0 ? 1.2 : 0); q.rotation.y = sd * Math.PI / 2; m.add(q); this.own.push(tex, mat, geo);
+    }
+    return m;
   }
 
   // Carrer de cases a banda i banda, amb les finestres enceses si és de nit
@@ -277,7 +303,7 @@ export class World {
       case 'tor':
         sign('TOR', '#17181c', '#ffd870', '#c79a3a'); this.street(['casaLlosa1', 'casaLlosa2'], 7, 11.5); this.place('montgarri', L + 140, 10, -0.2, 0.7); this.people(L + 20, L + 90, 12, 5.8); break;
       default:
-        sign('PIC NEGRE', '#1a3a9c', '#ffffff', '#f8d020'); this.place('cim', L + 74, 0, 0.3, 1.5); this.people(L - 10, L + 64, 18, 6);
+        sign('PIC NEGRE', '#1a3a9c', '#ffffff', '#f8d020'); this.place('cim', L + 124, 0, 0.3, 1.7); this.kombi(L + 70, -6.4, -2.3, 1.2); this.people(L - 10, L + 64, 18, 6);
         for (let i = 0; i < 12; i++) this.place('rocaGris', L + 10 + i * 9, i % 2 ? -9 - i : 10 + i, i, 0.8 + (i % 4) * 0.5);
     }
   }

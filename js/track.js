@@ -59,7 +59,7 @@ export const THEMES = {
     grass: [500, 0x5f8a4a, 0x7a9a54, 0x4b7432, 0x98a860], dust: [0x7a746c, 0x948c80, 0x5e5850],
   },
   pic: {
-    ...PORT, dirt: true, prof: 'alta', climb: 0.085, far: 'alta', snow: 0.72, bare: true,
+    ...PORT, dirt: true, prof: 'alta', climb: 0.21, far: 'alta', snow: 0.72, bare: true,
     sky: { top: 0x1c5cb0, mid: 0x6aa6dc, low: 0xdde8ee, sun: 0xffffff }, fog: [70, 620],
     ridges: [0xb4c8dc, 0x90a8c0, 0x7088a0], grass: [420, 0x98a04c, 0xb0ac60, 0x7c8840, 0xc0b878], dust: [0x9a9284, 0xb0a898, 0x7c756a],
   },
@@ -69,13 +69,13 @@ export class Track {
   constructor(stage) {
     this.stage = stage; this.id = stage.id;
     this.theme = THEMES[stage.theme]; this.themeName = stage.theme; this.prof = this.theme.prof;
-    this.length = stage.length;
+    this.length = stage.length; this.fords = (stage.fords || []).map((k) => Math.round(k * stage.length));
     const n = Math.ceil((this.length + 520 - S0) / STEP) + 1;
     this.n = n;
     this.x = new Float32Array(n); this.y = new Float32Array(n); this.z = new Float32Array(n); this.h = new Float32Array(n);
 
     const r = rng(stage.seed), climb = this.theme.climb;
-    let from = 0, to = 0, a = S0, b = 90, side = 1;
+    let rise = 0, from = 0, to = 0, a = S0, b = 90, side = 1;
     for (let i = 0; i < n; i++) {
       const s = S0 + i * STEP;
       if (s > b) {
@@ -95,7 +95,9 @@ export class Track {
         this.z[i] = this.z[i - 1] - Math.cos(this.h[i]) * STEP;
       }
       const wave = smooth((s - 40) / 200) * (1 - smooth((s - this.length + 260) / 200));
-      this.y[i] = climb * clamp(s, 0, this.length) + wave * (this.prof === 'camp'
+      rise += climb * STEP * smooth((s + 5) / 90) * (1 - smooth((s - this.length + 90) / 90));
+      const dip = this.fords.reduce((q, f) => q + 1.3 * Math.exp(-(((s - f) / 15) ** 2)), 0);
+      this.y[i] = rise - dip + wave * (this.prof === 'camp'
         ? Math.sin(s / 88) * 4.2 + Math.sin(s / 37 + 1) * 1.1
         : Math.sin(s / 95) * 3 + Math.sin(s / 41 + 2) * 0.8);
     }

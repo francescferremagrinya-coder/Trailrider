@@ -47,6 +47,8 @@ export const sfx = {
   mult: (n) => { const f = 392 * 1.122 ** n; tone(f, f, 0.08, 'square', 0.09); tone(f * 1.5, f * 1.5, 0.16, 'square', 0.09, 0.07); },
   full: () => { tone(660, 660, 0.09, 'square', 0.09); tone(990, 990, 0.2, 'square', 0.09, 0.1); }, lose: () => tone(330, 110, 0.35, 'square', 0.09),
   siren: (up, v) => tone(up ? 720 : 540, up ? 760 : 520, 0.4, 'triangle', 0.03 + v * 0.1),
+  splash: () => { burst(0.9, 2600, 0.55); burst(0.5, 700, 0.4); }, shot: () => { burst(0.35, 3200, 0.7); burst(0.9, 420, 0.5); }, neigh: () => { tone(900, 620, 0.5, 'sawtooth', 0.07); tone(1100, 480, 0.7, 'square', 0.04, 0.12); },
+  cut: () => tone(700, 180, 0.22, 'triangle', 0.12),
   brush: () => burst(0.14, 2200, 0.16),
   crash: () => { burst(1.1, 2600, 0.7); tone(240, 30, 0.9, 'sawtooth', 0.2); },
   moo: () => { tone(170, 105, 0.9, 'sawtooth', 0.12, 0.25); }, horn: () => { tone(415, 410, 0.5, 'square', 0.07); tone(520, 515, 0.5, 'square', 0.07); }, bell: () => { tone(1900, 1850, 0.25, 'sine', 0.14); tone(1900, 1850, 0.3, 'sine', 0.14, 0.14); },

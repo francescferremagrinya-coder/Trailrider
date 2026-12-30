@@ -10,7 +10,7 @@
 <title>Trailrider.cat</title>
 <link rel="icon" href="assets/logo.png">
 <link rel="preload" href="assets/press-start-2p-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/style.css?v=9">
+<link rel="stylesheet" href="css/style.css?v=10">
 <link rel="modulepreload" href="vendor/three.min.js">
 </head>
 <body data-state="load">
@@ -26,13 +26,14 @@
   <div id="clock"></div>
   <div id="warn" role="status"></div>
 </div>
+<div id="wet"></div>
 <div id="hint" role="status"></div>
 <div id="pops"></div>
 <div id="big"></div>
 
 <div id="pads">
   <div class="pad" id="padL"><button class="btn" id="bL" aria-label="Esquerra">&#9664;</button><button class="btn" id="bR" aria-label="Dreta">&#9654;</button></div>
-  <div class="pad" id="padR"><button class="btn" id="bT"><i id="turboFill"></i><span>TURBO</span></button><button class="btn" id="bW"><i id="wheelieFill"></i><span>WHEELIE</span></button></div>
+  <div class="pad" id="padR"><button class="btn" id="bT"><i id="turboFill"></i><span id="turboTxt">TURBO</span></button><button class="btn" id="bW"><i id="wheelieFill"></i><span>WHEELIE</span></button></div>
 </div>
 
 <div id="top">
@@ -47,7 +48,7 @@
     <button class="go" id="mapBtn">JUGAR</button>
     <button class="go two" id="garBtn">GARATGE</button>
     <button class="alt" id="optBtn">OPCIONS</button>
-    <small id="ver">versió 9</small>
+    <small id="ver">versió 10</small>
   </nav>
 </section>
 
@@ -97,6 +98,6 @@
 
 <div id="fatal" hidden></div>
 <audio id="bgm" src="assets/music.mp3" loop preload="auto" playsinline></audio>
-<script type="module" src="js/main.js?v=9"></script>
+<script type="module" src="js/main.js?v=10"></script>
 </body>
 </html>

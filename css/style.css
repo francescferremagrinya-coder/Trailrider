@@ -149,3 +149,6 @@ header{display:flex;align-items:center;gap:16px;width:100%;padding-right:56px}he
   #clock{top:calc(var(--t) + 142px)}[data-mode] #warn{top:calc(var(--t) + 182px)}
 }
 .star,.stars b,#endStars b{font-family:Arial,"Segoe UI Symbol",sans-serif;font-style:normal}.stars{font-size:25px;line-height:1}#endStars b{font-size:23px;line-height:1}.star{font-size:17px;line-height:.6}
+#bT.stop{color:#fff;border-color:#fff;text-shadow:0 2px 0 #000}[data-state] #pads #bT.stop{opacity:1}
+#wet{position:absolute;inset:0;pointer-events:none;opacity:0;background:radial-gradient(circle at 18% 30%,#e4f6ffcc 0 14px,transparent 16px),radial-gradient(circle at 74% 22%,#e4f6ffb0 0 22px,transparent 25px),radial-gradient(circle at 42% 14%,#e4f6ffa0 0 9px,transparent 11px),radial-gradient(circle at 88% 58%,#e4f6ffa8 0 16px,transparent 19px),radial-gradient(circle at 8% 66%,#e4f6ffa8 0 24px,transparent 28px),radial-gradient(circle at 60% 48%,#e4f6ff80 0 8px,transparent 10px),radial-gradient(circle at 30% 78%,#e4f6ff90 0 12px,transparent 14px)}
+#wet.on{animation:wet 1.3s ease-in}@keyframes wet{0%{opacity:0}8%{opacity:1}100%{opacity:0;transform:translateY(9%)}}

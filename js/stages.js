@@ -1,5 +1,6 @@
 // Fases de la carrera, de menys a més difícils. Les pistes s'inspiren en llocs reals; el traçat no és el real.
 // La velocitat és la mateixa a totes; la dificultat puja amb les corbes, els obstacles i l'ajuda al manillar.
+// speed: només si la fase en vol una de pròpia (el Pic Negre és més lent perquè és més tècnic)
 // hard: proporció de corbes fortes · R: radi de les fortes (m) · swing: amplitud · ease: ajuda en deixar anar el manillar
 // gap: metres entre obstacles · deadly: proporció de mortals · pair: probabilitat que surtin en parella
 // goals: les estrelles 2 i 3 (la primera és arribar) · need: estrelles per obrir la fase
@@ -17,10 +18,10 @@ export const STAGES = [
     intro: 'Pista de bosc vora la Noguera Pallaresa. Boira, roques i bestiar.', goals: [['jumps', 4], ['lost', 1]] },
   { id: 'bonaigua', name: 'Port de la Bonaigua', sub: 'Port de muntanya', theme: 'port', finish: 'bonaigua', dest: 'PORT DE LA BONAIGUA', length: 2800, seed: 20720815, hard: 0.65, R: 46, swing: 1, ease: 0.35, gap: 62, deadly: 0.15, pair: 0.8, need: 7,
     intro: 'Cotxes de cara i el barranc a la dreta.', goals: [['close', 3], ['score', 14000]] },
-  { id: 'tor', name: 'Contrabandistes', sub: 'Port de Cabús > Tor', theme: 'nit', finish: 'tor', dest: 'TOR', length: 2900, seed: 2302, hard: 0.75, R: 42, swing: 1.05, ease: 0.25, gap: 57, deadly: 0.15, pair: 0.9, need: 10, mode: 'fuga',
+  { id: 'tor', name: 'Contrabandistes', sub: 'Port de Cabús > Tor', theme: 'nit', finish: 'tor', dest: 'TOR', length: 2900, seed: 2302, hard: 0.75, R: 42, swing: 1.05, ease: 0.25, gap: 57, deadly: 0.15, pair: 0.9, need: 10, mode: 'fuga', fords: [0.3, 0.68], guards: [[0.2, -1], [0.5, 1], [0.84, -1]],
     intro: 'De nit, carregat de fardells i amb la patrulla al darrere. No afluixis.', goals: [['bales', 8], ['lost', 1]] },
-  { id: 'picnegre', name: 'Pic Negre', sub: 'Andorra · només per a valents', theme: 'pic', finish: 'pic', dest: 'PIC NEGRE', length: 3000, seed: 26420, hard: 0.9, R: 38, swing: 1.1, ease: 0.15, gap: 46, deadly: 0.18, pair: 1, need: 14,
-    intro: 'Sense barrera, sense arbres i sense perdó. Fins al cim.', goals: [['mult', 10], ['lost', 2]] },
+  { id: 'picnegre', name: 'Pic Negre', sub: 'Andorra · només per a valents', theme: 'pic', finish: 'pic', dest: 'PIC NEGRE', length: 2500, seed: 26420, hard: 0.95, R: 26, swing: 1.2, ease: 0.15, gap: 44, deadly: 0.16, pair: 0.7, speed: 38, need: 14,
+    intro: 'Pujada dura, revolts tancats i sense barrera. A dalt t\'espera la furgoneta.', goals: [['mult', 10], ['lost', 2]] },
 ];
 export const goalText = ([k, n]) => ({
   jumps: n === 1 ? 'Fes un salt' : `Fes ${n} salts`, lost: n ? `Perd com a molt ${n} ${n === 1 ? 'vida' : 'vides'}` : 'No perdis cap vida',
@@ -32,6 +33,7 @@ export const MOTOS = [
   { id: 'tenere', name: 'Ténéré 660 del 2009', info: 'La de tota la vida', cost: 0, vel: 1, gir: 1, turbo: 1, vides: 7, paint: {} },
   { id: 'rally', name: 'Ténéré Rally', info: 'Blava, com les del desert', cost: 15000, vel: 1.05, gir: 1, turbo: 1.05, vides: 7, paint: { white: 0x1d4fae, red: 0xf6c21c, grey: 0x16386f } },
   { id: 'expe', name: 'Ténéré Expedició', info: 'Maletes i més vides', cost: 35000, vel: 0.98, gir: 0.96, turbo: 1, vides: 9, paint: { white: 0xc9b083, red: 0x7a3a1c }, kit: 'maletes' },
+  { id: 'ktm', name: 'KTM 1290 Adventure R', info: 'Del 2021, blava i taronja. Una bèstia', cost: 50000, vel: 1.1, gir: 1.02, turbo: 1.3, vides: 7, paint: { white: 0x17409a, red: 0xff6a10, frame: 0x1a1b1e, greyHi: 0x2c2f34, grey: 0x24272c }, kit: 'ktm' },
   { id: 'enduro', name: 'Enduro 450', info: 'Lleugera i nerviosa', cost: 60000, vel: 1, gir: 1.18, turbo: 1.2, vides: 6, paint: { white: 0xf2f4f4, red: 0xf26a12, grey: 0xf26a12 }, kit: 'enduro' },
   { id: 'contra', name: 'La Contrabandista', info: 'Negra nit. Cal acabar la fase de Tor', cost: 90000, after: 'tor', vel: 1.08, gir: 1.06, turbo: 1.25, vides: 7, paint: { white: 0x202226, red: 0xc79a3a, grey: 0x131416 }, kit: 'fardells' },
 ];
