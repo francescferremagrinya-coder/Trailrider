@@ -1,6 +1,6 @@
 import * as THREE from '../vendor/three.min.js';
-import { ROAD, clamp, lerp, noise, rng, smooth } from './track.js?v=35';
-import { canvasTexture, glowBasic, makeBike, mesh, sceneryGeometry, stickerTexture, voxMat } from './models.js?v=35';
+import { ROAD, clamp, lerp, noise, rng, smooth } from './track.js?v=36';
+import { canvasTexture, glowBasic, makeBike, mesh, sceneryGeometry, stickerTexture, voxMat } from './models.js?v=36';
 
 const CH = 60, ROW = 3;
 const LATS = [-250, -170, -115, -80, -56, -40, -28, -20, -14, -9.5, -6.8, -5.2, 5.2, 6.8, 9.5, 14, 20, 28, 40, 56, 80, 115, 170, 250];
@@ -340,7 +340,7 @@ export class World {
   llessui() {
     const tr = this.track, { est, coll } = tr.real, up = tr.tilt(est, 1) > 0 ? 1 : -1, out = -up, S = est + 6;
     for (const t of tr.tunnels || []) this.tunnel(...t);
-    this.post(70, 8, ['ESTACIÓ', "D'ESQUÍ"], 3.6, 1.5, '#1c4a8c', '#ffffff', 2.4); this.post(S - 46, out * 7.6, ['TANCAT'], 2.4, 0.8, '#b01818', '#ffffff', 1.9); this.post(coll + 6, -8, ['COLL DEL', 'TRIADOR'], 3.6, 1.5, '#6a3c1c', '#ffffff', 2.4);
+    this.post(212, 8, ['ESTACIÓ', "D'ESQUÍ"], 3.6, 1.5, '#1c4a8c', '#ffffff', 2.4); this.post(S - 46, out * 7.6, ['TANCAT'], 2.4, 0.8, '#b01818', '#ffffff', 1.9); this.post(coll + 6, -8, ['COLL DEL', 'TRIADOR'], 3.6, 1.5, '#6a3c1c', '#ffffff', 2.4);
     const casa = this.place('estacio', S, out * 23, out > 0 ? Math.PI : 0); casa.position.y = tr.elevation(S);
     // panells pintats: el cartell de la teulada i el mural de la façana lateral
     const panel = (s, u, y, w, h, ry, draw, both) => {
@@ -355,6 +355,7 @@ export class World {
     panel(S, out * 18.1, 11, 21, 2.5, face, old('#17427c', '#f4efe0', ['ESTACIÓ DE LLESSUI'], 50));
     for (const z of [-9, -3, 3, 9]) { const g = new THREE.BoxGeometry(0.2, 2.6, 0.2), m = new THREE.Mesh(g, voxMat2(this)); tr.pos(S + z, out * 18.4, m.position); m.position.y = tr.elevation(S) + 10.6; this.group.add(m); this.own.push(g); }
     const mural = panel(S, 0, 0, 8.2, 4.4, 0, old('', '#b8321e', ['LLESSUI', 'ESQUÍ'], 76)); casa.add(mural); mural.position.set(0, 5.4, out < 0 ? 13.08 : -13.08); mural.rotation.y = out < 0 ? 0 : Math.PI;
+    const wire = new THREE.BoxGeometry(0.07, 0.07, 1), wm = new THREE.MeshLambertMaterial({ color: 0x2e2a28 }); this.own.push(wire, wm);
     // enganxines de motoristes
     const WORDS = ['TRAIL', 'GAS!', 'LLESSUI', '660', 'PALLARS', 'A FONS', 'FANG', 'RUTA', 'TRIADOR', 'CIMS', 'MOTO', 'PIRINEU', 'VINT-I-U', 'KM 0', 'RODA'], COLS = ['#e8c020', '#d83a2a', '#f4f0e6', '#2a86c8', '#3aa050', '#141416', '#f07820', '#d84a90'];
     const stickers = (seed) => (g, W, H) => {
@@ -367,16 +368,26 @@ export class World {
     };
     // cadira aturada, amb el respatller ple d'enganxines cap a qui arriba
     let nc = 0;
-    const chair = (s, u, y, rot = 0, tilt = 0) => {
-      const o = this.place('cadira', s, u, Math.PI + rot, 1.25); o.position.y = tr.elevation(s) + y; o.rotation.z = tilt; nc++;
+    this.seat = (n, long) => {
+      const o = new THREE.Mesh(sceneryGeometry('cadira'), voxMat); o.castShadow = true;
       const T = (this.stick ||= [1, 2, 3, 4].map((k) => { const t = canvasTexture(320, 136, stickers(k * 77)), m = new THREE.MeshLambertMaterial({ map: t, transparent: true, alphaTest: 0.4 }); this.own.push(t, m); return m; })), g = this.stickGeo ||= new THREE.PlaneGeometry(2.04, 0.84);
-      for (const [z, ry] of [[0.45, 0], [0.27, Math.PI]]) { const q = new THREE.Mesh(g, T[nc % 4]); q.position.set(0, 0.97, z); q.rotation.y = ry; o.add(q); } this.own.push(g);
-      return o;
+      for (const [z, ry] of [[0.45, 0], [0.27, Math.PI]]) { const q = new THREE.Mesh(g, T[n]); q.position.set(0, 0.97, z); q.rotation.y = ry; o.add(q); } this.own.push(g);
+      const G = new THREE.Group(); o.rotation.y = Math.PI; o.scale.setScalar(1.12); o.position.y = 0.35; G.add(o);
+      const pole = this.poleGeo ||= new THREE.BoxGeometry(0.12, 1, 0.12), pm = this.poleMat ||= new THREE.MeshLambertMaterial({ color: 0x7a4a2c }), P = new THREE.Mesh(pole, pm), len = long ? 2.4 : 0.6; P.scale.y = len; P.position.set(0, 4 + len / 2, 0); G.add(P); this.own.push(pole, pm);
+      return G;
     };
+    const chair = (s, u, y, rot = 0, tilt = 0) => { const o = this.seat(nc++ % 4); tr.pos(s, u, o.position); o.position.y = tr.elevation(s) + y - 0.35; o.rotation.set(0, rot - tr.heading(s), tilt); o.children[1].visible = false; this.group.add(o); return o; };
+    // cable que creua la pista, amb un pal a cada banda, d'on pengen les cadires que cal passar
+    const span = (s, H) => {
+      const ends = [-1, 1].map((sd) => { const u = sd * 8.2, m = this.place('pilona', s, u, 0, H / 9.2); m.position.y = tr.elevation(s); m.scale.set(0.75, H / 9.2, 0.9); const v = new THREE.Vector3(); tr.pos(s, u, v); v.y += H; return v; });
+      const m = new THREE.Mesh(wire, wm); m.position.lerpVectors(ends[0], ends[1], 0.5); m.lookAt(ends[1]); m.scale.set(1.4, 1.4, ends[0].distanceTo(ends[1])); this.group.add(m);
+    };
+    for (const [s] of this.track.stage.rows) span(s, 4.7); for (const s of this.track.stage.swings) span(s, 6.6);
+    // el poble: cases de pissarra a banda i banda i l'església
+    for (let k = 0; k < 20; k++) { const s = -34 + Math.floor(k / 2) * 23 + (k % 2) * 9, sd = k % 2 ? 1 : -1; if (k === 13) this.place('montgarri', s + 6, 17, -0.25, 0.75); else if (k !== 15) this.place('casaLlosa' + (1 + (k * 7 + 3) % 5 % 2), s, sd * (12 + (k * 5) % 3), sd > 0 ? Math.PI : 0, 0.85 + (k * 3 % 4) * 0.07, -0.3); }
     // capçal a la plaça i cable que travessa la pista i puja muntanya amunt
     const h0 = tr.heading(S + 24), A = new THREE.Vector3(), B = new THREE.Vector3(), P = [], cap = this.place('capcal', S + 22, out * 15, Math.PI / 2); P.push(cap.position.clone().setY(cap.position.y - 4.3));
     for (let k = 0; k < 7; k++) { const u = up * (12 + k * 20); if (Math.abs(tr.reach(S + 22, u) - u) > 0.1) break; P.push(this.place('pilona', S + 22, u, Math.PI / 2, 1.15).position.clone()); }
-    const wire = new THREE.BoxGeometry(0.07, 0.07, 1), wm = new THREE.MeshLambertMaterial({ color: 0x2e2a28 }); this.own.push(wire, wm);
     for (let k = 0; k + 1 < P.length; k++) for (const sd of [-2.4, 2.4]) for (let q = 0; q < 6; q++) {
       const at = (t, o) => { o.lerpVectors(P[k], P[k + 1], t); o.y += (k ? 10.6 : lerp(9, 10.6, t)) - Math.sin(t * Math.PI) * 1.2; o.x += Math.sin(h0) * sd; o.z -= Math.cos(h0) * sd; return o; };
       at(q / 6, A); at((q + 1) / 6, B); const m = new THREE.Mesh(wire, wm); m.position.lerpVectors(A, B, 0.5); m.lookAt(B); m.scale.z = A.distanceTo(B); this.group.add(m);
@@ -679,16 +690,16 @@ export class World {
 
   scatter(chunk, i) {
     const tr = this.track, r = rng(i * 7919 + 13), s0 = i * CH, lists = {}, L = tr.length;
-    const put = (name, s, u, sc = 1, rot = r() * 6.28) => Math.abs(tr.reach(s, u) - u) < 0.01 && (lists[name] ||= []).push([s, u, sc, rot]);
+    const put = (name, s, u, sc = 1, rot = r() * 6.28, dy) => Math.abs(tr.reach(s, u) - u) < 0.01 && (lists[name] ||= []).push(dy ? [s, u, sc, rot, dy] : [s, u, sc, rot]);
     const side = () => (r() < 0.5 ? -1 : 1), away = (min, max) => min + (max - min) * r() ** 1.6;
     const town = s0 + CH > L - 20;
     if (tr.side) {
       // avets on hi ha bosc de debò; més amunt, prat, pissarra i flors
-      const clear = (s, u) => !tr.tunnelAt(s - 4) && !tr.tunnelAt(s + 4) || Math.abs(u) > 20, ok = (n, s, u, k, q) => clear(s, u) && !(Math.abs(s - tr.real.est) < 48 && Math.abs(u) < 34) && put(n, s, u, k, q), alt = s0 / L;
+      const clear = (s, u) => !tr.tunnelAt(s - 4) && !tr.tunnelAt(s + 4) || Math.abs(u) > 20, ok = (n, s, u, k, q) => clear(s, u) && !(Math.abs(s - tr.real.est) < 48 && Math.abs(u) < 34) && put(n, s, u, k, undefined, q), alt = s0 / L;
       if (!town) for (let k = 0; k < 46; k++) { const s = s0 + r() * CH, u = side() * away(10.5, 120); if (tr.wood(s, u) ? r() < 0.85 : r() < 0.10 * (1 - alt * 1.3)) ok(r() < 0.85 ? 'fir' : 'pi', s, u, 0.6 + r() * 0.65); }
-      for (let k = 0; k < 14; k++) ok('rocaPissarra', s0 + r() * CH, side() * away(7.6, 70), 0.25 + r() * r() * 1.7);
-      for (let k = 0; k < 10; k++) ok(r() < 0.6 ? 'flor' : 'mata', s0 + r() * CH, side() * away(7, 30), 0.4 + r() * 0.5);
-      for (const [x, z, size, ang, hs] of tr.real.houses) if (Math.floor(hs / CH) === i && Math.abs(hs - tr.real.est) > 60) {
+      for (let k = 0; k < 14; k++) { const s = s0 + r() * CH, u = side() * away(8.4, 70), z = 0.25 + r() * r() * 1.7; ok('rocaPissarra', s, u, z, -0.55 * z); }
+      for (let k = 0; k < 10; k++) ok(r() < 0.6 ? 'flor' : 'mata', s0 + r() * CH, side() * away(8, 30), 0.4 + r() * 0.5, -0.3);
+      for (const [x, z, size, ang, hs] of tr.real.houses) if (Math.floor(hs / CH) === i && hs > 240 && Math.abs(hs - tr.real.est) > 60) {
         tr.pos(hs, 0, _p); const h = tr.heading(hs), dx = x - _p.x, dz = z - _p.z, u = dx * Math.cos(h) + dz * Math.sin(h), s = hs + dx * Math.sin(h) - dz * Math.cos(h), t = 'casaLlosa' + (1 + Math.abs(size + hs) % 2), w = Math.sign(u) * Math.max(Math.abs(u), 12.5);
         for (const l of Object.values(lists)) for (let k = l.length - 1; k >= 0; k--) if (Math.abs(l[k][0] - s) < 9 && Math.abs(l[k][1] - w) < 9) l.splice(k, 1);
         (lists[t] ||= []).push([s, w, clamp(size / 11, 0.8, 1.15), w > 0 ? Math.PI : 0, -0.8]);

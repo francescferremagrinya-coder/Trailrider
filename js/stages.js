@@ -1,4 +1,4 @@
-import { LOCALE, tr, trList } from './i18n.js?v=35';
+import { LOCALE, tr, trList } from './i18n.js?v=36';
 
 // Fases de la carrera, de menys a més difícils. Les pistes s'inspiren en llocs reals; el traçat no és el real.
 // La velocitat és la mateixa a totes; la dificultat puja amb les corbes, els obstacles i l'ajuda al manillar.
@@ -29,6 +29,8 @@ export const STAGES = [
     intro: 'La N-240 de veritat, revolt a revolt. A fons!', goals: [['time', 115], ['time', 100]] },
   // La pista sencera de veritat, a escala (llessui.js). els revolts, més oberts que els reals
   { id: 'llessui', name: 'Llessui', sub: 'Llessui > Pas de la Mainera', theme: 'llessui', finish: 'mainera', dest: 'PAS DE LA MAINERA', length: 3446, real: true, seed: 1987, hard: 1, R: 42, swing: 1, ease: 0.3, gap: 84, deadly: 0.1, pair: 0.4, need: 9, extra: true, speed: 37, pay: 0.7,
+    // files de telecadires [on, centre del pas], la cadira que es balanceja i els tolls [on, posició]
+    rows: [[1000, 0.7], [1795, 0], [2480, -0.7]], swings: [1300], pools: [[2562, 1.5], [2700, -1.4], [2838, 1.1]],
     intro: 'Paret a una banda i timba a l\'altra. No miris avall!', goals: [['lost', 2], ['time', 100]] },
   { id: 'tor', name: 'Contrabandistes', sub: 'Port de Cabús > Tor', theme: 'nit', finish: 'tor', dest: 'TOR', length: 2900, seed: 2302, hard: 0.75, R: 42, swing: 1.05, ease: 0.25, gap: 57, deadly: 0.15, pair: 0.9, need: 10, mode: 'fuga', fords: [0.3, 0.68], guards: [[0.2, -1], [0.5, 1], [0.84, -1]],
     intro: 'De nit, carregat de fardells i amb la patrulla al darrere. No afluixis.', goals: [['bales', 8], ['lost', 1]] },
