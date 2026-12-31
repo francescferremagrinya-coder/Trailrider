@@ -1,6 +1,6 @@
 // Rànquing públic: jugador, enviament de partides i consultes
-import { tr } from './i18n.js?v=30';
-import { ONLINE } from './config.js?v=30';
+import { tr } from './i18n.js?v=31';
+import { ONLINE } from './config.js?v=31';
 
 export const online = !!(ONLINE.url && ONLINE.key);
 const get = (k, d) => { try { return JSON.parse(localStorage.getItem('trailrider.' + k)) ?? d; } catch { return d; } };
