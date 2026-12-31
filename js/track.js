@@ -1,6 +1,6 @@
 import * as THREE from '../vendor/three.min.js';
-import LILLA from './lilla.js?v=34';
-import LLESSUI from './llessui.js?v=34';
+import LILLA from './lilla.js?v=35';
+import LLESSUI from './llessui.js?v=35';
 
 export const ROAD = 4.6;       // mitja amplada de la calçada (m)
 const V = new THREE.Vector3(), STEP = 2, S0 = -120, NONE = {};
@@ -94,7 +94,7 @@ function decode(id) {
   const d = id === 'llessui' ? LLESSUI : LILLA, [S, nx, ny, x0, y0] = d.g, dn = new Int16Array(bytes(d.n).buffer), n = dn.length / 3 + 1, nod = new Float32Array(n * 3), first = new Int16Array(bytes(d.f0).buffer), dh = new Int8Array(bytes(d.h).buffer), H = new Float32Array(nx * ny);
   let c = d.n0.slice(); for (let i = 0; i < n; i++) { if (i) c = c.map((v, k) => v + dn[(i - 1) * 3 + k]); for (let k = 0; k < 3; k++) nod[i * 3 + k] = c[k] / 100; }
   for (let j = 0; j < ny; j++) { let q = first[j]; for (let i = 0; i < nx; i++) { q += dh[j * nx + i]; H[j * nx + i] = q / 4; } }
-  return (relief[id] = { S, nx, ny, x0, y0, H, nod, n, wood: bytes(d.w), far: { S: d.l[0], nx: d.l[1], ny: d.l[2], x0: d.l[3], y0: d.l[4], h: new Int16Array(bytes(d.lh).buffer), c: new Uint16Array(bytes(d.lc).buffer) }, houses: d.c, km: d.km, coll: d.coll, est: d.est && d.est - 88 }); // l'estació, a la recta abans de la paella
+  return (relief[id] = { S, nx, ny, x0, y0, H, nod, n, wood: bytes(d.w), far: { S: d.l[0], nx: d.l[1], ny: d.l[2], x0: d.l[3], y0: d.l[4], h: new Int16Array(bytes(d.lh).buffer), c: new Uint16Array(bytes(d.lc).buffer) }, houses: d.c, km: d.km, coll: d.coll, est: d.est && d.est - 131 }); // l'estació, a la recta abans de la paella
 }
 const TARMAC = [0x9a9a9c, 0xb4b4b6, 0x868688], TRAIL = 2.7;
 
@@ -188,8 +188,8 @@ export class Track {
     const a = Math.abs(u), sd = Math.sign(u), d = this.tilt(s, sd), rel = this.relief(this.pos(s, u, V).x, V.z) - this.elevation(s), tn = this.tunnelAt(s);
     const flat = smooth((s - this.length + 40) / 50) * (1 - smooth((a - 20) / 22)), soft = smooth(Math.abs(d) / 2);
     let h, t;
-    if (d >= 0) { const w = (0.7 + d * 0.38) * (0.75 + noise(s * 0.11, sd * 9) * 0.5); h = Math.max(rel, Math.min(5.2, w) * soft + Math.max(0, a - 6.8) * 0.3 * soft); t = smooth((a - 5.3) / 1.35); }
-    else { h = Math.min(rel * 1.3, (-1 + d * 0.25) * soft) - 6 * soft * smooth((a - 6.5) / 7) * (1 - smooth((a - 45) / 70)); t = smooth((a - 5.7) / 2.4); }
+    if (d >= 0) { const w = (0.7 + d * 0.38) * (0.75 + noise(s * 0.11, sd * 9) * 0.5); h = Math.max(rel, (Math.min(5.2, w) + Math.max(0, a - 6.8) * 0.3) * soft * (1 - smooth((a - 11) / 16))); t = smooth((a - 6.1) / 1.35); }
+    else { h = Math.min(rel * 1.3, (-1 + d * 0.25) * soft) - 6 * soft * smooth((a - 8) / 7) * (1 - smooth((a - 45) / 70)); t = smooth((a - 7.8) / 2.6); } // marge per poder corregir abans de la timba
     h *= 1 - Math.max(flat, d > 0.2 ? 0 : this.yard(s) * (1 - smooth((a - 30) / 26)));
     if (tn && (tn[2] !== 'galeria' || d >= 0)) { h = Math.max(h, 11 + noise(s * 0.2, u * 0.2) * 1.8 - Math.max(0, a - 4) * 0.45 - Math.max(0, a - 12) * 1.2); t = smooth((a - 5.3) / 1.3); }
     return t * h;

@@ -1,5 +1,5 @@
 import * as THREE from '../vendor/three.min.js';
-import { Vox } from './voxel.js?v=34';
+import { Vox } from './voxel.js?v=35';
 
 export const voxMat = new THREE.MeshLambertMaterial({ vertexColors: true });
 export const glowBasic = new THREE.MeshBasicMaterial({ vertexColors: true });
@@ -831,6 +831,13 @@ const stationVox = () => {
   return v;
 };
 const RUST = [0x8a4a2a, 0x9c5a34, 0x74401f, 0x6f6a5e];
+// Capçal del telecadira: la roda grossa rovellada i la caseta del motor
+const terminalVox = () => {
+  const v = new Vox(0.2), c = (x, y, z) => pick(RUST, rnd(Math.floor(x * 3), Math.floor(y * 2), Math.floor(z * 3)));
+  v.box(-0.5, -1.5, -0.5, 0.5, 5.4, 0.5, c).box(-1.4, -1.5, -1.4, 1.4, 0.4, 1.4, 0x9a958a).box(-0.4, 5.2, -3.2, 0.4, 5.7, 3.2, c);
+  v.fill(-2.4, 4.4, -2.4, 2.4, 4.9, 2.4, (x, y, z) => { const r = Math.hypot(x, z); return r > 1.9 && r < 2.4 || r < 0.6 || r < 2 && (Math.abs(x) < 0.16 || Math.abs(z) < 0.16); }, (x, y, z) => (Math.hypot(x, z) > 2.2 ? 0x2a2a2c : 0xb8902a));
+  return v;
+};
 const pylonVox = () => {
   const v = new Vox(0.16), c = (x, y, z) => pick(RUST, rnd(Math.floor(x * 4), Math.floor(y * 2), Math.floor(z * 4)));
   v.box(-0.24, -2, -0.24, 0.24, 9, 0.24, c).box(-2.4, 8.7, -0.16, 2.4, 9.05, 0.16, c).box(-0.7, -2, -0.7, 0.7, 0.25, 0.7, 0x8e8a80);
@@ -838,9 +845,11 @@ const pylonVox = () => {
   for (let y = 0.8; y < 8.4; y += 0.64) v.box(0.24, y, -0.24, 0.42, y + 0.12, 0.24, 0x4a4640);
   return v;
 };
-const chairVox = () => new Vox(0.08).box(-0.05, 0.5, -0.05, 0.05, 2.6, 0.05, 0x7a4a2c).box(-0.62, 0, -0.3, 0.62, 0.1, 0.24, 0xa83c24).box(-0.62, 0.1, 0.18, 0.62, 0.62, 0.28, 0xc05030).box(-0.66, 0, -0.34, -0.56, 0.5, 0.28, 0x6a4028).box(0.56, 0, -0.34, 0.66, 0.5, 0.28, 0x6a4028).box(-0.6, 0.45, 0.2, 0.6, 0.55, 0.3, 0x6a4028);
+const chairVox = () => new Vox(0.08).box(-0.06, 0.9, 0.3, 0.06, 3.4, 0.42, 0x7a4a2c).box(-0.06, 3.3, -0.1, 0.06, 3.42, 0.42, 0x7a4a2c)
+  .box(-1.05, 0.42, -0.42, 1.05, 0.54, 0.36, (x) => (Math.floor((x + 2) * 4) % 2 ? 0x8a3020 : 0xa83c24)).box(-1.05, 0.54, 0.3, 1.05, 1.4, 0.42, 0xc05030)
+  .box(-1.16, 0.1, -0.46, -1.05, 1.44, 0.44, 0x5c4a3c).box(1.05, 0.1, -0.46, 1.16, 1.44, 0.44, 0x5c4a3c).box(-1.16, 0.9, -0.5, 1.16, 1, -0.42, 0x6a5444).box(-0.9, 0, -0.62, 0.9, 0.1, -0.44, 0x6a5444);
 const SCENERY = {
-  estacio: stationVox, pilona: pylonVox, cadira: chairVox, rocaPissarra: (rockVox([0x544e4c, 0x6c6460, 0x857a70, 0x9c9082])),
+  estacio: stationVox, pilona: pylonVox, capcal: terminalVox, cadira: chairVox, rocaPissarra: (rockVox([0x544e4c, 0x6c6460, 0x857a70, 0x9c9082])),
   fir: (firVox(false)), firSnow: (firVox(true)), pi: (umbrellaVox), olivera: (oliveVox), xiprer: (cypressVox),
   vinya: (vineVox), mata: (shrubVox), flor: (alpineVox),
   roca: (rockVox([0x7a5a3a, 0x96724a, 0xb08a5c, 0xc8a472])), rocaGris: (rockVox([0x55585c, 0x6e7276, 0x8a8e90, 0xa8acac])),

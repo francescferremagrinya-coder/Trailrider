@@ -1,6 +1,6 @@
 import * as THREE from '../vendor/three.min.js';
-import { ROAD, clamp, lerp, noise, rng, smooth } from './track.js?v=34';
-import { canvasTexture, glowBasic, mesh, sceneryGeometry, stickerTexture, voxMat } from './models.js?v=34';
+import { ROAD, clamp, lerp, noise, rng, smooth } from './track.js?v=35';
+import { canvasTexture, glowBasic, makeBike, mesh, sceneryGeometry, stickerTexture, voxMat } from './models.js?v=35';
 
 const CH = 60, ROW = 3;
 const LATS = [-250, -170, -115, -80, -56, -40, -28, -20, -14, -9.5, -6.8, -5.2, 5.2, 6.8, 9.5, 14, 20, 28, 40, 56, 80, 115, 170, 250];
@@ -67,6 +67,7 @@ void main(){ vec3 n = normalize(d); float y = max(n.y, 0.0);
   gl_FragColor = vec4(c, 1.0);
   #include <colorspace_fragment>
 }`;
+const voxMat2 = (w) => { const m = w.ironMat ||= new THREE.MeshLambertMaterial({ color: 0x74503a }); w.own.push(m); return m; };
 const rnd01 = (a, b, c) => { const n = Math.sin(a * 12.9 + b * 78.2 + c * 37.7) * 43758.5; return n - Math.floor(n); };
 const raw = (hex) => new THREE.Vector3((hex >> 16 & 255) / 255, (hex >> 8 & 255) / 255, (hex & 255) / 255);
 
@@ -202,7 +203,7 @@ export class World {
     make(pos, cs, rd, ix);
     const n = R.length, rp = new Float32Array(n * 6), rc = new Float32Array(n * 6), rr = new Float32Array(n * 4), ri = [];
     R.forEach(([, , , s], i) => { for (const e of [0, 1]) { tr.pos(s, e ? 5.5 : -5.5, _p); const k = i * 2 + e; rp.set([_p.x, _p.y + 0.6, _p.z], k * 3); rc.set(tr.side ? [0.42, 0.33, 0.23] : [0.2, 0.2, 0.21], k * 3); rr.set([0, s], k * 2); } if (i < n - 1) { const a = i * 2; ri.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } });
-    make(rp, rc, rr, ri, THREE.DoubleSide);
+    make(rp, rc, rr, ri, tr.side ? 0 : THREE.DoubleSide);
     // la pineda de lluny: copes senzilles on la foto és fosca
     const r = rng(240), T = [], G = tr.real;
     for (let k = 0; k < 60000 && T.length < 9000; k++) {
@@ -303,10 +304,10 @@ export class World {
   }
 
   parked(name, s, u) { const m = new THREE.Mesh(this.cars[name], voxMat); this.track.pos(s, u, m.position); m.position.y += this.track.ground(s, u); m.rotation.y = -this.track.heading(s) + (u > 0 ? 1.2 : -1.2); m.castShadow = m.receiveShadow = true; this.group.add(m); }
-  people(s0, s1, n, lat) {
+  people(s0, s1, n, lat, only = 0) {
     const r = rng(s0 | 0);
     for (let i = 0; i < n; i++) {
-      const s = lerp(s0, s1, r()); let side = i % 2 ? 1 : -1; if (this.track.side && this.track.drop(s, side)) side = -side; // ningú a la timba
+      const s = lerp(s0, s1, r()); let side = i % 2 ? 1 : -1; if (this.track.side && this.track.drop(s, side)) side = -side; if (only) side = only; // ningú a la timba
       const m = this.place('gent' + (1 + Math.floor(r() * 3)), s, side * (lat + r() * 1.2), side > 0 ? Math.PI / 2 : -Math.PI / 2);
       m.userData = { y: m.position.y, f: 5 + r() * 4, p: r() * 6 };
       this.crowd.push(m);
@@ -337,20 +338,55 @@ export class World {
 
   // Llessui: túnels, estació abandonada amb el telecadira i rètols
   llessui() {
-    const tr = this.track, { est, coll } = tr.real;
-    const up = tr.tilt(est, 1) > 0 ? 1 : -1, z = -up * 18;
-    for (const t of tr.tunnels) this.tunnel(...t);
-    this.post(70, 7.2, ['ESTACIÓ', "D'ESQUÍ"], 3.6, 1.5, '#1c4a8c', '#ffffff', 2.4); this.post(est - 44, -up * 7.4, ['TANCAT'], 2.4, 0.8, '#b01818', '#ffffff', 1.9); this.post(coll + 6, -7, ['COLL DEL', 'TRIADOR'], 3.6, 1.5, '#6a3c1c', '#ffffff', 2.4);
-    const e = this.place('estacio', est + 6, z, z > 0 ? Math.PI : 0); e.position.y = tr.elevation(est + 6);
-    // el telecadira puja pel vessant, amb els cables fluixos i alguna cadira penjada
-    const wire = new THREE.BoxGeometry(0.05, 0.05, 1), wm = new THREE.MeshLambertMaterial({ color: 0x3a3632 }), P = []; this.own.push(wire, wm);
-    for (let k = 0; k < 7; k++) { const u = up * (13 + k * 21); if (Math.abs(tr.reach(est - 30, u) - u) > 0.1) break; const m = this.place('pilona', est - 30, u, Math.PI / 2); P.push(m.position.clone()); }
-    const A = new THREE.Vector3(), B = new THREE.Vector3(), h = tr.heading(est - 30);
-    for (let k = 0; k + 1 < P.length; k++) for (const sd of [-2.2, 2.2]) for (let q = 0; q < 6; q++) {
-      const at = (t, o) => { o.lerpVectors(P[k], P[k + 1], t); o.y += 9.3 - Math.sin(t * Math.PI) * 1.3; o.x += Math.sin(h) * sd; o.z -= Math.cos(h) * sd; return o; };
+    const tr = this.track, { est, coll } = tr.real, up = tr.tilt(est, 1) > 0 ? 1 : -1, out = -up, S = est + 6;
+    for (const t of tr.tunnels || []) this.tunnel(...t);
+    this.post(70, 8, ['ESTACIÓ', "D'ESQUÍ"], 3.6, 1.5, '#1c4a8c', '#ffffff', 2.4); this.post(S - 46, out * 7.6, ['TANCAT'], 2.4, 0.8, '#b01818', '#ffffff', 1.9); this.post(coll + 6, -8, ['COLL DEL', 'TRIADOR'], 3.6, 1.5, '#6a3c1c', '#ffffff', 2.4);
+    const casa = this.place('estacio', S, out * 23, out > 0 ? Math.PI : 0); casa.position.y = tr.elevation(S);
+    // panells pintats: el cartell de la teulada i el mural de la façana lateral
+    const panel = (s, u, y, w, h, ry, draw, both) => {
+      const t = canvasTexture(Math.round(w * 48), Math.round(h * 48), draw), m = new THREE.MeshLambertMaterial({ map: t, transparent: true, alphaTest: 0.4, side: both ? THREE.DoubleSide : 0 }), g = new THREE.PlaneGeometry(w, h), o = new THREE.Mesh(g, m);
+      tr.pos(s, u, o.position); o.position.y = tr.elevation(S) + y; o.rotation.y = -tr.heading(s) + ry; this.group.add(o); this.own.push(t, m, g); return o;
+    };
+    const face = out < 0 ? Math.PI / 2 : -Math.PI / 2, old = (bg, fg, txt, size) => (g, W, H) => {
+      const r = rng(W + H); if (bg) { g.fillStyle = bg; g.fillRect(0, 0, W, H); } g.fillStyle = fg; g.font = `bold ${size}px "Press Start 2P", monospace`; g.textAlign = 'center'; g.textBaseline = 'middle';
+      txt.forEach((l, k) => g.fillText(l, W / 2, H * (k + 0.5) / txt.length + size * 0.1, W * 0.94));
+      for (let k = 0; k < W * H / 900; k++) { g.fillStyle = bg ? ['#8a4a2a', '#b8b0a4', '#6a5a4c'][k % 3] : '#b4aea2'; if (bg || k % 3) { g.globalAlpha = 0.75; g.fillRect(r() * W, r() * H, 3 + r() * 9, 2 + r() * 6); } } g.globalAlpha = 1;
+    };
+    panel(S, out * 18.1, 11, 21, 2.5, face, old('#17427c', '#f4efe0', ['ESTACIÓ DE LLESSUI'], 50));
+    for (const z of [-9, -3, 3, 9]) { const g = new THREE.BoxGeometry(0.2, 2.6, 0.2), m = new THREE.Mesh(g, voxMat2(this)); tr.pos(S + z, out * 18.4, m.position); m.position.y = tr.elevation(S) + 10.6; this.group.add(m); this.own.push(g); }
+    const mural = panel(S, 0, 0, 8.2, 4.4, 0, old('', '#b8321e', ['LLESSUI', 'ESQUÍ'], 76)); casa.add(mural); mural.position.set(0, 5.4, out < 0 ? 13.08 : -13.08); mural.rotation.y = out < 0 ? 0 : Math.PI;
+    // enganxines de motoristes
+    const WORDS = ['TRAIL', 'GAS!', 'LLESSUI', '660', 'PALLARS', 'A FONS', 'FANG', 'RUTA', 'TRIADOR', 'CIMS', 'MOTO', 'PIRINEU', 'VINT-I-U', 'KM 0', 'RODA'], COLS = ['#e8c020', '#d83a2a', '#f4f0e6', '#2a86c8', '#3aa050', '#141416', '#f07820', '#d84a90'];
+    const stickers = (seed) => (g, W, H) => {
+      const r = rng(seed); g.clearRect(0, 0, W, H);
+      for (let k = 0; k < 15; k++) {
+        const c = Math.floor(r() * 8), w = W * (0.17 + r() * 0.17), h = H * (0.2 + r() * 0.12); g.save(); g.translate(W * (0.12 + (k % 5) * 0.19 + (r() - 0.5) * 0.06), H * (0.2 + Math.floor(k / 5) * 0.3 + (r() - 0.5) * 0.08)); g.rotate((r() - 0.5) * 0.7);
+        g.fillStyle = '#ffffff'; const round = r() < 0.3; if (round) { g.beginPath(); g.arc(0, 0, h * 0.72, 0, 7); g.fill(); g.fillStyle = COLS[c]; g.beginPath(); g.arc(0, 0, h * 0.6, 0, 7); g.fill(); } else { g.fillRect(-w / 2 - 2, -h / 2 - 2, w + 4, h + 4); g.fillStyle = COLS[c]; g.fillRect(-w / 2, -h / 2, w, h); }
+        g.fillStyle = c === 0 || c === 2 ? '#141416' : '#ffffff'; g.font = `bold ${Math.round(h * 0.5)}px "Press Start 2P", monospace`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(round ? ['66', '21', '4T', '1º'][k % 4] : WORDS[Math.floor(r() * WORDS.length)], 0, 1, (round ? h : w) * 0.88); g.restore();
+      }
+    };
+    // cadira aturada, amb el respatller ple d'enganxines cap a qui arriba
+    let nc = 0;
+    const chair = (s, u, y, rot = 0, tilt = 0) => {
+      const o = this.place('cadira', s, u, Math.PI + rot, 1.25); o.position.y = tr.elevation(s) + y; o.rotation.z = tilt; nc++;
+      const T = (this.stick ||= [1, 2, 3, 4].map((k) => { const t = canvasTexture(320, 136, stickers(k * 77)), m = new THREE.MeshLambertMaterial({ map: t, transparent: true, alphaTest: 0.4 }); this.own.push(t, m); return m; })), g = this.stickGeo ||= new THREE.PlaneGeometry(2.04, 0.84);
+      for (const [z, ry] of [[0.45, 0], [0.27, Math.PI]]) { const q = new THREE.Mesh(g, T[nc % 4]); q.position.set(0, 0.97, z); q.rotation.y = ry; o.add(q); } this.own.push(g);
+      return o;
+    };
+    // capçal a la plaça i cable que travessa la pista i puja muntanya amunt
+    const h0 = tr.heading(S + 24), A = new THREE.Vector3(), B = new THREE.Vector3(), P = [], cap = this.place('capcal', S + 22, out * 15, Math.PI / 2); P.push(cap.position.clone().setY(cap.position.y - 4.3));
+    for (let k = 0; k < 7; k++) { const u = up * (12 + k * 20); if (Math.abs(tr.reach(S + 22, u) - u) > 0.1) break; P.push(this.place('pilona', S + 22, u, Math.PI / 2, 1.15).position.clone()); }
+    const wire = new THREE.BoxGeometry(0.07, 0.07, 1), wm = new THREE.MeshLambertMaterial({ color: 0x2e2a28 }); this.own.push(wire, wm);
+    for (let k = 0; k + 1 < P.length; k++) for (const sd of [-2.4, 2.4]) for (let q = 0; q < 6; q++) {
+      const at = (t, o) => { o.lerpVectors(P[k], P[k + 1], t); o.y += (k ? 10.6 : lerp(9, 10.6, t)) - Math.sin(t * Math.PI) * 1.2; o.x += Math.sin(h0) * sd; o.z -= Math.cos(h0) * sd; return o; };
       at(q / 6, A); at((q + 1) / 6, B); const m = new THREE.Mesh(wire, wm); m.position.lerpVectors(A, B, 0.5); m.lookAt(B); m.scale.z = A.distanceTo(B); this.group.add(m);
-      if (q === 2 + (k % 3) && (k + (sd > 0 ? 1 : 0)) % 2) { const c = new THREE.Mesh(sceneryGeometry('cadira'), voxMat); c.position.copy(A); c.position.y -= 2.6; c.rotation.set(0.05, -h, 0.12 * Math.sign(sd)); c.castShadow = true; this.group.add(c); }
+      if (k && q === 2 + (k % 3) && (k + (sd > 0 ? 1 : 0)) % 2) { const c = chair(S + 22, up * 20, 0, 0.1 * sd, 0.08 * sd); c.position.copy(A); c.position.y -= 4.25; }
     }
+    // cadires desades a tocar de la pista, una de caiguda, i les motos dels que han parat a fer la foto
+    for (const [d, u, r] of [[-25, 8.8, 0.25], [-20, 9.4, -0.12], [-15, 8.9, 0.1], [17, 9, -0.2], [30, 9.2, 0.3]]) chair(S + d, out * u, 0, r * out); chair(S - 9, out * 11.5, 0.9, 0.5, 1.35);
+    const kits = [{ paint: { white: 0xe8a21c, red: 0x1c1c1e }, look: {} }, { paint: { white: 0x2f6cc0, red: 0xf07820 }, look: {} }];
+    kits.forEach((k, n) => { const b = makeBike(k); b.rider.visible = false; for (const d of n ? [6] : [2]) { tr.pos(S + d, out * 9.6, b.root.position); b.root.rotation.set(0, -tr.heading(S + d) + out * 0.9, 0.16); this.group.add(b.root); } b.root.traverse((m) => { if (m.geometry) this.own.push(m.geometry); }); });
+    this.people(S - 4, S + 16, 7, 11, out);
   }
   // Túnel excavat a la roca de s=a a s=b. En una galeria, la banda de la timba queda oberta i s'aguanta amb pilars
   tunnel(a, b, kind) {

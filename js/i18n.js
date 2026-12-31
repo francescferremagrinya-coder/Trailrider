@@ -55,6 +55,7 @@ const D = {
   "Llessui": ["Llessui", "Llessui"],
   "Llessui > Pas de la Mainera": ["Llessui > Pas de la Mainera", "Llessui > Pas de la Mainera"],
   "Paret a una banda i timba a l'altra. No miris avall!": ["Pared a un lado y precipicio al otro. ¡No mires abajo!", "Rock wall on one side, sheer drop on the other. Don't look down!"],
+  "PER LA TIMBA! -1 VIDA": ["¡POR EL PRECIPICIO! -1 VIDA", "OVER THE EDGE! -1 LIFE"],
   "T'HAS MENJAT LA PARET!": ["¡TE HAS COMIDO LA PARED!", "YOU HIT THE ROCK WALL!"],
   // coll del bruc
   "Coll del Bruc": ["Coll del Bruc", "Coll del Bruc"],
