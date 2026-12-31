@@ -1,6 +1,6 @@
 import * as THREE from '../vendor/three.min.js';
-import { ROAD, clamp, lerp, noise, rng, smooth } from './track.js?v=37';
-import { canvasTexture, glowBasic, makeBike, mesh, sceneryGeometry, stickerTexture, voxMat } from './models.js?v=37';
+import { ROAD, clamp, lerp, noise, rng, smooth } from './track.js?v=38';
+import { DANCERS, canvasTexture, dancerMat, glowBasic, makeBike, mesh, sceneryGeometry, stickerTexture, voxMat } from './models.js?v=38';
 
 const CH = 60, ROW = 3;
 const LATS = [-250, -170, -115, -80, -56, -40, -28, -20, -14, -9.5, -6.8, -5.2, 5.2, 6.8, 9.5, 14, 20, 28, 40, 56, 80, 115, 170, 250];
@@ -356,11 +356,16 @@ export class World {
     const tr = this.track, st = tr.stage, T = st.tren, L = tr.length, r = rng(44), mat = (o, B = THREE.MeshLambertMaterial) => { const m = new B(o); this.own.push(m); return m; }, geo = (x, y, z) => { const g = new THREE.BoxGeometry(x, y, z); this.own.push(g); return g; };
     const put = (g, m, s, u, y, ry = 0) => { const o = new THREE.Mesh(g, m); tr.pos(s, u, o.position); o.position.y += y; o.rotation.y = -tr.heading(s) + ry; this.group.add(o); return o; };
     const many = (g, m, list) => { const im = new THREE.InstancedMesh(g, m, list.length); list.forEach(([s, u, y, ry = 0, k = 1], i) => { tr.pos(s, u, _p); _p.y += y; im.setMatrixAt(i, _m.compose(_p, _q.setFromEuler(_e.set(0, -tr.heading(s) + ry, 0)), _s.setScalar(k))); }); im.frustumCulled = false; im.castShadow = true; this.group.add(im); this.own.push(im); return im; };
-    // cros: bales de palla i pneumàtics a les vores, i gent mirant
-    const [c0, c1] = st.cros, balesA = [], tyres = [];
-    for (let s = c0; s < c1; s += 9) for (const sd of [-1, 1]) (Math.floor(s / 27) % 2 ? balesA : tyres).push([s, sd * 6.5, 0, sd > 0 ? Math.PI / 2 : -Math.PI / 2]);
-    many(sceneryGeometry('bala'), voxMat, balesA); many(sceneryGeometry('pneus'), voxMat, tyres);
-    this.banner(c0 - 14, 'CIRCUIT DE CROS', '#1c1c1e', '#f0c830', '#d82820'); this.people(c0, c1, 26, 8.4);
+    // cros: alguna bala de palla als salts i marges de terra; les rampes són munts de terra (mound)
+    const [c0, c1] = st.cros, balesA = []; for (const [q, , t] of st.rampes) if (q > c0 && q < c1 && !t) for (const sd of [-1, 1]) for (const d of [-7, -4.4]) balesA.push([q + d, sd * 7.6, 0, sd > 0 ? Math.PI / 2 : -Math.PI / 2]);
+    many(sceneryGeometry('bala'), voxMat, balesA);
+    { // marges de terra irregulars a banda i banda
+      const p = [], c = [], ix = [], n = Math.round((c1 - c0) / 1.5);
+      for (const sd of [-1, 1]) { const o0 = p.length / 3; for (let j = 0; j <= n; j++) { const s = c0 + j * 1.5, H = (0.25 + noise(s * 0.09, sd * 4 + 9) * 1.5) * smooth(j / 8) * smooth((n - j) / 8); [[5, 0], [5.9, 0.6], [6.7, 1], [7.7, 0.8], [9.2, 0]].forEach(([u, y], q) => { tr.pos(s, sd * (u + (noise(s * 0.4, q + 3) - 0.5) * 0.5), _p); p.push(_p.x, _p.y + y * H - (y ? 0 : 0.15), _p.z); _c.setHex(0xc4ac88).lerp(_c2.setHex(0x927650), noise(s * 0.6, q * 2.1 + sd)).multiplyScalar(0.86 + rnd01(j, q, sd) * 0.24); c.push(_c.r, _c.g, _c.b); if (j && q) { const e = o0 + j * 5 + q; ix.push(e - 6, e - 5, e, e - 6, e, e - 1); } }); } }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); g.setIndex(ix); g.computeVertexNormals();
+      const o = new THREE.Mesh(g, mat({ vertexColors: true, flatShading: true, side: THREE.DoubleSide })); o.receiveShadow = true; o.castShadow = true; this.group.add(o); this.own.push(g);
+    }
+    this.banner(c0 - 14, 'CIRCUIT DE CROS', '#1c1c1e', '#f0c830', '#d82820'); this.people(c0, c1, 26, 9.6);
     // via recta que creua la pista, amb balast i travesses
     const W = 330, ballast = mat({ color: 0x8c8074 }), iron = mat({ color: 0x8a5a40 }), tie = mat({ color: 0x5a3e28 });
     put(geo(W * 2, 0.24, 3.4), ballast, T, 0, -0.1); for (const z of [-0.72, 0.72]) put(geo(W * 2, 0.16, 0.12), iron, T + z, 0, 0.16);
@@ -371,36 +376,72 @@ export class World {
     for (const sd of [-1, 1]) { this.post(T - 130, sd * 7, ['TREN!'], 2.6, 0.9, '#d82820', '#ffffff', 2.2); for (const a of [-0.7, 0.7]) { const o = put(geo(2.4, 0.34, 0.08), mat({ color: a > 0 ? 0xf4f0e8 : 0xd82820 }), T - 5, sd * 6.6, 3.1); o.rotation.z = a; } put(geo(0.16, 3.4, 0.16), mat({ color: 0xe8e4da }), T - 5.1, sd * 6.6, 1.5); }
     this.post(T - 92, 7, ['A LA', 'RAMPA!'], 2.8, 1.5, '#f0c830', '#1c1c1e', 2.4);
     this.smoke = [];
-    // festival: dos escenaris amb pantalles i làsers, torres de so, carpes i públic
-    const [f0, f1] = st.fest; this.fest = { screens: [], beams: [], fans: [], on: 0 };
+    // FESTIVAL: carpes grans que es travessen, escenaris a fora, tanques i gent que balla
+    const first = this.group.children.length, [f0, f1] = st.fest, tents = st.carpes; this.fest = { screens: [], beams: [], spots: [], balls: [], roofs: [], beat: { value: 0 }, on: 0 };
+    const F = this.fest, truss = mat({ color: 0x3a3c44 }), deck = mat({ color: 0x141418 }), NEON = [0xff3ac8, 0x38e8f0, 0x80ff50, 0xffb020, 0x7a5cff];
+    const glow = (c, o) => mat({ color: c, transparent: true, opacity: o, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }, THREE.MeshBasicMaterial);
     this.banner(f0 - 8, 'FESTIVAL DEL DESERT', '#1a0c34', '#ff4ad0', '#38e8f0'); this.banner(f1 + 14, 'FINS A LA PROPERA!', '#1a0c34', '#38e8f0', '#ff4ad0');
-    const truss = mat({ color: 0x3a3c44 }), deck = mat({ color: 0x141418 });
-    [[f0 + 92, -1], [f0 + 205, 1]].forEach(([s, sd], n) => {
-      const face = sd < 0 ? Math.PI / 2 : -Math.PI / 2, u = sd * 33;
+    const screen = (n) => { const cv = document.createElement('canvas'); cv.width = 64; cv.height = 28; const tex = new THREE.CanvasTexture(cv); tex.magFilter = tex.minFilter = THREE.NearestFilter; tex.generateMipmaps = false; tex.colorSpace = THREE.SRGBColorSpace; this.own.push(tex); const m = mat({ map: tex, fog: false }, THREE.MeshBasicMaterial); F.screens.push({ g: cv.getContext('2d'), tex, n }); return m; };
+    const plane = (w, h) => { const g = new THREE.PlaneGeometry(w, h); this.own.push(g); return g; }, scr = [screen(0), screen(1)], bg = new THREE.BoxGeometry(0.26, 60, 0.26).translate(0, 30, 0); this.own.push(bg);
+    [[f0 + 48, -1], [f0 + 198, 1]].forEach(([s, sd], n) => {
+      const face = sd < 0 ? Math.PI / 2 : -Math.PI / 2, u = sd * 36;
       put(geo(26, 1.6, 9), deck, s, u, 0.8, face); put(geo(27, 0.7, 10), truss, s, u, 13.2, face); for (const q of [-13, 13]) for (const w of [-4.4, 4.4]) put(geo(0.6, 13, 0.6), truss, s + q, u + w, 6.5);
-      const cv = document.createElement('canvas'); cv.width = 64; cv.height = 28; const tex = new THREE.CanvasTexture(cv); tex.magFilter = tex.minFilter = THREE.NearestFilter; tex.generateMipmaps = false; tex.colorSpace = THREE.SRGBColorSpace; const g = new THREE.PlaneGeometry(22, 9.4); this.own.push(tex, g);
-      const sm = mat({ map: tex, fog: false }, THREE.MeshBasicMaterial); put(g, sm, s, u + sd * 3.4, 7.4, face); this.fest.screens.push({ g: cv.getContext('2d'), tex, n, mat: sm });
-      for (const q of [-17, 17]) this.place('altaveu', s + q, sd * 34, face, 1.35);
-      // pantalles de cara a qui arriba
-      const tg = new THREE.PlaneGeometry(7, 4), tm = this.fest.screens[n]; this.own.push(tg); for (const [q, w] of [[-62, -1], [-62, 1], [-24, -1], [-24, 1]]) { put(geo(7.5, 4.5, 0.3), deck, s + q, w * 12.5, 6.2); put(tg, tm.mat, s + q - 0.2, w * 12.5, 6.2); for (const e of [-3.4, 3.4]) put(geo(0.3, 6, 0.3), truss, s + q, w * 12.5 + e, 3); }
-      const dj = this.place('gent' + (n + 1), s, sd * 31, face, 1.5, 1.6); dj.userData = { y: dj.position.y, f: 6.8, p: 0 }; this.crowd.push(dj); put(geo(4, 1.3, 1.2), truss, s, sd * 29.4, 2.2, face);
-      const bg = new THREE.BoxGeometry(0.26, 60, 0.26).translate(0, 30, 0); this.own.push(bg);
-      for (let k = 0; k < 6; k++) { const o = put(bg, mat({ color: [0xff3ac8, 0x38e8f0, 0x80ff50][(k + n) % 3], transparent: true, opacity: 0.4, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }, THREE.MeshBasicMaterial), s - 11 + k * 4.4, u, 13.4); o.userData = { sd, p: k * 1.1 + n, h: o.rotation.y }; o.rotation.order = 'YXZ'; this.fest.beams.push(o); }
+      put(plane(22, 9.4), scr[n], s, u + sd * 3.4, 7.4, face); for (const q of [-17, 17]) this.place('altaveu', s + q, sd * 37, face, 1.35);
+      for (let k = 0; k < 6; k++) { const o = put(bg, glow(NEON[(k + n) % 3], 0.4), s - 11 + k * 4.4, u, 13.4); o.userData = { sd, p: k * 1.1 + n, h: o.rotation.y }; o.rotation.order = 'YXZ'; F.beams.push(o); }
     });
-    const fans = [[], [], []];
-    for (let k = 0; k < 330; k++) { const n = k % 2, s = f0 + (n ? 205 : 92) + (r() + r() - 1) * 46, sd = n ? 1 : -1; fans[k % 3].push([s, sd * (6.8 + r() * 19), 0, r() < 0.45 ? (sd > 0 ? Math.PI / 2 : -Math.PI / 2) : (sd > 0 ? -Math.PI / 2 : Math.PI / 2), 0.95 + r() * 0.15]); }
-    for (let k = 0; k < 120; k++) { const s = f0 + 10 + r() * (f1 - f0 - 10), sd = r() < 0.5 ? -1 : 1; fans[k % 3].push([s, sd * (6.6 + r() * 5), 0, sd > 0 ? Math.PI / 2 : -Math.PI / 2]); }
-    fans.forEach((l, n) => { const im = many(sceneryGeometry('gent' + (n + 1)), voxMat, l); im.castShadow = false; this.fest.fans.push(im); });
-    for (let k = 0; k < 12; k++) { const sd = k % 2 ? -1 : 1, s = f0 + (k % 2 ? 160 : 14) + (k >> 1) * 15; this.place('carpa' + (1 + k % 3 % 2), s, sd * (19 + (k * 7) % 12), 0.3 * k); }
+    tents.forEach(([a, b], n) => this.bigTop(a, b, n, { put, many, geo, plane, truss, deck, glow, NEON, scr }));
+    // tanques a banda i banda de tot el recinte
+    const fence = []; for (let s = f0; s < f1; s += 2.5) for (const sd of [-1, 1]) fence.push([s, sd * 5.75, 0, Math.PI / 2]); const ft = canvasTexture(50, 22, (g, w, h) => { g.clearRect(0, 0, w, h); g.fillStyle = '#b4b8c0'; g.fillRect(0, 0, w, 2); g.fillRect(0, h - 5, w, 2); g.fillRect(0, 0, 2, h); g.fillRect(w - 2, 0, 2, h); for (let x = 5; x < w - 2; x += 4) g.fillRect(x, 0, 1, h - 4); });
+    const fm = mat({ map: ft, alphaTest: 0.5, side: THREE.DoubleSide }); this.own.push(ft); many(plane(2.5, 1.1), fm, fence.map(([s, u, , q]) => [s, u, 0.55, q]));
+    // públic: dins les carpes, davant dels escenaris i al llarg de les tanques. La majoria mira cap a la música, alguns et miren a tu
+    const fans = DANCERS.map(() => []), add = (s, u, ry) => fans[Math.floor(r() * fans.length)].push([s, u, 0, ry + (r() - 0.5) * 0.9, 0.92 + r() * 0.2]);
+    for (const [a, b] of tents) for (let k = 0; k < 170; k++) { const sd = r() < 0.5 ? -1 : 1, u = sd * (6.5 + r() ** 1.25 * 11); add(a + 2 + r() * (b - a - 4), u, r() < 0.4 ? -sd * Math.PI / 2 : r() < 0.6 ? Math.PI : sd * Math.PI / 2); }
+    for (const [s0, sd] of [[f0 + 48, -1], [f0 + 198, 1]]) for (let k = 0; k < 60; k++) add(s0 + (r() + r() - 1) * 24, sd * (7 + r() * 21), r() < 0.3 ? -sd * Math.PI / 2 : sd * Math.PI / 2);
+    for (let k = 0; k < 60; k++) { const sd = r() < 0.5 ? -1 : 1; add(f0 + 4 + r() * (f1 - f0 - 6), sd * (6.5 + r() * 3.5), -sd * Math.PI / 2); }
+    const dm = dancerMat(F.beat); this.own.push(dm); fans.forEach((l, n) => { many(sceneryGeometry(DANCERS[n]), dm, l).castShadow = false; });
+    [[f0 + 14, 26], [f0 + 26, 34], [f0 + 10, 42], [f0 + 78, 30], [f0 + 152, -28], [f0 + 166, -36], [f0 + 180, -27], [f1 - 28, 27], [f1 - 14, 35], [f1 - 24, -29], [f1 - 8, -37]].forEach(([s, u], k) => this.place('carpa' + (1 + k % 2), s, u, 0.4 * k));
+    F.parts = this.group.children.slice(first); // de lluny no es dibuixa
     // el Tozal de la Cobeta vigila la meta; pel camí, algun corral enrunat
     for (const [k, u] of [[0.12, 30], [0.2, -34], [0.47, -30], [0.88, 33]]) this.place('ruina', L * k, u, k * 20);
   }
+  // Carpa gran de festival, oberta pels dos extrems: la pista hi passa per dins
+  bigTop(a, b, n, { put, many, geo, plane, truss, deck, glow, NEON, scr }) {
+    const tr = this.track, F = this.fest, W = 19, len = b - a, N = Math.round(len / 2), M = 24, p = [], c = [], ix = [], cols = n ? [0x18a8b8, 0xf6e6c0] : [0xd82a78, 0xf8ead8];
+    // teulada de lona: dues fileres de pals, amb la tela que baixa entremig
+    const roof = (d, u) => { const q = Math.abs(u), pk = 0.5 + 0.5 * Math.cos((d - 10) / 20 * Math.PI * 2), x = q > 7 ? (q - 7) / (W - 7) : (7 - q) / 7 * 0.3; return 5.6 + 9.2 * Math.max(0, 1 - x) ** 1.35 * (0.74 + 0.26 * pk); };
+    const vert = (s, u, y, k, dk = 1) => { tr.pos(s, u, _p); p.push(_p.x, _p.y + y, _p.z); _c.setHex(cols[k]).multiplyScalar(dk); c.push(_c.r, _c.g, _c.b); };
+    const quad = (q, k, dk) => { const o = p.length / 3; q.forEach(([s, u, y]) => vert(s, u, y, k, dk)); ix.push(o, o + 1, o + 2, o, o + 2, o + 3); };
+    for (let j = 0; j < N; j++) for (let i = 0; i < M; i++) { const d0 = j * len / N, d1 = d0 + len / N, u0 = -W + i * 2 * W / M, u1 = u0 + 2 * W / M; quad([[a + d0, u0, roof(d0, u0)], [a + d0, u1, roof(d0, u1)], [a + d1, u1, roof(d1, u1)], [a + d1, u0, roof(d1, u0)]], Math.floor(j / 2.5) % 2, 1); }
+    // serrell que penja de les vores
+    for (let j = 0; j < N * 2; j++) for (const sd of [-1, 1]) { const d0 = j * len / N / 2, d1 = d0 + len / N / 2; quad([[a + d0, sd * W, 5.6], [a + d1, sd * W, 5.6], [a + d1, sd * W, 4.3 - (j % 2) * 0.35], [a + d0, sd * W, 4.3 - (j % 2) * 0.35]], j % 2, 0.9); }
+    for (const d of [0, len]) for (let i = 0; i < M; i++) { const u0 = -W + i * 2 * W / M, u1 = u0 + 2 * W / M; quad([[a + d, u0, roof(d, u0)], [a + d, u1, roof(d, u1)], [a + d, u1, roof(d, u1) - 1.3 + (i % 2) * 0.35], [a + d, u0, roof(d, u0) - 1.3 + (i % 2) * 0.35]], i % 2, 0.95); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); g.setIndex(ix); g.computeVertexNormals();
+    const m = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, flatShading: true, emissive: 0x2a1020 }), o = new THREE.Mesh(g, m); o.castShadow = true; this.group.add(o); this.own.push(g, m); F.roofs.push(m);
+    // pals, estructura de llums, focus que escombren la pista i boles de miralls
+    const A = [], B = [], C = [], D = []; for (let d = 10; d < len; d += 20) for (const u of [-7, 7]) A.push([a + d, u, 7.3]);
+    for (let d = 0; d <= len; d += 10) for (const u of [-W, W]) B.push([a + d, u, 2.8]);
+    const ray = this.rayGeo ||= new THREE.BoxGeometry(0.2, 14, 0.2).translate(0, -7, 0), dot = this.dotGeo ||= new THREE.CircleGeometry(1.7, 16).rotateX(-Math.PI / 2); this.own.push(ray, dot);
+    for (let d = 5; d < len; d += 10) {
+      const k = d / 10 | 0; C.push([a + d, 0, 8.6], [a + d, 0, 9.1]);
+      for (const u of [-6.5, -4, 4, 6.5]) { D.push([a + d, u, 8.35]); const l = put(ray, glow(NEON[(k + u * 2 + 13 + n) % 5 | 0], 0.3), a + d, u, 8.3); l.rotation.order = 'YXZ'; l.userData = { p: k * 0.9 + u * 0.35, h: l.rotation.y, u }; F.spots.push(l); }
+      for (const u of [-3.4, 3.4]) { const q = put(dot, glow(NEON[(k * 2 + (u > 0 ? 1 : 0) + n) % 5], 0.3), a + d, u, 0.06); q.userData = { s: a + d, u, p: k * 1.7 + u }; F.balls.push(q); }
+    }
+    many(geo(0.34, 15, 0.34), truss, A); many(geo(0.24, 5.6, 0.24), truss, B); many(geo(15, 0.3, 0.3), truss, C); many(geo(0.55, 0.5, 0.5), deck, D);
+    for (const d of [20, 40]) { const q = this.place('bolaDisco', a + d, 0, 0, 1.1); q.position.y = tr.elevation(a + d) + 8; q.castShadow = false; F.balls.push(q); }
+    // cabina del DJ a un costat, amb pantalla i torres de so; al fons, pantalles de cara a qui entra
+    const sd = n ? 1 : -1, s = a + len / 2, face = -sd * Math.PI / 2;
+    put(geo(14, 1.5, 4), deck, s, sd * 16.4, 0.75, face); put(plane(13, 5.4), scr[n], s, sd * 18.2, 4.6, face); put(geo(4, 1.2, 1), truss, s, sd * 15, 2.1, face); for (const q of [-9, 9]) this.place('altaveu', s + q, sd * 16.6, face, 0.72);
+    const dj = this.place('gent' + (n + 1), s, sd * 16.2, face, 1.15, 1.5); dj.userData = { y: dj.position.y, f: 6.9, p: 0 }; this.crowd.push(dj);
+    for (const u of [-12.5, 12.5]) for (const q of [len * 0.36, len - 1]) { put(geo(7.5, 4.2, 0.3), deck, a + q, u, 4.4 + (q > len / 2 ? 0.6 : 0)); put(plane(7, 3.7), scr[1 - n], a + q - 0.2, u, 4.4 + (q > len / 2 ? 0.6 : 0)); }
+  }
   // Pantalles, focus i públic al ritme de la música
   party(s, time) {
-    const F = this.fest, [a, b] = this.track.stage.fest; if (s < a - 420 || s > b + 60) return;
-    const beat = time * 2.2, k = Math.abs(Math.sin(beat * Math.PI));
-    F.fans.forEach((m, n) => { m.position.y = Math.abs(Math.sin((beat + n * 0.33) * Math.PI)) * 0.4; });
+    const F = this.fest, [a, b] = this.track.stage.fest; const on = s > a - 420 && s < b + 40; if (on !== F.shown) { F.shown = on; for (const o of F.parts) o.visible = on; } if (!on) return;
+    const beat = time * 2.2, k = Math.abs(Math.sin(beat * Math.PI)); F.beat.value = beat;
     for (const o of F.beams) { const { sd, p, h } = o.userData; o.rotation.set(Math.sin(time * 1.1 + p) * 0.7, h, sd * (0.55 + Math.sin(time * 1.7 + p * 2) * 0.45)); o.material.opacity = 0.18 + k * 0.4; }
+    for (const o of F.spots) { const { p, h, u } = o.userData; o.rotation.set(Math.sin(time * 1.6 + p) * 0.5, h, Math.sign(u) * (0.32 + Math.sin(time * 2.1 + p * 1.7) * 0.42)); o.material.opacity = Math.sin(beat * Math.PI / 2 + p * 3) > -0.2 ? 0.12 + (1 - k) * 0.25 : 0.03; }
+    for (const o of F.balls) { const q = o.userData; if (q.s === undefined) { o.rotation.y = time * 1.3; continue; } this.track.pos(q.s + Math.sin(time * 1.4 + q.p) * 4, q.u + Math.sin(time * 1.9 + q.p * 2) * 2.4, o.position); o.position.y += 0.07; o.material.opacity = 0.1 + (1 - k) * 0.3; }
+    F.roofs.forEach((m, n) => m.emissive.setHSL((time * 0.09 + n * 0.45) % 1, 0.85, 0.05 + (1 - k) * 0.09));
     const f = Math.floor(time * 12); if (f === F.on) return; F.on = f;
     for (const { g, tex, n } of F.screens) {
       const q = Math.floor(beat / 8 + n) % 3, hue = (time * 60 + n * 140) % 360; g.fillStyle = '#08040f'; g.fillRect(0, 0, 64, 28);
@@ -806,7 +847,7 @@ export class World {
         if (r() < 0.3) put('xiprer', s0 + r() * CH, sd * away(9, 40), 0.8);
       }
     } else if (this.name === 'monegros') {
-      const st = tr.stage, clear = (s, u) => Math.abs(s - st.tren) > 24 && !(s > st.fest[0] - 20 && s < st.fest[1] + 30 && Math.abs(u) < 48) && !(s > st.cros[0] - 20 && s < st.cros[1] + 10 && Math.abs(u) < 12), ok = (n, s, u, k, q) => clear(s, u) && put(n, s, u, k, undefined, q);
+      const st = tr.stage, clear = (s, u) => Math.abs(s - st.tren) > 24 && !(s > st.fest[0] - 20 && s < st.fest[1] + 30 && Math.abs(u) < 48) && !(s > st.cros[0] - 20 && s < st.cros[1] + 10 && Math.abs(u) < 14), ok = (n, s, u, k, q) => clear(s, u) && put(n, s, u, k, undefined, q);
       for (let k = 0; k < 14; k++) ok('mata', s0 + r() * CH, side() * away(6.6, 60), 0.35 + r() * 0.6);
       for (let k = 0; k < 8; k++) { const z = 0.25 + r() * r() * 1.5; ok('rocaSorra', s0 + r() * CH, side() * away(8, 70), z, -0.2 * z); }
       if (!town) { if (r() < 0.6) ok('olivera', s0 + r() * CH, side() * away(11, 60), 0.6 + r() * 0.4); for (const sd of [-1, 1]) if (r() < 0.62) { const s = s0 + r() * CH; if (Math.abs(s - st.tren) > 50) ok('tossal' + (1 + Math.floor(r() * 3)), s, sd * (s > L * 0.8 ? 40 + r() * 60 : 72 + r() * 110), 0.6 + r() * 0.9, -1); } }

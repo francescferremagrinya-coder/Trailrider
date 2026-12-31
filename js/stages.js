@@ -1,4 +1,4 @@
-import { LOCALE, tr, trList } from './i18n.js?v=37';
+import { LOCALE, tr, trList } from './i18n.js?v=38';
 
 // Fases de la carrera, de menys a més difícils. Les pistes s'inspiren en llocs reals; el traçat no és el real.
 // La velocitat és la mateixa a totes; la dificultat puja amb les corbes, els obstacles i l'ajuda al manillar.
@@ -18,11 +18,11 @@ export const STAGES = [
     intro: 'Contra rellotge: passa els controls abans que s\'acabi el temps.', goals: [['time', 57], ['time', 54]] },
   { id: 'montgarri', name: 'Montgarri', sub: "Alòs d'Isil > Montgarri", theme: 'bosc', finish: 'montgarri', dest: 'MONTGARRI', length: 2700, seed: 1645, hard: 0.6, R: 50, swing: 0.9, ease: 0.45, gap: 68, deadly: 0.12, pair: 0.6, need: 5,
     intro: 'Pista de bosc vora la Noguera Pallaresa. Boira, roques i bestiar.', goals: [['jumps', 4], ['lost', 1]] },
-  // straights: rectes obligades · plans: terreny pla · rampes: [on, posició, gran] · tren, cros i fest: on són
+  // straights: rectes obligades · plans: terreny pla · rampes: [on, posició, mena] · carpes: tendes que es travessen · tren, cros i fest: on són
   { id: 'monegros', name: 'Monegros', sub: 'Desert, tren i festival', theme: 'monegros', finish: 'monegros', dest: 'TOZAL DE LA COBETA', length: 3100, seed: 5022, hard: 0.55, R: 55, swing: 0.95, ease: 0.45, gap: 66, deadly: 0.08, pair: 0.6, need: 6, extra: true, pay: 0.8,
-    straights: [[740, 1190], [1380, 1720], [2080, 2480]], plans: [[740, 1190], [1420, 1700], [2090, 2470]], cros: [770, 1180], tren: 1580, fest: [2110, 2450],
-    rampes: [[800, 0], [895, -2], [985, 2], [1080, 0], [1560, 0, 1], [2170, 0, 1], [2310, -1.8], [2390, 1.8]],
-    intro: 'Desert, rampes i un tren que no frena. Pel mig, el festival!', goals: [['jumps', 10], ['time', 70]] },
+    straights: [[740, 1290], [1380, 1720], [2080, 2480]], plans: [[740, 1290], [1420, 1700], [2090, 2470]], cros: [770, 1270], tren: 1580, fest: [2110, 2450], carpes: [[2212, 2272], [2345, 2405]],
+    rampes: [[800, 0], [890, 0, 'dubbies'], [945, -1.6], [1035, 0, 'dubbies'], [1085, 1.6], [1190, 0], [1560, 0, 'rampaG'], [2132, 0, 'salt'], [2300, 0]],
+    intro: 'Desert, rampes i un tren que no frena. Pel mig, el festival!', goals: [['jumps', 8], ['time', 70]] },
   { id: 'bonaigua', name: 'Port de la Bonaigua', sub: 'Port de muntanya', theme: 'port', finish: 'bonaigua', dest: 'PORT DE LA BONAIGUA', length: 2800, seed: 20720815, hard: 0.65, R: 46, swing: 1, ease: 0.35, gap: 62, deadly: 0.15, pair: 0.8, need: 7,
     intro: 'Cotxes de cara i el barranc a la dreta.', goals: [['close', 3], ['score', 14000]] },
   // extra: no cal acabar-la per obrir la següent. zones: el terreny canvia pel camí (els talls van de 60 en 60 m)

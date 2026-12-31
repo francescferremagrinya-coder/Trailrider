@@ -1,5 +1,5 @@
 import * as THREE from '../vendor/three.min.js';
-import { Vox } from './voxel.js?v=37';
+import { Vox } from './voxel.js?v=38';
 
 export const voxMat = new THREE.MeshLambertMaterial({ vertexColors: true });
 // de lluny, la suavització pot donar colors fora de rang: sense això surten puntets negres
@@ -817,6 +817,42 @@ const personVox = (shirt, hair) => () => new Vox(0.09)
   .cap2([0.25, 1.28, 0], [0.38, 1.78, 0.05], 0.065, 0.06, (x, y) => y > 1.5 ? 0xe0a880 : shirt)
   .box(-0.14, 1.38, -0.13, 0.14, 1.68, 0.13, 0xe0a880).box(-0.16, 1.62, -0.15, 0.16, 1.76, 0.15, hair);
 
+// Públic que balla: cadascú amb una postura, i el moviment el fa la targeta gràfica (dancerMat)
+const dancerVox = (shirt, hair, pant, pose, skin = 0xe0a880) => () => {
+  const v = new Vox(0.115), hand = (x, y, z) => (y > 1.5 || Math.abs(z) > 0.25 ? skin : pose === 3 ? skin : shirt);
+  v.box2(0.02, 0, -0.08, 0.17, 0.75, 0.08, pant).box2(0.02, 0, -0.08, 0.19, 0.09, 0.17, 0xf2f2f2).box(-0.2, 0.75, -0.12, 0.2, 1.35, 0.12, shirt);
+  if (pose === 0) v.cap2([0.25, 1.28, 0], [0.38, 1.82, 0.05], 0.065, 0.06, hand);
+  if (pose === 1) v.cap([0.25, 1.28, 0], [0.36, 1.86, 0.08], 0.065, 0.06, hand).cap([-0.25, 1.28, 0], [-0.42, 0.98, 0.18], 0.065, 0.06, skin);
+  if (pose === 2) v.cap2([0.25, 1.28, 0], [0.5, 1.12, 0.12], 0.065, 0.06, shirt).cap2([0.5, 1.12, 0.12], [0.44, 1.5, 0.32], 0.06, 0.06, skin);
+  if (pose === 3) v.cap2([0.25, 1.28, 0], [0.72, 1.42, 0], 0.065, 0.06, hand);
+  v.box(-0.14, 1.38, -0.13, 0.14, 1.68, 0.13, skin).box(-0.16, 1.62, -0.15, 0.16, 1.76, 0.15, hair);
+  if (pose === 1) v.box(-0.17, 1.52, 0.1, 0.17, 1.6, 0.17, 0x141416);
+  if (pose === 2) v.box(-0.24, 1.7, -0.24, 0.24, 1.75, 0.24, 0xd8b878).box(-0.13, 1.74, -0.13, 0.13, 1.87, 0.13, 0xd8b878);
+  if (pose === 3) v.box(-0.17, 1.2, -0.2, 0.17, 1.62, -0.13, hair);
+  return v;
+};
+export const DANCERS = ['ball1', 'ball2', 'ball3', 'ball4', 'ball5', 'ball6', 'ball7'];
+export function dancerMat(time) {
+  const m = new THREE.MeshLambertMaterial({ vertexColors: true });
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms.beat = time;
+    sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', 'diffuseColor.rgb *= clamp(vColor.rgb, 0.0, 1.0);');
+    sh.vertexShader = 'uniform float beat;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+      float q1 = fract(sin(dot(instanceMatrix[3].xz, vec2(12.9898, 78.233))) * 43758.5), q2 = fract(q1 * 17.31), q3 = fract(q1 * 91.7);
+      float b = (beat + floor(q1 * 2.0) * 0.5 + q2 * 0.08) * 3.14159, py = position.y, sb = sin(b);
+      float arm = smoothstep(0.22, 0.3, abs(position.x)) * smoothstep(0.85, 1.15, py), leg = 1.0 - smoothstep(0.1, 0.8, py);
+      transformed.x += arm * sin(b + q3 * 6.0) * 0.2 * max(0.0, py - 0.9); transformed.y += arm * sin(b * 2.0 + q2 * 6.0) * 0.09;
+      transformed.z += arm * cos(b + q3 * 6.0) * 0.14;
+      float lift = max(0.0, sb * sign(position.x)); transformed.y += leg * lift * 0.24; transformed.z += leg * lift * 0.16;
+      transformed.x += sb * 0.13 * smoothstep(0.3, 1.0, py) + sin(b + 0.8) * 0.07 * smoothstep(1.3, 1.6, py);
+      transformed.y += abs(sb) * (q2 > 0.55 ? 0.34 : 0.07) - 0.03;
+      float tw = sin(b * 0.5 + q3 * 6.0) * (0.35 + q2 * 0.5), ct = cos(tw), st = sin(tw);
+      transformed.xz = vec2(ct * transformed.x + st * transformed.z, ct * transformed.z - st * transformed.x);`);
+  };
+  return m;
+}
+const ballVox = () => new Vox(0.16).fill(-0.9, -0.9, -0.9, 0.9, 0.9, 0.9, (x, y, z) => { const r = Math.hypot(x, y, z); return r < 0.88 && r > 0.6; }, (x, y, z) => pick([0xffffff, 0xb8c8e0, 0x7888a8, 0xe8f0ff, 0xff9ae0, 0x9af0ff], rnd(x, y, z)));
+
 // Estació d'esquí abandonada: formigó, finestres trencades i pintades (la façana mira cap a +X)
 const stationVox = () => {
   const v = new Vox(0.25), wall = [0xb4aea2, 0xa49e92, 0xc0baae, 0x989286], H = 9.5;
@@ -917,7 +953,9 @@ const noise3 = (x, z) => 0.5 + Math.sin(x * 0.9 + 1) * 0.28 + Math.sin(z * 1.3 +
 const tentVox = (a, b) => () => new Vox(0.25).fill(-3, 0, -3, 3, 5, 3, (x, y, z) => { const r = Math.max(Math.abs(x), Math.abs(z)); return y < 2.4 ? r > 2.6 && Math.abs(x) > 2.5 && Math.abs(z) > 2.5 : r < 3 * (1 - (y - 2.4) / 2.6) ** 1.4 + 0.12; }, (x, y, z) => (y < 2.4 ? 0xd8d8d8 : Math.floor((Math.atan2(z, x) + 4) * 2.55) % 2 ? a : b));
 const speakerVox = () => new Vox(0.2).box(-1.2, 0, -0.9, 1.2, 7, 0.9, (x, y, z) => { if (z < 0.7) return 0x18181b; const q = Math.hypot(x, ((y % 1.75) - 0.87)); return q < 0.28 ? 0x8a8c94 : q < 0.7 ? 0x3a3c42 : 0x101012; });
 const SCENERY = {
-  tossal1: (mesaVox(17, 16, 1)), tossal2: (mesaVox(12, 21, 4)), tossal3: (mesaVox(24, 12, 7, 0.16)), cobeta: spireVox, bola: tumbleVox, bala: strawVox, pneus: tyreVox, rampa: (rampVox(1.5, 3, 1.25)), rampaG: (rampVox(4.2, 3.8, 1.7, true)),
+  ball1: (dancerVox(0xff4a8a, 0x2a1a10, 0x2c3a58, 0)), ball2: (dancerVox(0x38c8e0, 0xc89040, 0x1c1c20, 1)), ball3: (dancerVox(0xf4f0e8, 0x40281a, 0x8a6a44, 2)), ball4: (dancerVox(0x9a5ae0, 0x8a3a1c, 0x24242a, 3)),
+  ball5: (dancerVox(0xb8f040, 0x141416, 0x3a5a88, 0, 0x8a5a3c)), ball6: (dancerVox(0xff8a20, 0x2a1a10, 0x4a4a50, 3, 0xa8744c)), ball7: (dancerVox(0x1c1c20, 0xe8c860, 0xc83048, 1)), bolaDisco: ballVox,
+  tossal1: (mesaVox(17, 16, 1)), tossal2: (mesaVox(12, 21, 4)), tossal3: (mesaVox(24, 12, 7, 0.16)), cobeta: spireVox, bola: tumbleVox, bala: strawVox, pneus: tyreVox, rampaG: (rampVox(4.2, 3.8, 1.7, true)),
   escletxa: (crackVox(4.5)), tren: trainVox, diposit: tankVox, baixador: westVox, pal: poleVox, ruina: ruinVox, carpa1: (tentVox(0xe83a7a, 0xf4f0e8)), carpa2: (tentVox(0x2ab0c8, 0xf8d030)), altaveu: speakerVox, rocaSorra: (rockVox([0x9a7450, 0xb48c62, 0xc8a478, 0xdcc096])),
   estacio: stationVox, pilona: pylonVox, capcal: terminalVox, cadira: chairVox, rocaPissarra: (rockVox([0x544e4c, 0x6c6460, 0x857a70, 0x9c9082])),
   fir: (firVox(false)), firSnow: (firVox(true)), pi: (umbrellaVox), olivera: (oliveVox), xiprer: (cypressVox),

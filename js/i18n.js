@@ -54,7 +54,7 @@ const D = {
   // monegros
   "Monegros": ["Monegros", "Monegros"], "Desert, tren i festival": ["Desierto, tren y festival", "Desert, train and festival"],
   "Desert, rampes i un tren que no frena. Pel mig, el festival!": ["Desierto, rampas y un tren que no frena. ¡Y en medio, el festival!", "Desert, ramps and a train that won't stop. And a festival in the middle!"],
-  "RAMPA!": ["¡RAMPA!", "RAMP!"], "A LA RAMPA!": ["¡A LA RAMPA!", "HIT THE RAMP!"], "TREN!": ["¡TREN!", "TRAIN!"], "MATOLL RODANT": ["PLANTA RODADORA", "TUMBLEWEED"],
+  "SOTRACS!": ["¡BACHES!", "BUMPY!"], "DUBBIES! WHEELIE!": ["¡DUBBIES! ¡WHEELIE!", "WHOOPS! WHEELIE!"], "DUBBIES NETS!": ["¡DUBBIES LIMPIOS!", "CLEAN WHOOPS!"], "A LA RAMPA!": ["¡A LA RAMPA!", "HIT THE RAMP!"], "TREN!": ["¡TREN!", "TRAIN!"], "MATOLL RODANT": ["PLANTA RODADORA", "TUMBLEWEED"],
   "EL TREN! SALTA PER LA RAMPA!": ["¡EL TREN! ¡SALTA POR LA RAMPA!", "THE TRAIN! JUMP OFF THE RAMP!"], "HAS SALTAT EL TREN!": ["¡HAS SALTADO EL TREN!", "YOU JUMPED THE TRAIN!"], "YIHA!": ["¡YIHA!", "YEEHAW!"],
   "EL PÚBLIC EMBOGEIX!": ["¡EL PÚBLICO ENLOQUECE!", "THE CROWD GOES WILD!"], "FESTIVAL!": ["¡FESTIVAL!", "FESTIVAL!"], "CROS!": ["¡CROSS!", "MOTOCROSS!"], "T'HA ATROPELLAT EL TREN!": ["¡TE HA ATROPELLADO EL TREN!", "HIT BY THE TRAIN!"],
   // llessui

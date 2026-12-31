@@ -1,6 +1,6 @@
 import * as THREE from '../vendor/three.min.js';
-import LILLA from './lilla.js?v=37';
-import LLESSUI from './llessui.js?v=37';
+import LILLA from './lilla.js?v=38';
+import LLESSUI from './llessui.js?v=38';
 
 export const ROAD = 4.6;       // mitja amplada de la calçada (m)
 const V = new THREE.Vector3(), STEP = 2, S0 = -120, NONE = {};
@@ -186,6 +186,7 @@ export class Track {
   }
   // Barrera o mur a un costat (sd: -1 esquerra, 1 dreta)
   wall(s, sd) {
+    if (this.stage.fest) return s > this.stage.fest[0] - 60 && s < this.stage.fest[1] ? 'tanca' : null;
     if (this.side) return this.tunnelAt(s) || (this.tilt(s, sd) > 2.2 && s > 60 && s < this.length - 50) ? 'roca' : null;
     return this.walls ? (this.walls[sd > 0 ? 1 : 0][Math.floor(s / 60)] ? 'metall' : null) : sd > 0 ? this.rail(s) : null;
   }
@@ -208,6 +209,8 @@ export class Track {
     if (tn && (tn[2] !== 'galeria' || d >= 0)) { h = Math.max(h, 11 + noise(s * 0.2, u * 0.2) * 1.8 - Math.max(0, a - 4) * 0.45 - Math.max(0, a - 12) * 1.2); t = smooth((a - 5.3) / 1.3); }
     return t * h;
   }
+  // 0 fora, 1 a dins d'una carpa del festival
+  tent(s) { let k = 0; for (const [a, b] of this.stage.carpes || []) k = Math.max(k, smooth((s - a + 5) / 12) * smooth((b + 3 - s) / 12)); return k; }
   _at(arr, s) {
     const f = clamp((s - S0) / STEP, 0, this.n - 1.001), i = Math.floor(f);
     return arr[i] + (arr[i + 1] - arr[i]) * (f - i);
