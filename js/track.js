@@ -1,6 +1,6 @@
 import * as THREE from '../vendor/three.min.js';
-import LILLA from './lilla.js?v=36';
-import LLESSUI from './llessui.js?v=36';
+import LILLA from './lilla.js?v=37';
+import LLESSUI from './llessui.js?v=37';
 
 export const ROAD = 4.6;       // mitja amplada de la calçada (m)
 const V = new THREE.Vector3(), STEP = 2, S0 = -120, NONE = {};
@@ -87,6 +87,14 @@ THEMES.llessui = {
   sky: { top: 0x1f62bc, mid: 0x6cace4, low: 0xd4e6f0, sun: 0xfffbe8 }, fog: [240, 3300], hemi: [0xcfe4ff, 0x7a7258, 1.55],
   ridges: [0xb4c8da, 0x9cb2c6, 0x8aa2b4], grass: [820, 0x6f8f3a, 0x8fa24a, 0x5a7a34, 0xb8a862], dust: [0xa89478, 0xc0ac90, 0x8a785e],
 };
+// desert d'argila: pla, amb tossals i terra esquerdada
+THEMES.monegros = {
+  dirt: true, prof: 'desert', climb: 0, far: 'mesa', low: true, rays: 0.3,
+  sky: { top: 0x3f74ac, mid: 0xc8b8a4, low: 0xfcd8a8, sun: 0xffeec4 }, sunSky: [-0.7, 0.3, -1], sunLight: [-0.9, 0.7, 0.1],
+  fog: [150, 1050], sun: [0xffdca0, 3.3], hemi: [0xffe8cc, 0xa87c50, 1.7], fill: [0xffd0a0, 0.6],
+  ridges: [0xd8b08c, 0xc4946c, 0xa87850], cloud: [0xffecd0, 0xf0bc90],
+  grass: [170, 0xb89c58, 0xa08848, 0xc8b070, 0x8a7c44], dust: [0xc8a478, 0xdcbc90, 0xb08c60],
+};
 const bytes = (b) => Uint8Array.from(atob(b), (c) => c.charCodeAt(0));
 const relief = {}; // cada relleu es descodifica un sol cop
 function decode(id) {
@@ -111,6 +119,7 @@ export class Track {
     if (stage.real) return this.trace(decode(stage.id));
     const r = rng(stage.seed), climb = this.theme.climb;
     let rise = 0, from = 0, to = 0, a = S0, b = 90, side = 1;
+    const flats = stage.straights || []; this.open = this.prof === 'camp' || this.prof === 'desert';
     for (let i = 0; i < n; i++) {
       const s = S0 + i * STEP;
       if (s > b) {
@@ -123,6 +132,9 @@ export class Track {
         b = a + Math.max(hard ? 46 : 70 + r() * 80, Math.abs(to - from) * 1.5 * (hard ? z.R || stage.R : 95));
         if (last) b = Math.max(b, this.length - 90);
         if (s > this.length - 80) b = 1e9;
+        // rectes obligades: rampes, tren i festival
+        const on = flats.find((f) => a >= f[0] - 1 && a < f[1]), soon = flats.find((f) => a < f[0] - 1 && b > f[0]);
+        if (on) { to = from; b = on[1]; } else if (soon) { const k = (soon[0] - a) / (b - a); to = k < 0.35 ? from : from + (to - from) * k; b = soon[0]; }
       }
       this.h[i] = lerp(from, to, smooth((s - a) / (b - a)));
       if (i) {
@@ -132,7 +144,7 @@ export class Track {
       const wave = smooth((s - 40) / 200) * (1 - smooth((s - this.length + 260) / 200));
       rise += climb * STEP * smooth((s + 5) / 90) * (1 - smooth((s - this.length + 90) / 90));
       const dip = this.fords.reduce((q, f) => q + 1.3 * Math.exp(-(((s - f) / 15) ** 2)), 0);
-      this.y[i] = rise - dip + wave * (this.prof === 'camp'
+      this.y[i] = rise - dip + wave * (this.prof === 'desert' ? (Math.sin(s / 105) * 3.2 + Math.sin(s / 46 + 1) * 0.9) * this.rough(s) : this.prof === 'camp'
         ? Math.sin(s / 88) * 4.2 + Math.sin(s / 37 + 1) * 1.1
         : Math.sin(s / 95) * 3 + Math.sin(s / 41 + 2) * 0.8);
     }
@@ -232,6 +244,10 @@ export class Track {
     const a = Math.abs(u), end = 1 - smooth((s - this.length + 60) / 90), p = this.prof;
     if (p === 'tallat') return a < 5.3 ? 0 : this.cut(s, u);
     if (p === 'real') { const t = smooth((a - 6) / 9); return t && t * (this.relief(this.pos(s, u, V).x, V.z) - this.elevation(s)); }
+    if (p === 'desert') {
+      const t = smooth((a - 8) / 45) * end * this.rough(s), q = noise(s * 0.012 + 5, u * 0.013 + 60);
+      return t * ((noise(s * 0.02, u * 0.02 + 40) - 0.4) * 7 + noise(s * 0.06, u * 0.06) * 1.6 + smooth((q - 0.6) / 0.07) * 9 * smooth((a - 30) / 25));
+    }
     if (p === 'camp') {
       const t = smooth((a - 8) / 60) * end, field = this.vineyard(s, u) ? 0.3 : 1;
       return t * ((noise(s * 0.009, u * 0.011 + 40) - 0.32) * 34 * field + noise(s * 0.04, u * 0.04) * 3) + smooth((a - 100) / 140) * 26 * end;
@@ -251,6 +267,8 @@ export class Track {
     if (u < 0) return smooth((a - 8) / 26) * ((a - 7) * steep + n - 4) * flat;
     return -smooth((a - 6.4) / 15) * ((a - 6) * steep - n * 0.5 + 5) * lerp(0.1, 1, end);
   }
+  // el terreny s'aplana a tocar de la via del tren i del recinte del festival
+  rough(s) { let k = 1; for (const [a, b] of this.stage.plans || []) k = Math.min(k, smooth((Math.max(a - s, s - b)) / 60)); return k; }
   vineyard(s, u) {
     const a = Math.abs(u);
     if (this.prof === 'terrassa') return a < 95 && noise(Math.floor(s / 60) * 0.73 + 3, u > 0 ? 9.5 : 2.5) > 0.3;

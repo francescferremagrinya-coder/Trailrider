@@ -1,6 +1,6 @@
 import * as THREE from '../vendor/three.min.js';
-import { ROAD, clamp, lerp, noise, rng, smooth } from './track.js?v=36';
-import { canvasTexture, glowBasic, makeBike, mesh, sceneryGeometry, stickerTexture, voxMat } from './models.js?v=36';
+import { ROAD, clamp, lerp, noise, rng, smooth } from './track.js?v=37';
+import { canvasTexture, glowBasic, makeBike, mesh, sceneryGeometry, stickerTexture, voxMat } from './models.js?v=37';
 
 const CH = 60, ROW = 3;
 const LATS = [-250, -170, -115, -80, -56, -40, -28, -20, -14, -9.5, -6.8, -5.2, 5.2, 6.8, 9.5, 14, 20, 28, 40, 56, 80, 115, 170, 250];
@@ -17,7 +17,8 @@ const PAL = {
 PAL.bruc = hexes(0x6a7a36, 0x868c46, 0x4c6430, 0x9a9050, 0xa8846c, 0xc4a088, 0xf2f7fc);
 PAL.llessui = hexes(0x647a3a, 0x7f8c48, 0x4a6234, 0xa89a5c, 0x6a6058, 0x8a7c6c, 0x54662e);
 PAL.lilla = hexes(0x5d6e34, 0x74803e, 0x465a2a, 0xa8925a, 0xb07a50, 0x9c7c5c, 0xc8b484);
-const DIRT = { llessui: [158, 136, 108], bruc: [172, 112, 74], sendero: [156, 108, 76], camp: [178, 122, 70], bosc: [138, 112, 82], nit: [128, 116, 100], pic: [150, 138, 118] };
+PAL.monegros = hexes(0xa87e54, 0xba9268, 0x966e48, 0xd0b088, 0xb4845a, 0xdcc49c, 0x8e6a46);
+const DIRT = { monegros: [198, 170, 132], llessui: [158, 136, 108], bruc: [172, 112, 74], sendero: [156, 108, 76], camp: [178, 122, 70], bosc: [138, 112, 82], nit: [128, 116, 100], pic: [150, 138, 118] };
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _e = new THREE.Euler(), _c = new THREE.Color(), _c2 = new THREE.Color();
 
 function pixelNoise(size, lo, hi, seed) {
@@ -29,7 +30,13 @@ function pixelNoise(size, lo, hi, seed) {
     }
   });
 }
+// Terra clivellada: polígons d'argila seca que encaixen en repetir-se
+function cracks(W, H, n, seed) {
+  const r = rng(seed), P = Array.from({ length: n }, () => [r() * W, r() * H, r()]);
+  return (x, y) => { let a = 1e9, b = 1e9, id = 0; for (const [px, py, q] of P) { const dx = Math.abs(x - px), dy = Math.abs(y - py), d = Math.hypot(Math.min(dx, W - dx), Math.min(dy, H - dy)); if (d < a) { b = a; a = d; id = q; } else if (d < b) b = d; } return [b - a, id]; };
+}
 function roadTexture(name, dirt) {
+  const cr = name === 'monegros' ? cracks(96, 128, 70, 21) : null;
   const mtn = !dirt, path = name === 'sendero', base = DIRT[name], pale = name === 'priorat' ? 22 : 0;
   const r = rng(77), W = 96, H = 128;
   const t = canvasTexture(W, H, (g) => {
@@ -44,6 +51,7 @@ function roadTexture(name, dirt) {
         c = [base[0] + rut * 26 - k * 18, base[1] + rut * 22 - k * 16, base[2] + rut * 16 - k * 13];
         if (u > 0.9) c = c.map((v) => v * 0.86);
         if (path && u > 0.72 && r() < (u - 0.72) * 3) c = q > 0.5 ? [112, 116, 58] : [92, 100, 48]; else if (path && r() > 0.985) c = [196, 170, 148];
+        if (cr) { const [e, id] = cr(x, y), k = smooth((u - 0.62) / 0.3) * 0.8 + 0.2 * (1 - rut); c = c.map((v) => v + (id - 0.5) * 16 * k); if (e < 1) c = c.map((v) => v * (1 - 0.5 * k)); if (u > 0.93) c = c.map((v) => v * 0.8); }
         if (q > 0.992) c = base.map((v) => v + 46); else if (q < 0.008) c = base.map((v) => v - 54);
       }
       g.fillStyle = `rgb(${c.map(Math.round)})`; g.fillRect(x, y, 1, 1);
@@ -79,7 +87,7 @@ export class World {
     scene.add(this.group, this.far);
     this.chunks = new Map(); this.own = []; this.crowd = [];
 
-    const map = pixelNoise(32, 205, 255, 5); map.wrapS = map.wrapT = THREE.RepeatWrapping;
+    const map = this.name === 'monegros' ? this.dryMap() : pixelNoise(32, 205, 255, 5); map.wrapS = map.wrapT = THREE.RepeatWrapping;
     this.groundMat = new THREE.MeshLambertMaterial({ vertexColors: true, map, flatShading: true });
     this.roadMat = new THREE.MeshLambertMaterial({ map: roadTexture(this.name, this.t.dirt) });
     // fases amb més d'un terreny: un ferm per a cada tram
@@ -97,6 +105,11 @@ export class World {
     this.buildFinish();
   }
 
+  dryMap() {
+    const c = cracks(96, 96, 34, 8), r = rng(6);
+    return canvasTexture(96, 96, (g) => { for (let y = 0; y < 96; y++) for (let x = 0; x < 96; x++) { const [e, id] = c(x, y), v = Math.round(e < 1.3 ? 128 : 214 + id * 30 + r() * 11); g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(x, y, 1, 1); } });
+  }
+
   buildFar() {
     const { sky, ridges, cloud, sunSky } = this.t, basic = (o) => { const m = new THREE.MeshBasicMaterial({ fog: false, ...o }); this.own.push(m); return m; };
     const dome = new THREE.Mesh(new THREE.SphereGeometry(2400, 32, 24), new THREE.ShaderMaterial({
@@ -111,6 +124,7 @@ export class World {
       const R = 1900 - k * 330, N = 150, pos = [], cs = [], base = col(hex);
       const top = (i) => {
         const a = i % N, n = noise(a * 0.16 + k * 31, k * 9) * 0.65 + noise(a * 0.6 + k * 7, k) * 0.35;
+        if (this.t.far === 'mesa') return (24 + smooth((n - 0.42) / 0.07) * 62 + smooth((n - 0.6) / 0.05) * 40) * (1 - k * 0.2);
         return (high ? 120 + n * (430 - k * 70) : 50 + n * (230 - k * 45)) * (1 - k * 0.12);
       };
       for (let i = 0; i < N; i++) {
@@ -322,6 +336,7 @@ export class World {
     if (this.name === 'port' || this.name === 'bosc') for (const k of [0.22, 0.55]) this.waterfall(L * k);
     if (this.track.zones) { this.banner(1260, 'PISTA FORESTAL', '#5a3c20', '#ffe9b8', '#c79a3a'); this.banner(2280, 'SENDERÓ', '#2f5a30', '#ffffff', '#f0e040'); }
     for (const f of this.track.fords) this.ford(f);
+    if (this.track.stage.tren) this.monegros();
     if (this.track.side) this.llessui();
     else if (this.track.real) {
       for (const [k, s] of this.track.real.km) if (s > 60 && s < L) this.post(s, 6.6, ['N-240', '' + k], 0.9, 1, '#b01818', '#ffffff', 1.3, 13);
@@ -334,6 +349,66 @@ export class World {
       this.glider = new THREE.Mesh(sceneryGeometry('parapent'), voxMat); this.glider.scale.setScalar(2.2); this.far.add(this.glider);
     }
     if (this.name === 'priorat') for (const [k, u] of [[0.2, -26], [0.5, 24], [0.75, -30]]) this.place('casa' + (1 + (k * 10 | 0) % 3), L * k, u, u > 0 ? Math.PI : 0);
+  }
+
+  // Monegros: circuit de cros, pas a nivell i festival
+  monegros() {
+    const tr = this.track, st = tr.stage, T = st.tren, L = tr.length, r = rng(44), mat = (o, B = THREE.MeshLambertMaterial) => { const m = new B(o); this.own.push(m); return m; }, geo = (x, y, z) => { const g = new THREE.BoxGeometry(x, y, z); this.own.push(g); return g; };
+    const put = (g, m, s, u, y, ry = 0) => { const o = new THREE.Mesh(g, m); tr.pos(s, u, o.position); o.position.y += y; o.rotation.y = -tr.heading(s) + ry; this.group.add(o); return o; };
+    const many = (g, m, list) => { const im = new THREE.InstancedMesh(g, m, list.length); list.forEach(([s, u, y, ry = 0, k = 1], i) => { tr.pos(s, u, _p); _p.y += y; im.setMatrixAt(i, _m.compose(_p, _q.setFromEuler(_e.set(0, -tr.heading(s) + ry, 0)), _s.setScalar(k))); }); im.frustumCulled = false; im.castShadow = true; this.group.add(im); this.own.push(im); return im; };
+    // cros: bales de palla i pneumàtics a les vores, i gent mirant
+    const [c0, c1] = st.cros, balesA = [], tyres = [];
+    for (let s = c0; s < c1; s += 9) for (const sd of [-1, 1]) (Math.floor(s / 27) % 2 ? balesA : tyres).push([s, sd * 6.5, 0, sd > 0 ? Math.PI / 2 : -Math.PI / 2]);
+    many(sceneryGeometry('bala'), voxMat, balesA); many(sceneryGeometry('pneus'), voxMat, tyres);
+    this.banner(c0 - 14, 'CIRCUIT DE CROS', '#1c1c1e', '#f0c830', '#d82820'); this.people(c0, c1, 26, 8.4);
+    // via recta que creua la pista, amb balast i travesses
+    const W = 330, ballast = mat({ color: 0x8c8074 }), iron = mat({ color: 0x8a5a40 }), tie = mat({ color: 0x5a3e28 });
+    put(geo(W * 2, 0.24, 3.4), ballast, T, 0, -0.1); for (const z of [-0.72, 0.72]) put(geo(W * 2, 0.16, 0.12), iron, T + z, 0, 0.16);
+    many(geo(0.26, 0.12, 2.3), tie, Array.from({ length: W * 2 / 1.1 | 0 }, (_, k) => [T, -W + k * 1.1, 0.06])); put(geo(9.2, 0.06, 1.2), mat({ color: 0x7a5636 }), T, 0, 0.2);
+    many(sceneryGeometry('pal'), voxMat, Array.from({ length: 16 }, (_, k) => [T + 6.5, (k - 7.5) * 38, 0, Math.PI / 2]));
+    this.place('baixador', T - 15, 19, Math.PI / 2 + Math.PI); this.place('diposit', T - 9, -17, 0); this.people(T - 40, T - 14, 6, 9, 1);
+    this.post(T - 17.6, 19, ['ESTACIÓ', 'MONEGROS'], 6.4, 1.6, '#e8dcc0', '#7a2018', 5.7);
+    for (const sd of [-1, 1]) { this.post(T - 130, sd * 7, ['TREN!'], 2.6, 0.9, '#d82820', '#ffffff', 2.2); for (const a of [-0.7, 0.7]) { const o = put(geo(2.4, 0.34, 0.08), mat({ color: a > 0 ? 0xf4f0e8 : 0xd82820 }), T - 5, sd * 6.6, 3.1); o.rotation.z = a; } put(geo(0.16, 3.4, 0.16), mat({ color: 0xe8e4da }), T - 5.1, sd * 6.6, 1.5); }
+    this.post(T - 92, 7, ['A LA', 'RAMPA!'], 2.8, 1.5, '#f0c830', '#1c1c1e', 2.4);
+    this.smoke = [];
+    // festival: dos escenaris amb pantalles i làsers, torres de so, carpes i públic
+    const [f0, f1] = st.fest; this.fest = { screens: [], beams: [], fans: [], on: 0 };
+    this.banner(f0 - 8, 'FESTIVAL DEL DESERT', '#1a0c34', '#ff4ad0', '#38e8f0'); this.banner(f1 + 14, 'FINS A LA PROPERA!', '#1a0c34', '#38e8f0', '#ff4ad0');
+    const truss = mat({ color: 0x3a3c44 }), deck = mat({ color: 0x141418 });
+    [[f0 + 92, -1], [f0 + 205, 1]].forEach(([s, sd], n) => {
+      const face = sd < 0 ? Math.PI / 2 : -Math.PI / 2, u = sd * 33;
+      put(geo(26, 1.6, 9), deck, s, u, 0.8, face); put(geo(27, 0.7, 10), truss, s, u, 13.2, face); for (const q of [-13, 13]) for (const w of [-4.4, 4.4]) put(geo(0.6, 13, 0.6), truss, s + q, u + w, 6.5);
+      const cv = document.createElement('canvas'); cv.width = 64; cv.height = 28; const tex = new THREE.CanvasTexture(cv); tex.magFilter = tex.minFilter = THREE.NearestFilter; tex.generateMipmaps = false; tex.colorSpace = THREE.SRGBColorSpace; const g = new THREE.PlaneGeometry(22, 9.4); this.own.push(tex, g);
+      const sm = mat({ map: tex, fog: false }, THREE.MeshBasicMaterial); put(g, sm, s, u + sd * 3.4, 7.4, face); this.fest.screens.push({ g: cv.getContext('2d'), tex, n, mat: sm });
+      for (const q of [-17, 17]) this.place('altaveu', s + q, sd * 34, face, 1.35);
+      // pantalles de cara a qui arriba
+      const tg = new THREE.PlaneGeometry(7, 4), tm = this.fest.screens[n]; this.own.push(tg); for (const [q, w] of [[-62, -1], [-62, 1], [-24, -1], [-24, 1]]) { put(geo(7.5, 4.5, 0.3), deck, s + q, w * 12.5, 6.2); put(tg, tm.mat, s + q - 0.2, w * 12.5, 6.2); for (const e of [-3.4, 3.4]) put(geo(0.3, 6, 0.3), truss, s + q, w * 12.5 + e, 3); }
+      const dj = this.place('gent' + (n + 1), s, sd * 31, face, 1.5, 1.6); dj.userData = { y: dj.position.y, f: 6.8, p: 0 }; this.crowd.push(dj); put(geo(4, 1.3, 1.2), truss, s, sd * 29.4, 2.2, face);
+      const bg = new THREE.BoxGeometry(0.26, 60, 0.26).translate(0, 30, 0); this.own.push(bg);
+      for (let k = 0; k < 6; k++) { const o = put(bg, mat({ color: [0xff3ac8, 0x38e8f0, 0x80ff50][(k + n) % 3], transparent: true, opacity: 0.4, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }, THREE.MeshBasicMaterial), s - 11 + k * 4.4, u, 13.4); o.userData = { sd, p: k * 1.1 + n, h: o.rotation.y }; o.rotation.order = 'YXZ'; this.fest.beams.push(o); }
+    });
+    const fans = [[], [], []];
+    for (let k = 0; k < 330; k++) { const n = k % 2, s = f0 + (n ? 205 : 92) + (r() + r() - 1) * 46, sd = n ? 1 : -1; fans[k % 3].push([s, sd * (6.8 + r() * 19), 0, r() < 0.45 ? (sd > 0 ? Math.PI / 2 : -Math.PI / 2) : (sd > 0 ? -Math.PI / 2 : Math.PI / 2), 0.95 + r() * 0.15]); }
+    for (let k = 0; k < 120; k++) { const s = f0 + 10 + r() * (f1 - f0 - 10), sd = r() < 0.5 ? -1 : 1; fans[k % 3].push([s, sd * (6.6 + r() * 5), 0, sd > 0 ? Math.PI / 2 : -Math.PI / 2]); }
+    fans.forEach((l, n) => { const im = many(sceneryGeometry('gent' + (n + 1)), voxMat, l); im.castShadow = false; this.fest.fans.push(im); });
+    for (let k = 0; k < 12; k++) { const sd = k % 2 ? -1 : 1, s = f0 + (k % 2 ? 160 : 14) + (k >> 1) * 15; this.place('carpa' + (1 + k % 3 % 2), s, sd * (19 + (k * 7) % 12), 0.3 * k); }
+    // el Tozal de la Cobeta vigila la meta; pel camí, algun corral enrunat
+    for (const [k, u] of [[0.12, 30], [0.2, -34], [0.47, -30], [0.88, 33]]) this.place('ruina', L * k, u, k * 20);
+  }
+  // Pantalles, focus i públic al ritme de la música
+  party(s, time) {
+    const F = this.fest, [a, b] = this.track.stage.fest; if (s < a - 420 || s > b + 60) return;
+    const beat = time * 2.2, k = Math.abs(Math.sin(beat * Math.PI));
+    F.fans.forEach((m, n) => { m.position.y = Math.abs(Math.sin((beat + n * 0.33) * Math.PI)) * 0.4; });
+    for (const o of F.beams) { const { sd, p, h } = o.userData; o.rotation.set(Math.sin(time * 1.1 + p) * 0.7, h, sd * (0.55 + Math.sin(time * 1.7 + p * 2) * 0.45)); o.material.opacity = 0.18 + k * 0.4; }
+    const f = Math.floor(time * 12); if (f === F.on) return; F.on = f;
+    for (const { g, tex, n } of F.screens) {
+      const q = Math.floor(beat / 8 + n) % 3, hue = (time * 60 + n * 140) % 360; g.fillStyle = '#08040f'; g.fillRect(0, 0, 64, 28);
+      if (q === 0) for (let x = 0; x < 16; x++) { const h = 3 + Math.abs(Math.sin(x * 1.7 + time * 7) * Math.cos(x * 0.6 + time * 3)) * 24; g.fillStyle = `hsl(${hue + x * 11},100%,58%)`; g.fillRect(x * 4, 28 - h, 3, h); }
+      else if (q === 1) for (let c = 6; c > 0; c--) { const w = ((c * 6 + time * 26) % 36); g.strokeStyle = `hsl(${hue + c * 30},100%,60%)`; g.lineWidth = 2; g.strokeRect(32 - w, 14 - w * 0.45, w * 2, w * 0.9); }
+      else { g.fillStyle = `hsl(${hue},100%,${40 + k * 25}%)`; g.fillRect(0, 0, 64, 28); g.fillStyle = '#fff'; g.font = '8px "Press Start 2P", monospace'; g.textAlign = 'center'; g.fillText(n ? 'A FONS' : 'GAS!!', 32, 18); }
+      tex.needsUpdate = true;
+    }
   }
 
   // Llessui: túnels, estació abandonada amb el telecadira i rètols
@@ -514,6 +589,9 @@ export class World {
       case 'mainera':
         sign('PAS DE LA MAINERA', '#6a3c1c', '#ffe9b8', '#f0b830'); this.people(L - 20, L + 56, 22, 6.2);
         for (const [q, u, n] of [[24, -10, 'tot1'], [34, -10.5, 'tot3'], [46, 11, 'tot2']]) this.parked(n, L + q, u); for (let i = 0; i < 8; i++) this.place('rocaPissarra', L + 8 + i * 12, i % 2 ? -13 - i : 13 + i, i, 0.6 + (i % 4) * 0.4); break;
+      case 'monegros':
+        sign('TOZAL DE LA COBETA', '#7a3c1c', '#ffe9b8', '#f0b830'); this.place('cobeta', L + 74, 25, 0.6, 1.25); this.people(L - 20, L + 56, 24, 6.2);
+        for (const [q, u, n] of [[24, -10, 'tot1'], [34, -10.5, 'tot3'], [44, 11, 'tot2']]) this.parked(n, L + q, u); this.place('tossal1', L + 130, -52, 1); this.place('tossal2', L + 170, 22, 2); break;
       case 'bruc':
         sign('COLL DEL BRUC', '#8a1c1c', '#ffe9b8', '#f0b830'); this.place('timbaler', L + 34, -9.5, 0.5, 1.5); this.people(L - 24, L + 64, 26, 6.2);
         this.place('casa1', L + 62, -17); this.place('casa3', L + 78, 17, Math.PI); this.place('casa2', L + 96, -18);
@@ -552,6 +630,7 @@ export class World {
           if (Math.abs(u) < 10) _c.lerp(pal[5], 0.35);
         } else if (this.name === 'priorat') _c.copy(pal[0]).lerp(pal[1], n).lerp(pal[2], n2 * 0.6).lerp(pal[3], tr.vineyard(s, u) ? 0 : 0.65).lerp(pal[4], smooth((noise(s * 0.03, u * 0.05 + 30) - 0.6) * 5) * 0.6);
         else if (tr.vineyard(s, u) && Math.abs(u) > 9) _c.copy(pal[4]).lerp(pal[2], n2 * 0.6);
+        else if (this.name === 'monegros') { _c.copy(pal[0]).lerp(pal[1], n).lerp(pal[2], n2 * 0.6); const y = Math.abs(h); if (y > 3) _c.lerp(pal[3 + Math.floor(y / 1.7) % 4], 0.65); }
         else _c.copy(pal[0]).lerp(pal[1], n).lerp(pal[2], n2 * 0.7).lerp(pal[3], smooth((noise(s * 0.02, u * 0.02 + 70) - 0.5) * 4) * 0.8);
         cs.push(_c.r, _c.g, _c.b);
         if (j < rows && k < W - 1) { const a = j * W + k; idx.push(a, a + 1, a + W, a + 1, a + W + 1, a + W); }
@@ -726,6 +805,11 @@ export class World {
         for (let k = 0; k < 3; k++) put('rocaGris', s0 + r() * CH, sd * away(7, 40), 0.2 + r() * r() * 0.8);
         if (r() < 0.3) put('xiprer', s0 + r() * CH, sd * away(9, 40), 0.8);
       }
+    } else if (this.name === 'monegros') {
+      const st = tr.stage, clear = (s, u) => Math.abs(s - st.tren) > 24 && !(s > st.fest[0] - 20 && s < st.fest[1] + 30 && Math.abs(u) < 48) && !(s > st.cros[0] - 20 && s < st.cros[1] + 10 && Math.abs(u) < 12), ok = (n, s, u, k, q) => clear(s, u) && put(n, s, u, k, undefined, q);
+      for (let k = 0; k < 14; k++) ok('mata', s0 + r() * CH, side() * away(6.6, 60), 0.35 + r() * 0.6);
+      for (let k = 0; k < 8; k++) { const z = 0.25 + r() * r() * 1.5; ok('rocaSorra', s0 + r() * CH, side() * away(8, 70), z, -0.2 * z); }
+      if (!town) { if (r() < 0.6) ok('olivera', s0 + r() * CH, side() * away(11, 60), 0.6 + r() * 0.4); for (const sd of [-1, 1]) if (r() < 0.62) { const s = s0 + r() * CH; if (Math.abs(s - st.tren) > 50) ok('tossal' + (1 + Math.floor(r() * 3)), s, sd * (s > L * 0.8 ? 40 + r() * 60 : 72 + r() * 110), 0.6 + r() * 0.9, -1); } }
     } else if (this.name === 'pic') {
       if (!town) for (let k = 0; k < 26; k++) put('rocaGris', s0 + r() * CH, side() * away(6.6, 80), 0.3 + r() * r() * 2.6);
       if (s0 / L < 0.6) for (let k = 0; k < 8; k++) put('flor', s0 + r() * CH, side() * away(6.6, 20), 0.5 + r() * 0.5);
@@ -807,6 +891,7 @@ export class World {
     this.far.position.copy(camera.position); this.far.position.y -= 14;
     this.clouds.rotation.y = time * 0.0035;
     if (this.wind) this.wind.value = time;
+    if (this.fest) this.party(s, time);
     if (this.fallMat) this.fallMat.map.offset.y = time * 1.1;
     if (this.waterMat) this.waterMat.map.offset.y = time * 0.25;
     if (this.glider) { const a = time * 0.05; this.glider.position.set(-150 + Math.sin(a) * 60, 88 + Math.sin(a * 3) * 5, -330 + Math.cos(a) * 40); this.glider.rotation.set(0, Math.sin(a) * 0.5, Math.sin(a * 2) * 0.12); }

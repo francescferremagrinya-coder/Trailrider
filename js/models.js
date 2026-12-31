@@ -1,7 +1,9 @@
 import * as THREE from '../vendor/three.min.js';
-import { Vox } from './voxel.js?v=36';
+import { Vox } from './voxel.js?v=37';
 
 export const voxMat = new THREE.MeshLambertMaterial({ vertexColors: true });
+// de lluny, la suavització pot donar colors fora de rang: sense això surten puntets negres
+voxMat.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', 'diffuseColor.rgb *= clamp(vColor.rgb, 0.0, 1.0);'); };
 export const glowBasic = new THREE.MeshBasicMaterial({ vertexColors: true });
 const glossMat = new THREE.MeshPhongMaterial({ vertexColors: true, specular: 0x5a5550, shininess: 38 });
 const glowMat = new THREE.MeshBasicMaterial({ vertexColors: true });
@@ -848,7 +850,75 @@ const pylonVox = () => {
 const chairVox = () => new Vox(0.08).box(-0.06, 0.9, 0.3, 0.06, 3.4, 0.42, 0x7a4a2c).box(-0.06, 3.3, -0.1, 0.06, 3.42, 0.42, 0x7a4a2c)
   .box(-1.05, 0.42, -0.42, 1.05, 0.54, 0.36, (x) => (Math.floor((x + 2) * 4) % 2 ? 0x8a3020 : 0xa83c24)).box(-1.05, 0.54, 0.3, 1.05, 1.4, 0.42, 0xc05030)
   .box(-1.16, 0.1, -0.46, -1.05, 1.44, 0.44, 0x5c4a3c).box(1.05, 0.1, -0.46, 1.16, 1.44, 0.44, 0x5c4a3c).box(-1.16, 0.9, -0.5, 1.16, 1, -0.42, 0x6a5444).box(-0.9, 0, -0.62, 0.9, 0.1, -0.44, 0x6a5444);
+// ── MONEGROS ──
+const SAND = [0xc9a87a, 0xb8946a, 0xd8bc90, 0xa88460], WOOD = [0x8a6238, 0x9c7244, 0x74502c, 0xa8804e];
+// Tossal d'argila a capes, amb el cap de roca dura; el de la Cobeta és el prim i alt
+const mesaVox = (R, H, seed, cap = 0.12) => () => {
+  const v = new Vox(1), bands = [0xc8a678, 0xb48a60, 0xd6ba90, 0xa47650, 0xc29a6c, 0xdcc49c];
+  return v.fill(-R * 1.5, -4, -R * 1.5, R * 1.5, H, R * 1.5, (x, y, z) => {
+    const t = Math.max(0, y) / H, a = Math.atan2(z, x), w = 1 + Math.sin(a * 5 + seed) * 0.09 + Math.sin(a * 11 + seed * 3) * 0.06;
+    return Math.hypot(x, z * 1.15) < R * w * (t > 1 - cap ? 0.62 : 0.55 + 0.75 * (1 - t) ** 2.2);
+  }, (x, y, z) => { const t = y / H; return t > 1 - cap ? pick([0x9a7450, 0x86643f], rnd(x, y, z)) : bands[((Math.floor(y / 1.6 + rnd(1, Math.floor(y), seed) * 0.8) % 6) + 6) % 6]; });
+};
+const spireVox = () => {
+  const v = new Vox(0.6), bands = [0xc8a678, 0xb48a60, 0xd6ba90, 0xa47650, 0xdcc49c];
+  return v.fill(-13, -3, -13, 13, 27, 13, (x, y, z) => { const a = Math.atan2(z, x), w = 1 + Math.sin(a * 4 + y * 0.12) * 0.1 + Math.sin(a * 9) * 0.05, r = y < 9 ? 12 - y * 0.95 : y < 22 ? 3.4 - (y - 9) * 0.1 : 4.1 - (y - 22) * 0.25; return Math.hypot(x, z) < r * w; },
+    (x, y, z) => (y > 22 ? pick([0x8c6844, 0x7a5a3a], rnd(x, y, z)) : bands[((Math.floor(y / 1.3) % 5) + 5) % 5]));
+};
+const tumbleVox = () => new Vox(0.13).fill(-0.7, -0.7, -0.7, 0.7, 0.7, 0.7, (x, y, z) => { const r = Math.hypot(x, y, z); return r < 0.68 && r > 0.3 && rnd(x, y, z) > 0.56; }, (x, y, z) => pick([0x8a6a34, 0xa88444, 0xc09c58, 0x6e5228], rnd(z, x, y)));
+const strawVox = () => new Vox(0.12).fill(-1.1, 0, -0.62, 1.1, 1.24, 0.62, (x, y, z) => Math.hypot(y - 0.62, z) < 0.62, (x, y, z) => (Math.abs(Math.abs(x) - 0.5) < 0.07 ? 0x8a6a2c : pick([0xd8b450, 0xc8a040, 0xe6c866], rnd(x, y, z))));
+const tyreVox = () => { const v = new Vox(0.1); for (let k = 0; k < 4; k++) v.fill(-0.45, k * 0.26, -0.45, 0.45, k * 0.26 + 0.24, 0.45, (x, y, z) => { const r = Math.hypot(x, z); return r < 0.45 && r > 0.18; }, k % 2 ? 0xe8e4da : 0xc82820); return v; };
+// Rampa: puja cap endavant (-z). Terra i fustes per al cros, taulons i fletxes per saltar el tren
+const rampVox = (W, L, H, fusta) => () => new Vox(0.12).fill(-W, -0.3, -L, W, H + 0.12, L, (x, y, z) => y < H * ((L - z) / (2 * L)) ** 1.25 + 0.04, (x, y, z) => {
+  const top = y > H * ((L - z) / (2 * L)) ** 1.25 - 0.1, q = rnd(x, y, z);
+  if (z < -L + 0.2) return Math.floor((x + 50) / 0.6) % 2 ? 0xf0c000 : 0x1c1c1e;
+  if (top && Math.abs(x) > W - 0.3) return Math.floor((z + 50) / 0.6) % 2 ? 0xd82820 : 0xf4f0e8;
+  if (top && Math.abs(((z + 50 - Math.abs(x) * 0.8) % 2.4) - 0.4) < 0.36 && Math.abs(x) < W - 0.6) return fusta ? 0xf4f0e8 : 0xf0c830;
+  return fusta ? pick(WOOD, rnd(Math.floor(x * 3), 0, Math.floor(z / 0.5)) * 0.7 + q * 0.3) : pick([0xa8764a, 0x946440, 0xb88858], q);
+});
+const crackVox = (half) => () => new Vox(0.1).fill(-half, -0.1, -0.75, half, 0.12, 0.75, (x, y, z) => { const c = Math.sin(x * 1.7) * 0.2 + Math.sin(x * 4.3) * 0.08, w = 0.36 + Math.sin(x * 2.9 + 1) * 0.1, d = Math.abs(z - c); return d < w ? y < 0 : d < w + 0.2 && y < 0.1; }, (x, y, z) => { const c = Math.sin(x * 1.7) * 0.2 + Math.sin(x * 4.3) * 0.08, w = 0.36 + Math.sin(x * 2.9 + 1) * 0.1; return Math.abs(z - c) < w ? 0x140c08 : pick([0xa27a50, 0xe0c494, 0x8a6440], rnd(x, 1, z)); });
+// Tren de vapor: va cap a +X; la màquina davant i tres vagons
+const trainVox = () => {
+  const v = new Vox(0.2), blk = 0x1e1f22, red = 0xa8241c, gold = 0xd8a830, wheel = (x, r) => { for (const s of [-1, 1]) v.fill(x - r, 0.1, s * 1.05 - 0.15, x + r, 0.1 + r * 2, s * 1.05 + 0.15, (a, y) => Math.hypot(a - x, y - 0.1 - r) < r, (a, y) => (Math.hypot(a - x, y - 0.1 - r) > r - 0.22 ? red : blk)); };
+  // màquina
+  v.box(9.2, 0.7, -0.9, 17, 1.1, 0.9, red); v.fill(10.8, 1, -1, 17.2, 3, 1, (x, y, z) => Math.hypot(y - 2, z) < 0.98, (x, y, z) => (Math.floor(x * 5) % 9 === 0 ? gold : blk));
+  v.fill(17.2, 1.2, -0.9, 17.5, 2.8, 0.9, (x, y, z) => Math.hypot(y - 2, z) < 0.86, 0x3a3c42); v.box(17.4, 2.7, -0.25, 17.9, 3.2, 0.25, 0xffe9a0);
+  v.fill(15.4, 2.9, -0.7, 16.8, 4.3, 0.7, (x, y, z) => Math.hypot(x - 16.1, z) < 0.26 + Math.max(0, y - 3.4) * 0.45, (x, y) => (y > 4.05 ? gold : blk)); v.fill(13.2, 2.8, -0.5, 14.2, 3.5, 0.5, (x, y, z) => Math.hypot(x - 13.7, z) < 0.46, gold);
+  v.box(8.4, 1, -1.2, 10.8, 3.4, 1.2, (x, y, z) => (y > 2.1 && y < 2.9 && Math.abs(x - 9.6) < 0.7 ? 0x2c3a48 : red)); v.box(8, 3.4, -1.4, 11.1, 3.65, 1.4, blk);
+  v.fill(16.9, 0.1, -1.2, 18.4, 1, 1.2, (x, y, z) => x < 18.4 - y * 0.8 - Math.abs(z) * 0.5, (x, y, z) => (Math.floor((z + 9) * 2.5) % 2 ? gold : red));
+  for (const x of [9.6, 11.4, 13.2]) wheel(x, 0.6); for (const x of [15, 16.3]) wheel(x, 0.4);
+  // tènder i vagons
+  v.box(4.6, 0.7, -1.1, 7.8, 2.2, 1.1, blk).fill(4.8, 2.2, -0.9, 7.6, 2.8, 0.9, (x, y, z) => y < 2.3 + rnd(x, 0, z) * 0.5, 0x0e0e10);
+  const car = (a, b, c, open) => {
+    v.box(a, 0.7, -1.2, b, 1, 1.2, blk);
+    if (open) v.box(a, 1, -1.2, b, 1.9, 1.2, (x, y, z) => (Math.abs(z) > 1 || x < a + 0.25 || x > b - 0.25 || y < 1.2 ? pick(WOOD, rnd(Math.floor(x * 2), Math.floor(y * 4), 1)) : null)).fill(a + 0.4, 1.2, -1, b - 0.4, 2.5, 1, (x, y, z) => y < 1.7 + rnd(Math.floor(x), 0, Math.floor(z)) * 0.7, (x, y, z) => pick(SAND, rnd(x, y, z)));
+    else { v.box(a, 1, -1.2, b, 3, 1.2, (x, y, z) => (y > 1.9 && y < 2.6 && ((x - a) % 1.4) > 0.5 && Math.abs(z) > 1 ? 0xffd890 : y > 2.7 || y < 1.2 ? gold : c)); v.box(a - 0.2, 3, -1.35, b + 0.2, 3.25, 1.35, 0x5a4630); }
+    for (const x of [a + 0.9, a + 1.9, b - 1.9, b - 0.9]) wheel(x, 0.38);
+  };
+  car(-3, 4, 0x7a2018); car(-10.6, -3.6, 0x24503a); car(-18, -11.2, 0, true);
+  for (const x of [7.8, 4.1, -3.5, -11.1]) v.box(x, 0.8, -0.2, x + 0.6, 1, 0.2, blk);
+  return v;
+};
+const tankVox = () => { // dipòsit d'aigua del ferrocarril
+  const v = new Vox(0.25), w = (x, y, z) => pick(WOOD, rnd(Math.floor(Math.atan2(z, x) * 6), 0, 3));
+  for (const x of [-1.6, 1.6]) for (const z of [-1.6, 1.6]) v.cap([x * 1.25, -1, z * 1.25], [x, 6.5, z], 0.18, 0.18, 0x6a4626);
+  v.box(-2.4, 6.4, -2.4, 2.4, 6.8, 2.4, 0x6a4626).fill(-2.5, 6.8, -2.5, 2.5, 10, 2.5, (x, y, z) => Math.hypot(x, z) < 2.4, (x, y, z) => (Math.abs(y - 7.5) < 0.13 || Math.abs(y - 9.2) < 0.13 ? 0x3a3a3c : w(x, y, z)));
+  return v.fill(-2.8, 10, -2.8, 2.8, 12, 2.8, (x, y, z) => Math.hypot(x, z) < 2.8 * (1 - (y - 10) / 2), 0x7a4a2c).cap([2.4, 7.2, 0], [4.4, 5.4, 0], 0.18, 0.18, 0x3a3a3c);
+};
+const westVox = () => { // baixador amb porxo i façana falsa (mira cap a +X)
+  const v = new Vox(0.25), p = (x, y, z) => pick(WOOD, rnd(0, Math.floor(y * 3), Math.floor(z / 3)));
+  v.box(-4, -1, -5, 2, 4.4, 5, p).box(1.8, 4.4, -5.4, 2.3, 7, 5.4, (x, y, z) => (y > 6.7 || Math.abs(z) > 5.1 ? 0xe8dcc0 : 0xb0503a)).box(-4.2, 4.4, -5.2, 1.8, 4.8, 5.2, 0x5a4630);
+  v.box(2, 3.2, -5.2, 5, 3.5, 5.2, 0x7a4a2c).box(2, -1, -5.2, 5, 0.2, 5.2, 0xa88454); for (const z of [-5, -1.7, 1.7, 5]) v.box(4.6, 0, z - 0.14, 4.9, 3.2, z + 0.14, 0xe8dcc0);
+  return v.box(1.8, 0.2, -0.7, 2.1, 2.5, 0.7, 0x3a2414).box(1.8, 1.1, -3.8, 2.1, 2.4, -2.2, 0x2c3a48).box(1.8, 1.1, 2.2, 2.1, 2.4, 3.8, 0xffcf6a);
+};
+const poleVox = () => new Vox(0.14).box(-0.13, -1, -0.13, 0.13, 6.4, 0.13, 0x6a4a2c).box(-1.1, 5.6, -0.1, 1.1, 5.82, 0.1, 0x5a3c22).box2(0.8, 5.8, -0.1, 0.98, 6.1, 0.1, 0xd8ecec);
+const ruinVox = () => new Vox(0.3).fill(-4, -1, -3, 4, 4, 3, (x, y, z) => (Math.abs(x) > 3.4 || Math.abs(z) > 2.4) && y < 1.2 + noise3(x, z) * 3 && !(z > 2 && Math.abs(x) < 0.8), (x, y, z) => pick(SAND, rnd(Math.floor(x * 2), Math.floor(y * 3), Math.floor(z * 2))));
+const noise3 = (x, z) => 0.5 + Math.sin(x * 0.9 + 1) * 0.28 + Math.sin(z * 1.3 + x * 0.4) * 0.22;
+const tentVox = (a, b) => () => new Vox(0.25).fill(-3, 0, -3, 3, 5, 3, (x, y, z) => { const r = Math.max(Math.abs(x), Math.abs(z)); return y < 2.4 ? r > 2.6 && Math.abs(x) > 2.5 && Math.abs(z) > 2.5 : r < 3 * (1 - (y - 2.4) / 2.6) ** 1.4 + 0.12; }, (x, y, z) => (y < 2.4 ? 0xd8d8d8 : Math.floor((Math.atan2(z, x) + 4) * 2.55) % 2 ? a : b));
+const speakerVox = () => new Vox(0.2).box(-1.2, 0, -0.9, 1.2, 7, 0.9, (x, y, z) => { if (z < 0.7) return 0x18181b; const q = Math.hypot(x, ((y % 1.75) - 0.87)); return q < 0.28 ? 0x8a8c94 : q < 0.7 ? 0x3a3c42 : 0x101012; });
 const SCENERY = {
+  tossal1: (mesaVox(17, 16, 1)), tossal2: (mesaVox(12, 21, 4)), tossal3: (mesaVox(24, 12, 7, 0.16)), cobeta: spireVox, bola: tumbleVox, bala: strawVox, pneus: tyreVox, rampa: (rampVox(1.5, 3, 1.25)), rampaG: (rampVox(4.2, 3.8, 1.7, true)),
+  escletxa: (crackVox(4.5)), tren: trainVox, diposit: tankVox, baixador: westVox, pal: poleVox, ruina: ruinVox, carpa1: (tentVox(0xe83a7a, 0xf4f0e8)), carpa2: (tentVox(0x2ab0c8, 0xf8d030)), altaveu: speakerVox, rocaSorra: (rockVox([0x9a7450, 0xb48c62, 0xc8a478, 0xdcc096])),
   estacio: stationVox, pilona: pylonVox, capcal: terminalVox, cadira: chairVox, rocaPissarra: (rockVox([0x544e4c, 0x6c6460, 0x857a70, 0x9c9082])),
   fir: (firVox(false)), firSnow: (firVox(true)), pi: (umbrellaVox), olivera: (oliveVox), xiprer: (cypressVox),
   vinya: (vineVox), mata: (shrubVox), flor: (alpineVox),

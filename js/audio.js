@@ -48,6 +48,8 @@ export const sfx = {
   full: () => { tone(660, 660, 0.09, 'square', 0.09); tone(990, 990, 0.2, 'square', 0.09, 0.1); }, lose: () => tone(330, 110, 0.35, 'square', 0.09),
   siren: (up, v) => tone(up ? 720 : 540, up ? 760 : 520, 0.4, 'triangle', 0.03 + v * 0.1),
   splash: () => { burst(0.9, 2600, 0.55); burst(0.5, 700, 0.4); }, shot: () => { burst(0.35, 3200, 0.7); burst(0.9, 420, 0.5); }, neigh: () => { tone(900, 620, 0.5, 'sawtooth', 0.07); tone(1100, 480, 0.7, 'square', 0.04, 0.12); },
+  whistle: () => { for (const d of [0, 0.75]) { tone(740, 720, 0.6, 'square', 0.07, d); tone(932, 905, 0.6, 'square', 0.06, d); } }, chug: (v) => burst(0.13, 1500, v),
+  kick: (v, n) => { tone(150, 42, 0.22, 'sine', 0.5 * v); if (n % 2) burst(0.05, 7000, 0.14 * v); if (n % 4 < 3) tone([110, 110, 131, 98][(n >> 2) % 4], 108, 0.12, 'sawtooth', 0.09 * v, 0.23); },
   cut: () => tone(700, 180, 0.22, 'triangle', 0.12),
   brush: () => burst(0.14, 2200, 0.16),
   crash: () => { burst(1.1, 2600, 0.7); tone(240, 30, 0.9, 'sawtooth', 0.2); },

@@ -51,6 +51,12 @@ const D = {
   "La N-240 de veritat, revolt a revolt. A fons!": ["La N-240 de verdad, curva a curva. ¡A fondo!", "The real N-240, bend by bend. Flat out!"],
   "CAMIÓ!": ["¡CAMIÓN!", "LORRY!"],
   "Relleu i traçat de Lilla i Llessui: ICGC (CC BY 4.0)": ["Relieve y trazado de Lilla y Llessui: ICGC (CC BY 4.0)", "Lilla and Llessui terrain and route: ICGC (CC BY 4.0)"],
+  // monegros
+  "Monegros": ["Monegros", "Monegros"], "Desert, tren i festival": ["Desierto, tren y festival", "Desert, train and festival"],
+  "Desert, rampes i un tren que no frena. Pel mig, el festival!": ["Desierto, rampas y un tren que no frena. ¡Y en medio, el festival!", "Desert, ramps and a train that won't stop. And a festival in the middle!"],
+  "RAMPA!": ["¡RAMPA!", "RAMP!"], "A LA RAMPA!": ["¡A LA RAMPA!", "HIT THE RAMP!"], "TREN!": ["¡TREN!", "TRAIN!"], "MATOLL RODANT": ["PLANTA RODADORA", "TUMBLEWEED"],
+  "EL TREN! SALTA PER LA RAMPA!": ["¡EL TREN! ¡SALTA POR LA RAMPA!", "THE TRAIN! JUMP OFF THE RAMP!"], "HAS SALTAT EL TREN!": ["¡HAS SALTADO EL TREN!", "YOU JUMPED THE TRAIN!"], "YIHA!": ["¡YIHA!", "YEEHAW!"],
+  "EL PÚBLIC EMBOGEIX!": ["¡EL PÚBLICO ENLOQUECE!", "THE CROWD GOES WILD!"], "FESTIVAL!": ["¡FESTIVAL!", "FESTIVAL!"], "CROS!": ["¡CROSS!", "MOTOCROSS!"], "T'HA ATROPELLAT EL TREN!": ["¡TE HA ATROPELLADO EL TREN!", "HIT BY THE TRAIN!"],
   // llessui
   "Llessui": ["Llessui", "Llessui"],
   "Llessui > Pas de la Mainera": ["Llessui > Pas de la Mainera", "Llessui > Pas de la Mainera"],
