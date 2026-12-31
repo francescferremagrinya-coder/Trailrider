@@ -164,7 +164,7 @@ header{display:flex;align-items:center;gap:16px;width:100%;padding-right:56px}he
 :is(#rkList,#duList) [data-top] i{color:var(--gold);font-size:14px}:is(#rkList,#duList) .jo{background:#5a2c10}:is(#rkList,#duList) .msg{display:block;text-align:center;padding:26px 14px;color:#e8c9a4}
 #nick{display:flex;flex-direction:column;gap:7px;font-size:9px;line-height:1.6}
 #nick input,#duForm input{flex:1.4;min-width:0;font:16px "Press Start 2P",monospace;padding:8px 10px;background:#fdf4ec;color:#17171b;border:3px solid #000;border-radius:0;-webkit-user-select:text;user-select:text;touch-action:auto}
-#nickMsg{min-height:1.6em;color:#ffd0a0}#nickDel,#nickPin{font-size:8px;color:#b8aca0;text-decoration:underline;padding:6px;align-self:flex-start}
+#nickMsg{min-height:1.6em;color:#ffd0a0}#nickDel{font-size:8px;color:#b8aca0;text-decoration:underline;padding:6px;align-self:flex-start}
 @media (max-height:430px) and (orientation:landscape){#board{width:100%;display:grid;grid-template:auto auto 1fr/minmax(250px,1fr) 1.35fr;gap:8px 14px}#rkList{grid-area:1/2/4/3;min-height:0}#nick{align-self:end}}
 @media (max-height:430px){#nav,nav{gap:7px}}
 #shop .tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px}#shop .tabs button{padding:10px 4px;font-size:9px}#itStats:empty{display:none}
@@ -176,7 +176,7 @@ header{display:flex;align-items:center;gap:16px;width:100%;padding-right:56px}he
 #duPic{height:92px;border:3px solid #000;background:#1b1716 center/cover;display:flex;align-items:flex-end;padding:10px;font-size:15px;text-shadow:0 3px 0 #000,2px 0 0 #000,-2px 0 0 #000}
 #duList{flex:0 1 auto;min-height:58px;max-height:34vh;text-align:left}#duMsg{color:#ffd0a0;min-height:1.6em;-webkit-user-select:text;user-select:text;overflow-wrap:anywhere}#endMain .go{font-size:11px;line-height:1.4}#rkTop{padding:12px;font-size:11px}
 @media (max-height:430px) and (orientation:landscape){#duPic{height:46px}#duList{max-height:30vh}#duList li{padding:6px 12px}#duel h2{font-size:18px}#board{grid-template-rows:auto auto auto 1fr}#rkList{grid-area:1/2/5/3}#duel{gap:6px}}
-#nickDev{font-size:11px;line-height:1.4;padding:12px}#duForm{display:flex;flex-direction:column;gap:9px}#duForm label{flex:1.9;min-width:0;display:flex;flex-direction:column;gap:6px;text-align:left;font-size:9px}#duForm .pin{flex:1}#duForm input{width:100%;padding:11px 10px;flex:none}#duPin::placeholder{color:#17171b40}#duOk{padding:13px}
+#nickDev{font-size:11px;line-height:1.4;padding:12px}#duForm{display:flex;flex-direction:column;gap:9px}#duForm label{flex:1.9;min-width:0;display:flex;flex-direction:column;gap:6px;text-align:left;font-size:9px}#duForm input{width:100%;padding:11px 10px;flex:none}#duOk{padding:13px}
 @media (max-height:430px) and (orientation:landscape){#nickDev{padding:9px}#nick{gap:5px}#duForm{gap:6px}#duForm input{padding:7px 10px}}
 #rival{width:min(100%,560px);display:flex;flex-direction:column;gap:7px;font-size:9px;text-align:center;flex:none}#rival .tabs button{line-height:1.4;font-size:9px;padding:10px 5px}.stage .top{color:var(--gold)}.wait{cursor:progress}.wait #stages{opacity:.55}
 @media (max-height:430px) and (orientation:landscape){#rival{flex-direction:row;align-items:center;width:min(100%,680px)}#rival .tabs{flex:1}#rival .tabs button{padding:6px 5px}}
