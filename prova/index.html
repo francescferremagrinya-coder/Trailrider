@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#111114">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="description" content="Trailrider.cat: joc de moto trail pels camins i ports de Catalunya.">
+<title>Trailrider: prova</title><meta name="robots" content="noindex">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Trailrider: joc de motos trail">
+<meta property="og:description" content="Priorat, Montgarri, Tor, Pic Negre... Repta els amics, gratis i sense instal·lar res.">
+<meta property="og:image" content="https://francescferremagrinya-coder.github.io/Trailrider/img/compartir.jpg">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="assets/logo.png">
+<link rel="preload" href="assets/press-start-2p-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/style.css?v=34">
+<link rel="modulepreload" href="vendor/three.min.js">
+</head>
+<body data-state="load">
+<canvas id="c"></canvas>
+<div id="tint"></div>
+<div id="lines"></div>
+
+<div id="hud">
+  <div id="hearts" aria-label="Vides"></div>
+  <div id="score"><b id="pts">0</b><div id="combo"><b id="mult"></b><i><em id="comboFill"></em></i></div></div>
+  <div id="prog"><i id="progFill"></i><em id="progGhost" hidden></em><em id="progBike"></em><span id="progTxt"></span><span id="gap"></span></div>
+  <div id="speed"><b id="kmh">0</b><span>km/h</span></div>
+  <div id="clock"></div>
+  <div id="warn" role="status"></div>
+</div>
+<div id="wet"></div>
+<div id="hint" role="status"></div>
+<div id="pops"></div>
+<div id="big"></div>
+
+<div id="pads">
+  <div class="pad" id="padL"><button class="btn" id="bL" aria-label="Esquerra">&#9664;</button><button class="btn" id="bR" aria-label="Dreta">&#9654;</button></div>
+  <div class="pad" id="padR"><button class="btn" id="bT"><i id="turboFill"></i><span id="turboTxt">TURBO</span></button><button class="btn" id="bW"><i id="wheelieFill"></i><span>WHEELIE</span></button></div>
+</div>
+
+<div id="top">
+  <button id="pauseBtn" aria-label="Pausa"><svg viewBox="0 0 16 16"><path d="M3 2h4v12H3zM9 2h4v12H9z"/></svg></button>
+  <button id="snd" aria-label="So"><svg viewBox="0 0 16 16"><path d="M1 5h3l4-4v14l-4-4H1z"/><path class="on" d="M10 5h1v6h-1zM12 3h1v10h-1z"/><path class="off" d="M10 5l5 5-1 1-5-5zM14 5l1 1-5 5-1-1z"/></svg></button>
+</div>
+
+<section class="screen" id="menu">
+  <img id="logo" src="assets/logo.png" alt="Trailrider.cat">
+  <nav>
+    <p class="wallet"></p>
+    <button class="go" id="mapBtn">JUGAR</button>
+    <button class="go two" id="garBtn">GARATGE<small>motos, cascs i roba</small></button>
+    <button class="go two" id="rankBtn" data-act="rank" hidden>RÀNQUING</button>
+    <button class="alt" id="optBtn">OPCIONS</button>
+    <div id="langs" role="group" aria-label="Idioma / Language"><button data-lang="ca" lang="ca" aria-label="Català">CA</button><button data-lang="es" lang="es" aria-label="Español">ES</button><button data-lang="en" lang="en" aria-label="English">EN</button></div>
+    <small id="ver">versió 34 · prova</small>
+  </nav>
+</section>
+
+<section class="screen" id="map">
+  <header><button class="alt sm" data-act="menu" aria-label="Tornar">&#9664;</button><h2>TRIA FASE</h2><p class="wallet"></p></header>
+  <div id="stages"></div>
+</section>
+
+<section class="screen" id="garage">
+  <header><button class="alt sm" data-act="menu" aria-label="Tornar">&#9664;</button><h2>GARATGE</h2><p class="wallet"></p></header>
+  <div id="shop">
+    <div class="tabs"><button data-tab="motos">MOTOS</button><button data-tab="cascs">CASCS</button><button data-tab="jaquetes">JAQUETES</button><button data-tab="pantalons">PANTALONS</button></div>
+    <div class="pick"><button class="alt sm" id="itPrev" aria-label="Anterior">&#9664;</button><div><strong id="itName"></strong><em id="itInfo"></em><small id="itPos"></small></div><button class="alt sm" id="itNext" aria-label="Següent">&#9654;</button></div>
+    <ul id="itStats"></ul>
+    <button class="go" id="itBuy"></button><small id="itMiss"></small>
+  </div>
+</section>
+
+<section class="screen" id="rank">
+  <header><button class="alt sm" data-act="menu" aria-label="Tornar">&#9664;</button><h2>RÀNQUING</h2></header>
+  <div id="board">
+    <div class="pick"><button class="alt sm" id="rkPrev" aria-label="Anterior">&#9664;</button><div><strong id="rkName"></strong><em id="rkInfo"></em></div><button class="alt sm" id="rkNext" aria-label="Següent">&#9654;</button></div>
+    <ol id="rkList" aria-live="polite"></ol>
+    <button class="go two" id="rkTop" hidden></button>
+    <div id="nick"><span id="nickLbl"></span><button id="nickDev"></button><small id="nickMsg" role="status"></small><button type="button" id="nickDel" hidden>Esborra el meu nom i les meves marques</button></div>
+  </div>
+</section>
+
+<section class="screen panel" id="options">
+  <h2>OPCIONS</h2>
+  <button class="opt" data-opt="quality"><span>Qualitat</span><b></b></button>
+  <button class="opt" data-opt="pixel"><span>Estil píxel</span><b></b></button>
+  <button class="opt" data-opt="tilt"><span>Girar inclinant el mòbil</span><b></b></button>
+  <button class="opt" data-opt="motor"><span>So del motor</span><b></b></button>
+  <small class="icgc">Relleu i carretera de Lilla: ICGC (CC BY 4.0)</small>
+  <button class="go" id="optBack">TORNAR</button>
+</section>
+
+<section class="screen panel" id="paused">
+  <h2>PAUSA</h2>
+  <button class="go" id="resumeBtn">CONTINUAR</button>
+  <button class="alt" data-act="replay">TORNAR A COMENÇAR</button>
+  <button class="alt" data-act="map">FASES</button>
+</section>
+
+<div id="retry" role="button" aria-label="Tornar a jugar"><b id="retryGoal"></b><span>TOCA PER TORNAR-HI</span></div>
+
+<section class="screen panel" id="end">
+  <h2 id="endTitle"></h2>
+  <p id="endSub"></p>
+  <ul id="endStars"></ul>
+  <p id="endPts"></p>
+  <p id="endBest"></p>
+  <p id="endPrize"></p>
+  <div id="endBar"><i></i></div>
+  <button class="alt" id="endRank" data-act="rank" hidden></button>
+  <div class="row" id="endMain"><button class="go" id="endNext" data-act="next"></button><button class="go" id="endTable" hidden>TAULA DEL REPTE</button><button class="go two" id="endDare" hidden>REPTA UN AMIC</button></div>
+  <div class="row"><button class="alt" data-act="replay">REPETIR</button><button class="alt" data-act="map">FASES</button><button class="alt" data-act="garage">GARATGE</button></div>
+</section>
+
+<section class="screen panel" id="duel">
+  <h2 id="duTitle"></h2>
+  <div id="duPic" hidden></div>
+  <p id="duText"></p>
+  <ol id="duList" hidden></ol>
+  <form id="duForm" hidden><div class="row"><label>NOM<input id="duIn" maxlength="14" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="next"></label></div><button class="go" id="duOk">D'ACORD</button></form>
+  <p id="duMsg" role="status"></p>
+  <button class="go" id="duGo" hidden></button>
+  <button class="alt" id="duShare" hidden></button>
+  <button class="alt" id="duAlt" hidden></button>
+  <button class="alt" data-act="menu">MENÚ</button>
+</section>
+
+<div id="fatal" hidden></div>
+<audio id="bgm" src="assets/music.mp3" loop preload="auto" playsinline></audio>
+<script type="module" src="js/main.js?v=34"></script>
+</body>
+</html>
