@@ -1,4 +1,4 @@
-import { LOCALE, tr, trList } from './i18n.js?v=31';
+import { LOCALE, tr, trList } from './i18n.js?v=32';
 
 // Fases de la carrera, de menys a més difícils. Les pistes s'inspiren en llocs reals; el traçat no és el real.
 // La velocitat és la mateixa a totes; la dificultat puja amb les corbes, els obstacles i l'ajuda al manillar.
@@ -20,6 +20,10 @@ export const STAGES = [
     intro: 'Pista de bosc vora la Noguera Pallaresa. Boira, roques i bestiar.', goals: [['jumps', 4], ['lost', 1]] },
   { id: 'bonaigua', name: 'Port de la Bonaigua', sub: 'Port de muntanya', theme: 'port', finish: 'bonaigua', dest: 'PORT DE LA BONAIGUA', length: 2800, seed: 20720815, hard: 0.65, R: 46, swing: 1, ease: 0.35, gap: 62, deadly: 0.15, pair: 0.8, need: 7,
     intro: 'Cotxes de cara i el barranc a la dreta.', goals: [['close', 3], ['score', 14000]] },
+  // extra: no cal acabar-la per obrir la següent. zones: el terreny canvia pel camí (els talls van de 60 en 60 m)
+  { id: 'bruc', name: 'Coll del Bruc', sub: 'Asfalt > pista > senderó', theme: 'bruc', finish: 'bruc', dest: 'COLL DEL BRUC', length: 3000, seed: 1808, hard: 0.65, R: 46, swing: 1, ease: 0.35, gap: 62, deadly: 0.12, pair: 0.6, need: 8, extra: true,
+    zones: [{ to: 1260, kind: 'asfalt', set: ['cotxe', 'water', 'bado', 'ciclista'] }, { to: 2280, kind: 'pista', R: 50, set: ['cotxe', 'cabirol', 'bump', 'roc'] }, { to: 1e9, kind: 'sendero', R: 38, swing: 1.05, speed: 36, set: ['senglar', 'water', 'bump', 'roc'] }],
+    intro: 'Port de muntanya, pista i senderó, amb Montserrat al davant.', goals: [['drift', 300], ['lost', 2]] },
   { id: 'tor', name: 'Contrabandistes', sub: 'Port de Cabús > Tor', theme: 'nit', finish: 'tor', dest: 'TOR', length: 2900, seed: 2302, hard: 0.75, R: 42, swing: 1.05, ease: 0.25, gap: 57, deadly: 0.15, pair: 0.9, need: 10, mode: 'fuga', fords: [0.3, 0.68], guards: [[0.2, -1], [0.5, 1], [0.84, -1]],
     intro: 'De nit, carregat de fardells i amb la patrulla al darrere. No afluixis.', goals: [['bales', 8], ['lost', 1]] },
   { id: 'picnegre', name: 'Pic Negre', sub: 'Andorra · només per a valents', theme: 'pic', finish: 'pic', dest: 'PIC NEGRE', length: 2500, seed: 26420, hard: 0.95, R: 26, swing: 1.2, ease: 0.15, gap: 44, deadly: 0.16, pair: 0.7, speed: 38, need: 14,

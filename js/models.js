@@ -1,5 +1,5 @@
 import * as THREE from '../vendor/three.min.js';
-import { Vox } from './voxel.js?v=31';
+import { Vox } from './voxel.js?v=32';
 
 export const voxMat = new THREE.MeshLambertMaterial({ vertexColors: true });
 export const glowBasic = new THREE.MeshBasicMaterial({ vertexColors: true });
@@ -466,6 +466,17 @@ const cowVox = () => {
   return v;
 };
 
+// Senglar: cos fosc i baix, cua dreta, morro llarg i ullals
+const boarVox = () => {
+  const v = new Vox(0.06), fur = (x, y, z) => { const q = rnd(x, y, z); return y > 0.86 ? pick([0x2a2019, 0x3a2c20], q) : pick([0x4a382a, 0x5a4432, 0x3c2e22], q); };
+  v.ell(0, 0.62, 0.05, 0.27, 0.31, 0.6, fur).ell(0, 0.7, -0.3, 0.27, 0.32, 0.36, fur);
+  v.cap([0, 0.68, -0.5], [0, 0.5, -0.86], 0.2, 0.12, fur).cap([0, 0.5, -0.86], [0, 0.44, -1.04], 0.1, 0.08, 0x2a1e18);
+  v.box(-0.07, 0.38, -1.12, 0.07, 0.52, -1.04, 0x9a6a5c).cap2([0.09, 0.42, -0.92], [0.13, 0.56, -0.97], 0.03, 0.03, 0xf0ead8);
+  v.box2(0.12, 0.62, -0.76, 0.18, 0.68, -0.7, 0x0c0808).box2(0.1, 0.84, -0.56, 0.22, 1.0, -0.46, 0x32261c);
+  v.box2(0.08, 0, -0.42, 0.2, 0.45, -0.28, 0x2a2019).box2(0.08, 0, 0.36, 0.2, 0.45, 0.5, 0x2a2019);
+  return v.cap([0, 0.75, 0.62], [0, 0.95, 0.74], 0.03, 0.03, 0x2a2019);
+};
+
 const carVox = (body) => () => {
   const v = new Vox(0.08), glass = 0x8fb4d8, dk = 0x1a1a1c;
   v.box(-0.86, 0.32, -1.9, 0.86, 0.9, 1.9, body);
@@ -645,7 +656,7 @@ export function obstacleGeometries(roadHalf) {
     cache = {
       cow: g(cowVox), cotxe: g(carVox(0xc81c1c)), cotxe2: g(carVox(0x2d62a8)), cotxe3: g(carVox(0xe8e4d8)), ciclista: g(cyclistVox), cabirol: g(deerVox),
       tot1: g(offroadVox(0x4a5a3a, { roof: 0xe8e4d4 })), tot2: g(offroadVox(0xb8a47c)), tot3: g(offroadVox(0x9a2a20, { pickup: true, rack: false })), cavall: g(horseVox), home: g(gunmanVox),
-      bush: g(bushVox), patrulla: g(patrolVox), fardell: g(baleVox), roc: g(rockVox([0x55585c, 0x6e7276, 0x8a8e90, 0xa8acac])), nitro: g(canVox), heart: g(heartVox),
+      bush: g(bushVox), patrulla: g(patrolVox), fardell: g(baleVox), senglar: g(boarVox), roc: g(rockVox([0x55585c, 0x6e7276, 0x8a8e90, 0xa8acac])), nitro: g(canVox), heart: g(heartVox),
       bump: bumpGeometry(roadHalf, false), bado: bumpGeometry(roadHalf, true),
     };
   }
@@ -771,6 +782,17 @@ const lightsVox = () => { const v = new Vox(0.25); for (const z of [-2.4, 2]) v.
 const summitVox = () => new Vox(0.25)
   .fill(-3, -1, -3, 3, 3, 3, (x, y, z) => Math.hypot(x, z) < 2.8 - y * 0.75, (x, y, z) => pick([0x6e7276, 0x8a8e90, 0x55585c], rnd(x, y, z)))
   .box(-0.12, 2, -0.12, 0.12, 9, 0.12, 0xd8d8d8).box(0.13, 6.2, -0.1, 4.2, 8.9, 0.1, (x) => (x < 1.5 ? 0x1a3a9c : x < 2.85 ? 0xf8d020 : 0xd01c30));
+// El Timbaler del Bruc: pedestal de pedra i el noi amb barretina i timbal
+const drummerVox = () => {
+  const v = new Vox(0.12), st = (x, y, z) => pick([0xb8ac98, 0xa89c88, 0xc8bca8], rnd(Math.floor(x * 2), Math.floor(y * 3), Math.floor(z * 2))), fig = (x, y, z) => pick([0x8c8272, 0x9c9282, 0x7e7466], rnd(x, y, z));
+  v.box(-1.5, -1.5, -1.5, 1.5, 0.4, 1.5, st).box(-1.05, 0.4, -1.05, 1.05, 2.7, 1.05, st).box(-1.25, 2.7, -1.25, 1.25, 3, 1.25, st).box(-0.75, 1.1, 1.05, 0.75, 2.1, 1.15, 0x5a4630);
+  v.cap([-0.25, 3, 0], [-0.2, 4.2, 0], 0.19, 0.2, fig).cap([0.32, 3, 0.3], [0.2, 4.2, 0], 0.19, 0.2, fig);
+  v.ell(0, 4.75, 0, 0.5, 0.75, 0.36, fig).ell(0, 5.8, 0.02, 0.34, 0.38, 0.34, fig);
+  v.fill(-0.45, 5.9, -0.45, 0.6, 6.7, 0.45, (x, y, z) => Math.hypot(x - (y - 5.9) * 0.35, z) < 0.42 - (y - 5.9) * 0.3, 0x9c3428);
+  v.fill(-0.62, 3.85, 0.3, 0.42, 4.6, 1.3, (x, y, z) => Math.hypot(x + 0.1, z - 0.8) < 0.48, (x, y) => (y > 4.48 ? 0xe8dcc0 : y < 3.97 || y > 4.36 ? 0x6a4a28 : 0xb88a3c));
+  v.cap([-0.45, 5.15, 0], [-0.75, 4.75, 0.5], 0.14, 0.12, fig).cap([-0.75, 4.75, 0.5], [-0.3, 4.95, 0.85], 0.12, 0.1, fig).cap([-0.3, 4.95, 0.85], [0, 4.62, 1.05], 0.06, 0.06, 0x5a3c20);
+  return v.cap([0.45, 5.15, 0], [0.8, 5.5, 0.35], 0.14, 0.12, fig).cap([0.8, 5.5, 0.35], [0.5, 5.9, 0.7], 0.12, 0.1, fig).cap([0.5, 5.9, 0.7], [0.2, 5.6, 1], 0.06, 0.06, 0x5a3c20);
+};
 const chimneyVox = () => new Vox(0.4)
   .fill(-2, -2, -2, 2, 24, 2, (x, y, z) => Math.hypot(x, z) < 1.7 - y * 0.032 + (y > 23 ? 0.3 : 0), (x, y, z) => (Math.floor(y / 0.4) % 9 === 0 ? 0x8a5a44 : pick([0xa8583a, 0x96492e, 0xb86a48], rnd(x, y, z))))
   .box(-9, -2, 3, 5, 4.2, 9, (x, y, z) => pick(STONE_WARM, rnd(Math.floor(x), Math.floor(y * 2), Math.floor(z))))
@@ -789,6 +811,7 @@ const SCENERY = {
   roca: (rockVox([0x7a5a3a, 0x96724a, 0xb08a5c, 0xc8a472])), rocaGris: (rockVox([0x55585c, 0x6e7276, 0x8a8e90, 0xa8acac])),
   casa1: (houseVox(8, 6.5, 9, STONE_WARM, 1)), casa2: (houseVox(7, 7.5, 8, [0xe2cfa4, 0xd8bc92, 0xe8d8b4], 2)), casa3: (houseVox(9, 6, 10, STONE_WARM, 3)),
   refugi: (houseVox(10, 6.5, 14, STONE_GREY, 5)), porta: (gateVox), esglesia: (churchVox),
+  timbaler: (drummerVox), rocaBruc: (rockVox([0x8c6c5c, 0xa8846c, 0xbc9880, 0xd0b098])),
   xemeneia: (chimneyVox), parapent: (gliderVox),
   casaLlosa1: (houseVox(8, 5.8, 9, STONE_GREY, 7, SLATE)), casaLlosa2: (houseVox(8, 6.8, 9, [0x9a8a74, 0xae9c84, 0x847664], 8, SLATE)), llums: (lightsVox),
   montgarri: (sanctuaryVox), cartoixa: (charterVox), cim: (summitVox), kombi: (kombiVox),

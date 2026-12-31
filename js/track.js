@@ -1,7 +1,7 @@
 import * as THREE from '../vendor/three.min.js';
 
 export const ROAD = 4.6;       // mitja amplada de la calçada (m)
-const STEP = 2, S0 = -120;
+const STEP = 2, S0 = -120, NONE = {};
 
 export const smooth = (t) => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
 export const lerp = (a, b, t) => a + (b - a) * t;
@@ -65,11 +65,21 @@ export const THEMES = {
   },
 };
 
+THEMES.bruc = {
+  dirt: false, prof: 'alta', climb: 0.05, far: 'montserrat', low: true, rays: 0.4,
+  sky: { top: 0x3a7cc0, mid: 0x9cc8e0, low: 0xfbe2bc, sun: 0xfff2cc }, sunSky: [-0.85, 0.5, -1], sunLight: [-0.7, 1, 0.35],
+  fog: [130, 950], sun: [0xffe6b8, 3.2], hemi: [0xdce8f6, 0x74604a, 1.6], fill: [0xffe4c8, 0.45],
+  ridges: [0xaebcc0, 0x86987e, 0x5f7650], cloud: [0xffffff, 0xf0dcc4],
+  grass: [620, 0x7a8a3c, 0xa09a4c, 0x5f7432, 0xc0b060], dust: [0xb0764c, 0xc8906a, 0x8e5c3a],
+};
+const TARMAC = [0x9a9a9c, 0xb4b4b6, 0x868688], TRAIL = 2.7;
+
 export class Track {
   constructor(stage) {
     this.stage = stage; this.id = stage.id;
     this.theme = THEMES[stage.theme]; this.themeName = stage.theme; this.prof = this.theme.prof;
     this.length = stage.length; this.fords = (stage.fords || []).map((k) => Math.round(k * stage.length));
+    this.zones = stage.zones || null;
     const n = Math.ceil((this.length + 520 - S0) / STEP) + 1;
     this.n = n;
     this.x = new Float32Array(n); this.y = new Float32Array(n); this.z = new Float32Array(n); this.h = new Float32Array(n);
@@ -79,13 +89,13 @@ export class Track {
     for (let i = 0; i < n; i++) {
       const s = S0 + i * STEP;
       if (s > b) {
-        from = to; a = b;
+        from = to; a = b; const z = this.zone(s);
         const last = s > this.length - 260;
-        const next = last || r() < 0.12 ? from * (last ? 0 : 1) : side * stage.swing * (0.5 + 0.5 * r());
+        const next = last || r() < 0.12 ? from * (last ? 0 : 1) : side * (z.swing || stage.swing) * (0.5 + 0.5 * r());
         side = -side; to = next;
         // corbes obertes barrejades amb les fortes, segons la fase
         const hard = !last && s > 200 && r() < stage.hard;
-        b = a + Math.max(hard ? 46 : 70 + r() * 80, Math.abs(to - from) * 1.5 * (hard ? stage.R : 95));
+        b = a + Math.max(hard ? 46 : 70 + r() * 80, Math.abs(to - from) * 1.5 * (hard ? z.R || stage.R : 95));
         if (last) b = Math.max(b, this.length - 90);
         if (s > this.length - 80) b = 1e9;
       }
@@ -105,6 +115,17 @@ export class Track {
   _at(arr, s) {
     const f = clamp((s - S0) / STEP, 0, this.n - 1.001), i = Math.floor(f);
     return arr[i] + (arr[i + 1] - arr[i]) * (f - i);
+  }
+  // Terreny a cada punt: la majoria de fases en tenen un de sol
+  zone(s) { return this.zones ? this.zones.find((z) => s < z.to) : NONE; }
+  dirt(s) { return this.zones ? this.zone(s).kind !== 'asfalt' : this.theme.dirt; }
+  rail(s) { return this.zones ? (this.dirt(s) ? null : 'metall') : this.theme.rail; }
+  dust(s) { return this.zones && !this.dirt(s) ? TARMAC : this.theme.dust; }
+  // mitja amplada: el senderó és estret, i s'eixampla per arribar a meta
+  road(s) {
+    if (!this.zones) return ROAD;
+    const k = this.zones.findIndex((z) => z.kind === 'sendero'), from = k > 0 ? this.zones[k - 1].to : 0;
+    return k < 0 ? ROAD : lerp(ROAD, TRAIL, smooth((s - from) / 50) * (1 - smooth((s - this.length + 70) / 60)));
   }
   heading(s) { return this._at(this.h, s); }
   elevation(s) { return this._at(this.y, s); }

@@ -1,14 +1,14 @@
 import * as THREE from '../vendor/three.min.js';
-import { ROAD, Track, clamp, lerp, rng, smooth } from './track.js?v=31';
-import { World } from './world.js?v=31';
-import { makeBike, obstacleGeometries, voxMat } from './models.js?v=31';
-import { Particles } from './fx.js?v=31';
-import { audio, sfx } from './audio.js?v=31';
-import { Post } from './post.js?v=31';
-import { COMA, LOCALE, lang, missing, tr, trPage } from './i18n.js?v=31';
-import { CASCS, JAQUETES, MOTOS, PANTALONS, SPEED, STAGES, goalText } from './stages.js?v=31';
-import { THEMES } from './track.js?v=31';
-import { answerDare, flush, forget, loadProg, makeDare, online, openDare, player, ranking, send, openGhost, putProg, rename, saveGhost, topGhosts, why } from './online.js?v=31';
+import { ROAD, Track, clamp, lerp, rng, smooth } from './track.js?v=32';
+import { World } from './world.js?v=32';
+import { makeBike, obstacleGeometries, voxMat } from './models.js?v=32';
+import { Particles } from './fx.js?v=32';
+import { audio, sfx } from './audio.js?v=32';
+import { Post } from './post.js?v=32';
+import { COMA, LOCALE, lang, missing, tr, trPage } from './i18n.js?v=32';
+import { CASCS, JAQUETES, MOTOS, PANTALONS, SPEED, STAGES, goalText } from './stages.js?v=32';
+import { THEMES } from './track.js?v=32';
+import { answerDare, flush, forget, loadProg, makeDare, online, openDare, player, ranking, send, openGhost, putProg, rename, saveGhost, topGhosts, why } from './online.js?v=32';
 
 trPage();
 
@@ -17,7 +17,7 @@ const store = {
   get(k, d) { try { return JSON.parse(localStorage.getItem('trailrider.' + k)) ?? d; } catch { return d; } },
   set(k, v) { try { localStorage.setItem('trailrider.' + k, JSON.stringify(v)); } catch { /* mode privat */ } },
 };
-const VERSIO = 31;
+const VERSIO = 32;
 const opts = { quality: 'auto', pixel: false, tilt: false, motor: true, muted: false, ...store.get('opts', {}), tilt: false };
 const saveOpts = () => store.set('opts', opts);
 
@@ -63,7 +63,8 @@ function sync(wear = false) {
   }).catch(() => { /* sense connexió: es tornarà a provar */ }).then(() => { syncing = null; if (state === 'menu' || state === 'map') showWallet(); });
 }
 const starsOf = (id) => (prog.stars[id] || []).filter(Boolean).length, starTotal = () => STAGES.reduce((n, t) => n + starsOf(t.id), 0);
-const unlocked = (i) => i === 0 || (!!prog.stars[STAGES[i - 1].id]?.[0] && starTotal() >= (STAGES[i].need || 0));
+const before = (i) => { do i--; while (i > 0 && STAGES[i].extra); return STAGES[i]; }; // la fase que cal haver acabat
+const unlocked = (i) => i === 0 || (!!prog.stars[before(i).id]?.[0] && starTotal() >= (STAGES[i].need || 0));
 const fmt = (n) => Math.round(n).toLocaleString(LOCALE);
 
 // ── RENDER ───────────────────────────────────────────
@@ -183,6 +184,7 @@ function freshRun() {
 // ── OBSTACLES ────────────────────────────────────────
 const KIND = {
   patrulla: { w: 0.88, l: 2.0, h: 1.4, deadly: 'cotxe', label: 'PATRULLA!', color: '#6aa8ff' },
+  senglar: { w: 0.42, l: 0.75, h: 1, hurt: true, label: 'SENGLAR!', color: '#ff8a50' },
   cavall: { w: 0.62, l: 0.95, h: 1.7, deadly: 'cavall', label: 'CAVALL!', color: '#ff5a40' },
   home: { w: 0.4, l: 0.4, h: 2, passive: true },
   fardell: { w: 0.85, l: 0.7, h: 1.6, bale: true, label: 'FARDELL', color: '#ffd860' },
@@ -207,24 +209,24 @@ const HINTS = [[50, 'GIRA AMB ◀ ▶|GIRA AMB ← →'], [405, 'ESQUIVA ELS MAT
 // Mateix recorregut a cada partida, com a l'original
 function planObstacles() {
   if (stage.tutorial) return TUTORIAL.map(([type, s, lat]) => ({ type, s, lat }));
-  const r = rng(stage.seed + 5), set = SET[stage.theme], out = [], cars = set[0] !== 'cow', cliff = track.prof !== 'camp';
+  const r = rng(stage.seed + 5), out = [], cliff = track.prof !== 'camp';
   let s = 210, last = '';
   while (s < track.length - 110) {
     let q = r(), type;
-    const p = s / track.length;
+    const p = s / track.length, zone = track.zone(s), set = zone.set || SET[stage.theme], cars = set[0] === 'cotxe', k = track.road(s) / ROAD, path = zone.kind === 'sendero';
     do { type = q < (s < 420 ? 0 : stage.deadly + p * 0.08) ? set[0] : q < 0.32 ? set[1] : q < 0.55 ? set[2] : q < 0.82 ? set[3] : 'nitro'; q = r(); } while (type === last && type !== set[3]);
     if (type === 'nitro' && last === 'nitro') continue;
     last = type;
-    const o = { type, s, lat: KIND[type].ramp ? 0 : lerp(-3.4, 3.4, r()) };
+    const o = { type, s, lat: KIND[type].ramp ? 0 : lerp(-3.4, 3.4, r()) * k };
     out.push(o);
     // alguns Red Bull són fora del camí, per qui s'hi atreveixi
     if (type === 'nitro' && r() < 0.45) o.lat = cliff ? -7.5 - r() * 2.5 : (r() < 0.5 ? -1 : 1) * (7.5 + r() * 3);
     // a mesura que avances, matolls i ciclistes surten en parella
-    if (type === set[3] && r() < stage.pair * (0.4 + p * 0.6)) out.push({ type, s: s + 1.5 + r() * 2, lat: o.lat > 0 ? o.lat - 3 - r() * 0.6 : o.lat + 3 + r() * 0.6 });
+    if (type === set[3] && !path && r() < stage.pair * (0.4 + p * 0.6)) out.push({ type, s: s + 1.5 + r() * 2, lat: o.lat > 0 ? o.lat - 3 - r() * 0.6 : o.lat + 3 + r() * 0.6 });
     if (type === set[0] && stage.theme === 'nit') { const q2 = r(); o.type = q2 < 0.25 ? 'patrulla' : q2 < 0.6 ? 'cotxe' : 'cavall'; }
     if (o.type === 'cavall') o.vlat = (r() < 0.5 ? -1 : 1) * (0.9 + r() * 0.9);
-    else if (type === set[0] && cars) { o.oncoming = r() < 0.65; o.lat = o.oncoming ? -2.3 : 2.3; o.v = o.oncoming ? -13 : 13; o.skin = Math.floor(r() * 3); }
-    if (type === set[0] && !cars) o.vlat = (r() < 0.5 ? -1 : 1) * (0.7 + r() * 0.8);
+    else if (type === set[0] && cars) { o.oncoming = r() < 0.65 || s > zone.to - 260; o.lat = o.oncoming ? -2.3 : 2.3; o.v = o.oncoming ? -13 : 13; o.skin = Math.floor(r() * 3); }
+    if (type === set[0] && !cars) o.vlat = (r() < 0.5 ? -1 : 1) * (path ? 1.3 + r() * 1.1 : 0.7 + r() * 0.8);
     if (type === 'ciclista') { o.v = 6; o.lat = lerp(-0.6, 3.6, r()); }
     s += stage.gap * lerp(1.15, 0.85, p) + r() * 32;
   }
@@ -253,11 +255,12 @@ function spawn(plan) {
   const k = KIND[plan.type], g = new THREE.Group(), o = { ...plan, k, g, v: plan.v || 0, vlat: plan.vlat || 0, hit: false, done: false, dead: 0 };
   const add = (geo, mat = voxMat, y = 0) => { const m = new THREE.Mesh(geo, mat); m.position.y = y; m.castShadow = mat === voxMat; g.add(m); return m; };
   if (plan.type === 'water') { add(mudGeo, mudMat, 0.03); add(puddleGeo, waterMat, 0.05); o.glint = add(glintGeo, glint, 0.065); }
-  else o.body = add(plan.type === 'cotxe' ? obsGeo[(track.theme.dirt ? ['tot1', 'tot2', 'tot3'] : ['cotxe', 'cotxe2', 'cotxe3'])[plan.skin]] : obsGeo[plan.type]);
+  else o.body = add(plan.type === 'cotxe' ? obsGeo[(track.dirt(plan.s) ? ['tot1', 'tot2', 'tot3'] : ['cotxe', 'cotxe2', 'cotxe3'])[plan.skin]] : obsGeo[plan.type]);
   if (track.theme.night && (plan.type === 'cotxe' || plan.type === 'patrulla')) for (const x of [-0.64, 0.64]) for (const z of plan.oncoming ? [2.02] : [-2.02]) { const m = add(lampGeo, plan.oncoming ? lampMat : tailMat, 0.7); m.position.set(x, 0.7, z); }
   if (k.heal) { o.float = add(obsGeo.heart, voxMat, plan.type === 'water' ? 0.9 : 2.3); }
   if (k.nitro || k.bale) o.float = o.body;
   if (k.heal || k.nitro || k.bale) o.ring = add(ringGeo, ringMats[k.heal ? 'heal' : 'nitro'], 0.08);
+  if (k.ramp) g.scale.x = track.road(plan.s) / ROAD;
   scene.add(g); G.obs.push(o);
 }
 function removeObs(o) { scene.remove(o.g); }
@@ -279,12 +282,13 @@ function updateObstacles(dt) {
     }
     if (state === 'play' || state === 'menu') {
       o.s += o.v * dt; o.lat += o.vlat * dt;
-      if (Math.abs(o.lat) > 3.7 && o.vlat) { o.lat = clamp(o.lat, -3.7, 3.7); o.vlat *= -1; }
+      const edge = track.road(o.s) - 0.9; if (Math.abs(o.lat) > edge && o.vlat) { o.lat = clamp(o.lat, -edge, edge); o.vlat *= -1; }
     }
     const yaw = -track.heading(o.s);
     spot(o.s, o.lat, o.g.position); o.g.rotation.set(Math.atan(track.slope(o.s)), yaw, 0, 'YXZ');
     if (o.type === 'cavall') { o.body.rotation.y = o.vlat > 0 ? -Math.PI / 2 : Math.PI / 2; o.body.position.y = Math.abs(Math.sin(time * 5 + o.s)) * 0.1; o.body.rotation.x = Math.sin(time * 5 + o.s) * 0.05; }
     if (o.k.passive) { o.body.rotation.y = o.lat > 0 ? Math.PI / 2 : -Math.PI / 2; if (!o.done && state === 'play' && ds < 34) { o.done = true; gunshot(o); } continue; }
+    if (o.type === 'senglar') { o.body.rotation.y = o.vlat > 0 ? -Math.PI / 2 : Math.PI / 2; o.body.position.y = Math.abs(Math.sin(time * 11 + o.s)) * 0.08; }
     if (o.type === 'cow') { o.body.rotation.y = o.vlat > 0 ? -Math.PI / 2 : Math.PI / 2; o.body.rotation.z = Math.sin(time * 6 + o.s) * 0.03; }
     if ((o.type === 'cotxe' || o.type === 'patrulla') && o.oncoming) o.body.rotation.y = Math.PI;
     if (o.type === 'cabirol') { o.body.rotation.y = 0.9; o.body.position.y = Math.max(0, Math.sin(time * 7 + o.s)) * 0.12; }
@@ -420,7 +424,7 @@ function spray(n, color, pow, size) {
 }
 const DUST = { herba: [0x7c8a3c, 0x9a7a44, 0x6a5a34] };
 function dust(n, strong) {
-  const c = (G.off ? DUST.herba : track.theme.dust), h = track.heading(G.s);
+  const c = (G.off ? DUST.herba : track.dust(G.s)), h = track.heading(G.s);
   for (let i = 0; i < n; i++) {
     spot(G.s - 0.25, G.lat + RND(0.14), v1); v1.y += 0.12;
     v2.set(RND(1.1) + Math.sin(h) * G.v * 0.35, 0.7 + Math.random() * (strong ? 3.4 : 1.5), RND(1.1) - Math.cos(h) * G.v * 0.35);
@@ -462,11 +466,11 @@ function step(dt) {
     if (G.tired && G.stamina > 0.45) G.tired = false;
   }
 
-  G.off = Math.abs(G.lat) > ROAD + 0.1 && !G.air;
+  G.off = Math.abs(G.lat) > track.road(G.s) + 0.1 && !G.air;
   const turbo = G.nitro > 0;
   if (turbo) { G.nitro = Math.max(0, G.nitro - dt / 4.6); G.nitroT += dt; }
-  const terra = moto.cami && (track.theme.dirt || G.off) ? moto.cami : 1, gir = moto.gir * terra;
-  let top = (stage.speed || SPEED) * moto.vel * terra;
+  const terra = moto.cami && (track.dirt(G.s) || G.off) ? moto.cami : 1, gir = moto.gir * terra;
+  let top = (track.zone(G.s).speed || stage.speed || SPEED) * moto.vel * terra;
   if (turbo) top += 13 * moto.turbo ** 1.4; if (G.off) top *= 0.72;
   G.v += clamp(top - G.v, -(turbo ? 10 : 20) * dt, moto.acc * (turbo ? 2.6 : 1) * dt);
   // La moto té direcció pròpia (psi = angle respecte al camí). Mentre gires, el manillar t'ajuda a
@@ -486,7 +490,7 @@ function step(dt) {
   G.push = G.v * Math.sin(G.psi);
   G.lat += G.push * dt;
   // la cua derrapa a les corbes fortes i fa la culejada en redreçar-se
-  const bend = Math.sign(curv), into = steer * bend > 0 ? 1 : 0.35, loose = track.theme.dirt || G.off ? 1 : 0.8;
+  const bend = Math.sign(curv), into = steer * bend > 0 ? 1 : 0.35, loose = track.dirt(G.s) || G.off ? 1 : 0.8;
   const slideT = G.air || G.wheelie > 0.3 ? 0 : bend * smooth((Math.abs(load) - 13) / 20) * 0.62 * into * loose + (G.off ? steer * 0.16 : 0);
   G.slideV += ((slideT - G.slide) * 70 - G.slideV * 5.2) * dt; G.slide = clamp(G.slide + G.slideV * dt, -0.75, 0.75);
   const sl = Math.abs(G.slide), sliding = sl > 0.2 && !G.air;
@@ -507,7 +511,7 @@ function step(dt) {
   if (IN.boost) { IN.boost = false; fireBoost(); }
   record(dt);
 
-  if (!G.air && Math.random() < dt * (track.theme.dirt || G.off ? 55 : 9)) dust(turbo ? 3 : 1, turbo);
+  if (!G.air && Math.random() < dt * (track.dirt(G.s) || G.off ? 55 : 9)) dust(turbo ? 3 : 1, turbo);
   if (turbo && Math.random() < dt * 90) flames();
   if (track.fords.length) wade(dt);
   updateObstacles(dt);
@@ -526,9 +530,9 @@ function roam(dt) {
   const L = track.length, open = smooth((G.s - 45) / 30) * (1 - smooth((G.s - L + 190) / 110)), wide = open > 0.02 ? 60 : 5.3;
   const lost = Math.min(track.prof === 'camp' ? 44 : track.prof === 'riu' && G.lat > 0 ? 13.5 : 27, Math.abs(track.reach(G.s, Math.sign(G.lat) * 60)) * 0.95);
   if (Math.abs(G.lat) > (open > 0.02 ? lost : 7)) return rescue(open > 0.02, track.prof === 'riu' && G.lat > 0);
-  const drop = track.prof === 'alta' && !track.theme.rail;
+  const rails = track.rail(G.s), drop = track.prof === 'alta' && !rails;
   if (drop && open > 0.5 && G.lat > 11) return crash({ type: 'rail', lat: G.lat + 1, k: { deadly: 'barranc' } });
-  const wall = !!track.theme.rail, hi = wall ? 5.2 : wide;
+  const wall = !!rails, hi = wall ? 5.2 : wide;
   if (wall && G.lat > hi && G.push > 17) return crash({ type: 'rail', lat: G.lat + 1, k: { deadly: 'barranc' } });
   if (G.lat > hi || G.lat < -wide) {
     const rail = G.lat > hi && wall, push = Math.abs(G.push);
@@ -546,7 +550,7 @@ function roam(dt) {
   if (G.off && !G.wasOff && G.s > 60) { pop('FORA PISTA!'); G.shake = Math.max(G.shake, 0.2); }
   G.wasOff = G.off;
   if (!G.told && !stage.tutorial && G.s > 75 && !starsOf(stage.id)) { G.told = true; pop('GIRA O SORTIRÀS RECTE!'); }
-  if (Math.abs(G.lat) < ROAD + 0.4) return;
+  if (Math.abs(G.lat) < track.road(G.s) + 0.4) return;
   const o = world.touch(G.s, G.lat, G.y);
   if (!o) return;
   if (o.kind === 'tree') return crash({ type: 'tree', lat: o.u, k: { deadly: 'arbre' } });
@@ -585,6 +589,7 @@ function hint(text, secs = 3.6) { const h = $('hint'); h.textContent = text; h.c
 function modes(dt) {
   const L = track.length;
   if (stage.tutorial) while (G.hint < HINTS.length && G.s > HINTS[G.hint][0]) { const t = HINTS[G.hint++][1].split('|'); hint(tr((touch ? t[0] : t[1]) || t[0])); }
+  if (track.zones) { const z = track.zones.indexOf(track.zone(G.s)); if (z !== (G.zi || 0)) { G.zi = z; big(z === 1 ? 'PISTA!' : 'SENDERÓ!'); } }
   if (stage.mode === 'crono') {
     const was = Math.ceil(G.clock); G.clock -= dt;
     if (G.cp < 2 && G.s > Math.round(L * (G.cp + 1) / 3)) { G.cp++; G.clock += Math.round(stage.bonus * slack()); pop(tr('CONTROL! +{0} s', Math.round(stage.bonus * slack())), 'good'); sfx.full(); G.score += 500; }
@@ -702,7 +707,7 @@ async function drawRank() {
   if (!rows.length) return $('rkList').replaceChildren(cell('li', tr('Encara no hi ha ningú. Sigues el primer!'), 'msg'));
   $('rkList').replaceChildren(...rows.map((r) => {
     const li = document.createElement('li'), v = Number(r.valor); if (r.jo) li.className = 'jo'; if (r.pos < 4) li.dataset.top = r.pos;
-    const who = cell('span', r.nom), m = MOTOS.find((q) => q.id === r.moto); if (m) who.append(cell('small', m.name)); if (!byTime) who.append(cell('small', tr(Number(r.victories) === 1 ? '{0}/8 fases · 1 victòria' : '{0}/8 fases · {1} victòries', r.fases, r.victories)));
+    const who = cell('span', r.nom), m = MOTOS.find((q) => q.id === r.moto); if (m) who.append(cell('small', m.name)); if (!byTime) who.append(cell('small', tr(Number(r.victories) === 1 ? '{0}/{2} fases · 1 victòria' : '{0}/{2} fases · {1} victòries', r.fases, r.victories, STAGES.length)));
     li.append(cell('i', r.pos), who, cell('b', byTime ? v.toFixed(2).replace('.', COMA) + ' s' : fmt(v) + ' ' + tr('pt'))); return li;
   }));
 }
@@ -751,13 +756,13 @@ function poseBike(dt) {
   const slide = state === 'play' ? G.slide : (G.slide *= Math.exp(-5 * dt));
   spot(G.s, G.lat - Math.sin(slide) * 0.75, bike.root.position); bike.root.position.y += G.y + 0.02;
   // inclinacions del terreny fora del camí
-  const gh = world.height(G.s, G.lat), away = Math.abs(G.lat) > ROAD - 0.5 && !G.air;
+  const gh = world.height(G.s, G.lat), away = Math.abs(G.lat) > track.road(G.s) - 0.5 && !G.air;
   const side = away ? Math.atan((world.height(G.s, G.lat + 0.5) - world.height(G.s, G.lat - 0.5))) : 0, rise = away ? Math.atan((world.height(G.s + 1.4, G.lat) - gh) / 1.4) : 0;
   G.side = lerp(G.side || 0, side, Math.min(1, 10 * dt)); G.rise = lerp(G.rise || 0, rise, Math.min(1, 10 * dt));
   const curv = track.curvature(G.s);
   const leanT = clamp(Math.atan(curv * G.assist * G.v * G.v / 22) + G.vlat * 0.055, -0.72, 0.72);
   G.lean += (leanT - G.lean) * Math.min(1, 9 * dt);
-  const rough = G.air ? 0 : (G.off ? 0.05 : track.theme.dirt ? 0.02 : 0.005) * Math.min(1, G.v / 20);
+  const rough = G.air ? 0 : (G.off ? 0.05 : track.dirt(G.s) ? 0.02 : 0.005) * Math.min(1, G.v / 20);
   bike.root.rotation.set(Math.atan(track.slope(G.s)) * (G.air ? 0.4 : 1) + G.rise, -h - G.psi - slide, -G.lean + G.side * 0.6);
   const flight = G.air ? clamp(G.vy * 0.035, -0.22, 0.3) : 0;
   bike.pitch.rotation.x = Math.max(G.wheelie * 0.62, 0) + flight + Math.sin(time * 31) * rough * 0.5;
@@ -927,7 +932,7 @@ function tick(dt) {
   poseCamera(dt);
   world.update(G.s, camera, time, isHigh() ? (touch ? 9 : 12) : 7);
   if (state === 'play' || state === 'count') audio.engine(state === 'count' ? 3 + Math.abs(Math.sin(time * 5)) * 5 : G.v, (G.nitro > 0 ? 1 : 0) + G.wheelie * 0.3);
-  if (state === 'play') audio.skid(G.air ? 0 : smooth((Math.abs(G.slide) - 0.12) / 0.4), !track.theme.dirt && !G.off);
+  if (state === 'play') audio.skid(G.air ? 0 : smooth((Math.abs(G.slide) - 0.12) / 0.4), !track.dirt(G.s) && !G.off);
   else if (state === 'win') audio.engine(G.v, 0, G.v > 2);
   drawHud(dt);
 }
@@ -1043,7 +1048,7 @@ const dareUrl = (codi) => location.origin + location.pathname + '?repte=' + codi
 // Pinta la pantalla: títol, text, fase, taula, formulari del nom i botons. Tot el que no es passa s'amaga
 function duelView({ title, text = '', st = null, table = null, go = null, share = null, name = null, alt = null, msg = '' }) {
   $('duTitle').textContent = title; $('duText').textContent = text; $('duText').hidden = !text; $('duMsg').textContent = msg;
-  $('duPic').hidden = !st; if (st) { $('duPic').style.backgroundImage = `url(img/fase-${st.id}.jpg?v=31)`; $('duPic').textContent = st.name; }
+  $('duPic').hidden = !st; if (st) { $('duPic').style.backgroundImage = `url(img/fase-${st.id}.jpg?v=32)`; $('duPic').textContent = st.name; }
   $('duList').hidden = !table; if (table) $('duList').replaceChildren(...table.map((r, i) => {
     const li = document.createElement('li'); if (r.jo) li.className = 'jo'; if (!i) li.dataset.top = '1';
     const who = cell('span', r.nom); if (r.autor) who.append(cell('small', tr('ha llançat el repte')));
@@ -1138,7 +1143,7 @@ function openMap(fresh = true) {
   let focus = null;
   $('stages').replaceChildren(...STAGES.map((st, i) => {
     const open = unlocked(i), t = THEMES[st.theme], c = el('button', 'stage' + (open ? '' : ' locked')), pic = el('span', 'pic');
-    pic.style.background = `url(img/fase-${st.id}.jpg?v=31) center/cover, linear-gradient(${css(t.sky.top)},${css(t.sky.low)} 60%,${css(t.grass[2])} 60%)`;
+    pic.style.background = `url(img/fase-${st.id}.jpg?v=32) center/cover, linear-gradient(${css(t.sky.top)},${css(t.sky.low)} 60%,${css(t.grass[2])} 60%)`;
     pic.append(el('i', '', String(i + 1)));
     c.append(pic, el('strong', '', st.name), el('em', '', st.sub));
     if (open) {
@@ -1149,7 +1154,7 @@ function openMap(fresh = true) {
       if (online) { const t = tops[st.id]; c.append(el('small', 'top', t ? tr('1r: {0}', t.nom + (t.nom === player()?.nom ? ' ' + tr('(tu)') : '')) + ' · ' + markOf(t) : tops.ok ? tr('Encara no hi ha arribat ningú') : tr('Carregant...'))); }
       if (!prog.stars[st.id]?.[0] || !focus) focus = c;
     } else {
-      const prev = STAGES[i - 1], miss = (st.need || 0) - starTotal();
+      const prev = before(i), miss = (st.need || 0) - starTotal();
       c.append(el('span', 'lock', tr('TANCADA')), el('small', '', !prog.stars[prev.id]?.[0] ? (miss > 0 ? tr('Acaba «{0}» i aconsegueix {1} estrelles', prev.name, st.need) : tr('Acaba «{0}»', prev.name)) : miss === 1 ? tr('Et falta 1 estrella') : tr('Et falten {0} estrelles', miss))); c.disabled = true;
     }
     return c;
