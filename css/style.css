@@ -188,3 +188,5 @@ header{display:flex;align-items:center;gap:16px;width:100%;padding-right:56px}he
 @media (max-height:430px) and (orientation:landscape){#endBar{height:8px;border-width:2px}}
 @media (max-height:430px) and (orientation:landscape){#end{gap:5px}#end>*{width:min(100%,620px)}#end h2{font-size:18px}#endStars{display:flex;justify-content:space-between;gap:10px;padding:7px 12px}#endStars li{flex:1;font-size:8px;margin:0;padding:0}#endStars b{font-size:14px}#endPts,#endBest,#endPrize,#endSub{font-size:9px;line-height:1.3}#endRank{padding:8px}#end .row button{padding:9px 4px!important}}
 #options .icgc{display:block;margin:10px 0;font-size:8px;opacity:.6;text-align:center}
+.fase{flex:none;display:flex;flex-direction:column;gap:9px}.repta{width:264px;padding:13px 10px;font-size:11px;text-align:center;color:#fff;background:var(--or);border:3px solid #000;box-shadow:inset 0 3px 0 #ffffff40,0 5px 0 #0007;touch-action:pan-x}.repta:hover{filter:brightness(1.12)}.repta:active{transform:translateY(3px)}
+@media (max-height:430px){.fase{gap:5px}.repta{padding:8px 10px;font-size:10px}}

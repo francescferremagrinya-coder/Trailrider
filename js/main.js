@@ -1,14 +1,14 @@
 import * as THREE from '../vendor/three.min.js';
-import { ROAD, Track, clamp, lerp, rng, smooth } from './track.js?v=39';
-import { World } from './world.js?v=39';
-import { makeBike, obstacleGeometries, sceneryGeometry, voxMat } from './models.js?v=39';
-import { Particles } from './fx.js?v=39';
-import { audio, sfx } from './audio.js?v=39';
-import { Post } from './post.js?v=39';
-import { COMA, LOCALE, lang, missing, tr, trPage } from './i18n.js?v=39';
-import { CASCS, JAQUETES, MOTOS, PANTALONS, SPEED, STAGES, goalText } from './stages.js?v=39';
-import { THEMES } from './track.js?v=39';
-import { answerDare, flush, forget, loadProg, makeDare, online, openDare, player, ranking, send, openGhost, putProg, rename, saveGhost, topGhosts, why } from './online.js?v=39';
+import { ROAD, Track, clamp, lerp, rng, smooth } from './track.js?v=40';
+import { World } from './world.js?v=40';
+import { makeBike, obstacleGeometries, sceneryGeometry, voxMat } from './models.js?v=40';
+import { Particles } from './fx.js?v=40';
+import { audio, sfx } from './audio.js?v=40';
+import { Post } from './post.js?v=40';
+import { COMA, LOCALE, lang, missing, tr, trPage } from './i18n.js?v=40';
+import { CASCS, JAQUETES, MOTOS, PANTALONS, SPEED, STAGES, goalText } from './stages.js?v=40';
+import { THEMES } from './track.js?v=40';
+import { answerDare, flush, forget, loadProg, makeDare, myRun, online, openDare, player, ranking, send, openGhost, putProg, rename, saveGhost, topGhosts, why } from './online.js?v=40';
 
 trPage();
 
@@ -17,7 +17,7 @@ const store = {
   get(k, d) { try { return JSON.parse(localStorage.getItem('trailrider.' + k)) ?? d; } catch { return d; } },
   set(k, v) { try { localStorage.setItem('trailrider.' + k, JSON.stringify(v)); } catch { /* mode privat */ } },
 };
-const VERSIO = 39;
+const VERSIO = 40;
 const opts = { quality: 'auto', pixel: false, tilt: false, motor: true, muted: false, ...store.get('opts', {}), tilt: false };
 const saveOpts = () => store.set('opts', opts);
 
@@ -802,7 +802,7 @@ function settle(won) {
   // en un repte pots córrer una fase que encara tens tancada: dona monedes, però no estrelles
   if (duel && !before[STAGES.indexOf(stage)]) fresh.fill(false); else prog.stars[stage.id] = had.map((h, i) => h || got[i]);
   const bonus = fresh.filter(Boolean).length * 1000; prog.pts += pts + bonus;
-  const fast = rec && G.rec.length > 0; if (fast) store.set('rapid.' + stage.id, { len: track.length, d: G.rec }); // el fantasma és el de la cursa més ràpida
+  const fast = rec && G.rec.length > 0; if (fast) store.set('rapid.' + stage.id, { len: track.length, d: G.rec, moto: moto.id, casc: prog.casc, jaqueta: prog.jaqueta, pantalo: prog.pantalo, temps: prog.time[stage.id], punts: pts }); // el fantasma és el de la cursa més ràpida
   saveProg();
   const opened = STAGES.filter((_, i) => !before[i] && unlocked(i));
   const run = G, mine = { temps: +Math.max(0.01, G.t).toFixed(2), metres: won ? track.length : Math.max(0, Math.min(track.length, Math.round(G.s))), arribat: won };
@@ -1185,7 +1185,7 @@ const dareUrl = (codi) => location.origin + location.pathname + '?repte=' + codi
 // Pinta la pantalla: títol, text, fase, taula, formulari del nom i botons. Tot el que no es passa s'amaga
 function duelView({ title, text = '', st = null, table = null, go = null, share = null, name = null, alt = null, msg = '' }) {
   $('duTitle').textContent = title; $('duText').textContent = text; $('duText').hidden = !text; $('duMsg').textContent = msg;
-  $('duPic').hidden = !st; if (st) { $('duPic').style.backgroundImage = `url(img/fase-${st.id}.jpg?v=39)`; $('duPic').textContent = st.name; }
+  $('duPic').hidden = !st; if (st) { $('duPic').style.backgroundImage = `url(img/fase-${st.id}.jpg?v=40)`; $('duPic').textContent = st.name; }
   $('duList').hidden = !table; if (table) $('duList').replaceChildren(...table.map((r, i) => {
     const li = document.createElement('li'); if (r.jo) li.className = 'jo'; if (!i) li.dataset.top = '1';
     const who = cell('span', r.nom); if (r.autor) who.append(cell('small', tr('ha llançat el repte')));
@@ -1217,9 +1217,24 @@ async function dare(run = lastRun) {
   if (!player()) return askName(() => dare(run), { text: tr('Els amics veuran aquest nom quan corrin contra tu.'), st });
   duelView({ title: tr('PREPARANT EL REPTE...'), st });
   try {
-    const codi = run.codi ||= await makeDare(run); if (state !== 'duel') return;
+    // la mateixa cursa porta sempre al mateix repte: així tothom surt a la mateixa taula
+    const fets = store.get('reptes', {}), k = player().id + ':' + run.fase, vell = fets[k];
+    if (!run.codi && vell?.temps === run.temps && vell.moto === run.moto && Date.now() - vell.quan < 80 * 864e5) run.codi = vell.codi;
+    const codi = run.codi ||= await makeDare(run); if (vell?.codi !== codi) { fets[k] = { codi, temps: run.temps, moto: run.moto, quan: Date.now() }; store.set('reptes', fets); }
+    if (state !== 'duel') return;
     duelView({ title: tr('REPTE A PUNT!'), text: MOTOS.find((m) => m.id === run.moto).name + ' · ' + secs(run.temps), st, share: [tr("ENVIA L'ENLLAÇ"), () => shareDare(codi, st, run.temps)], msg: tr('Qui l\'obri correrà contra tu amb la mateixa moto.') });
   } catch (e) { duelView({ title: tr('NO HA POGUT SER'), st, msg: why(e), go: [tr('TORNA-HO A PROVAR'), () => dare(run)] }); }
+}
+// Repta des del mapa amb la millor cursa que ja tens feta. Si aquest mòbil no sap amb quina moto era, ho demana al servidor
+async function dareBest(st) {
+  const t = prog.time[st.id], g = store.get('rapid.' + st.id, null) || store.get('ghost10.' + st.id, null), bona = g?.d?.length && (!g.len || g.len === st.length) && Math.abs(g.d.length / 6 - t * 10) <= 6;
+  if (bona && g.moto && Math.abs(g.temps - t) < 0.02) return dare({ ...g, fase: st.id, gravacio: g.d });
+  if (!player()) return askName(() => dareBest(st), { text: tr('Els amics veuran aquest nom quan corrin contra tu.'), st });
+  duelView({ title: tr('PREPARANT EL REPTE...'), st });
+  let r; try { r = await myRun(st.id); } catch (e) { return duelView({ title: tr('NO HA POGUT SER'), st, msg: why(e), go: [tr('TORNA-HO A PROVAR'), () => dareBest(st)] }); }
+  if (state !== 'duel') return;
+  if (!Array.isArray(r?.gravacio) || Math.abs(r.metres - st.length) > 1) return duelView({ title: tr('NO HA POGUT SER'), st, text: tr("No tenim gravada la teva millor cursa. Torna-la a fer i podràs enviar el repte."), go: [tr('CORRE-HI'), () => play(st)] });
+  return dare({ ...r, gravacio: r.aprox && bona && Math.abs(r.temps - t) < 0.02 ? g.d.map(Number) : fit(r) });
 }
 // Obre un repte rebut (o el del número 1)
 async function receive(codi) {
@@ -1280,7 +1295,7 @@ function openMap(fresh = true) {
   let focus = null;
   $('stages').replaceChildren(...STAGES.map((st, i) => {
     const open = unlocked(i), t = THEMES[st.theme], c = el('button', 'stage' + (open ? '' : ' locked')), pic = el('span', 'pic');
-    pic.style.background = `url(img/fase-${st.id}.jpg?v=39) center/cover, linear-gradient(${css(t.sky.top)},${css(t.sky.low)} 60%,${css(t.grass[2])} 60%)`;
+    pic.style.background = `url(img/fase-${st.id}.jpg?v=40) center/cover, linear-gradient(${css(t.sky.top)},${css(t.sky.low)} 60%,${css(t.grass[2])} 60%)`;
     pic.append(el('i', '', String(i + 1)));
     c.append(pic, el('strong', '', st.name), el('em', '', st.sub));
     if (open) {
@@ -1294,7 +1309,8 @@ function openMap(fresh = true) {
       const prev = before(i), miss = (st.need || 0) - starTotal();
       c.append(el('span', 'lock', tr('TANCADA')), el('small', '', !prog.stars[prev.id]?.[0] ? (miss > 0 ? tr('Acaba «{0}» i aconsegueix {1} estrelles', prev.name, st.need) : tr('Acaba «{0}»', prev.name)) : miss === 1 ? tr('Et falta 1 estrella') : tr('Et falten {0} estrelles', miss))); c.disabled = true;
     }
-    return c;
+    if (!online || !open || !prog.time[st.id]) return c;
+    const w = el('div', 'fase'), b = el('button', 'repta', tr('REPTA UN AMIC')); b.addEventListener('click', () => dareBest(st)); w.append(c, b); return w;
   }));
   setState('map');
   if (focus) $('stages').scrollLeft = focus.offsetLeft - ($('stages').clientWidth - focus.offsetWidth) / 2;

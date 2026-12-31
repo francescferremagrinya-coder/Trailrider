@@ -197,6 +197,17 @@ create or replace function public.repte_primer(p_fase text) returns text languag
     select m.jugador from joc.millors(p_fase, '-infinity') m order by case when (select crono from joc.fases where id = p_fase) then m.valor else -m.valor end, m.quan limit 1) limit 1
 $$;
 
+-- La cursa més ràpida d'un jugador en una fase, per reptar els amics des del mapa
+create or replace function public.meva_cursa(p_id uuid, p_clau text, p_fase text) returns json language plpgsql stable security definer set search_path = '' as $$
+declare q bigint;
+begin
+  perform joc.valida(p_id, p_clau);
+  select r.partida into q from joc.rapids(p_fase, '-infinity') r where r.jugador = p_id;
+  return case when q is null then null else public.fantasma(q) end;
+end $$;
+revoke execute on function public.meva_cursa(uuid, text, text) from public;
+grant execute on function public.meva_cursa(uuid, text, text) to anon, authenticated;
+
 revoke execute on function public.crea_repte(uuid, text, jsonb), public.obre_repte(text, uuid), public.respon_repte(uuid, text, text, jsonb), public.repte_primer(text) from public;
 grant execute on function public.crea_repte(uuid, text, jsonb), public.obre_repte(text, uuid), public.respon_repte(uuid, text, text, jsonb), public.repte_primer(text) to anon, authenticated;
 

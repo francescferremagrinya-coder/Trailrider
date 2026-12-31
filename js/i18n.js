@@ -111,6 +111,7 @@ const D = {
   "POSA EL TEU NOM": ["PON TU NOMBRE", "ADD YOUR NAME"],
   "NOM": ["NOMBRE", "NAME"],
   // reptes
+  "No tenim gravada la teva millor cursa. Torna-la a fer i podràs enviar el repte.": ["No tenemos grabada tu mejor carrera. Vuelve a hacerla y podrás enviar el reto.", "Your best run was not recorded. Ride it again and you can send the challenge."],
   "REPTA UN AMIC": ["RETA A UN AMIGO", "CHALLENGE A FRIEND"],
   "TAULA DEL REPTE": ["TABLA DEL RETO", "CHALLENGE TABLE"],
   "MENÚ": ["MENÚ", "MENU"],
