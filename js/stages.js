@@ -1,4 +1,4 @@
-import { LOCALE, tr, trList } from './i18n.js?v=28';
+import { LOCALE, tr, trList } from './i18n.js?v=29';
 
 // Fases de la carrera, de menys a més difícils. Les pistes s'inspiren en llocs reals; el traçat no és el real.
 // La velocitat és la mateixa a totes; la dificultat puja amb les corbes, els obstacles i l'ajuda al manillar.
@@ -27,7 +27,7 @@ export const STAGES = [
 ];
 export const goalText = ([k, n]) => ({
   jumps: () => (n === 1 ? tr('Fes un salt') : tr('Fes {0} salts', n)), lost: () => (n ? tr(n === 1 ? 'Perd com a molt {0} vida' : 'Perd com a molt {0} vides', n) : tr('No perdis cap vida')),
-  drift: () => tr('Derrapa {0} m', n), score: () => tr('Passa de {0} punts', n.toLocaleString(LOCALE)), mult: () => tr('Arriba a x{0}', n), time: () => tr('Baixa de {0} s', n),
+  drift: () => tr('Derrapa {0} m', n), score: () => tr('Guanya {0} monedes', n.toLocaleString(LOCALE)), mult: () => tr('Arriba a x{0}', n), time: () => tr('Baixa de {0} s', n),
   close: () => tr('Esquiva {0} cops pels pèls', n), bales: () => tr('Recull {0} fardells', n),
 }[k]());
 

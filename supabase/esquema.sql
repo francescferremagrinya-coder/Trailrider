@@ -342,6 +342,16 @@ $$;
 revoke execute on function public.ranking_temps(text, int, uuid) from public;
 grant execute on function public.ranking_temps(text, int, uuid) to anon, authenticated;
 
+-- Campionat: punts segons el lloc per temps a cada fase (25, 20, 16... fins al 15è)
+create or replace function public.campionat(p_id uuid default null) returns table (pos bigint, nom text, valor numeric, fases bigint, victories bigint, jo boolean) language sql stable security definer set search_path = '' as $$
+  with l as (select m.jugador, m.temps, rank() over (partition by f.id order by m.temps) lloc from joc.fases f cross join lateral joc.rapids(f.id, '-infinity') m),
+  s as (select l.jugador, sum(coalesce((array[25,20,16,13,11,10,9,8,7,6,5,4,3,2,1])[l.lloc], 0))::numeric v, count(*) n, count(*) filter (where l.lloc = 1) g from l group by l.jugador),
+  r as (select rank() over (order by s.v desc, s.g desc) pos, j.nom, s.v, s.n, s.g, coalesce(j.id = p_id, false) jo, row_number() over (order by s.v desc, s.g desc, j.nom) i from s join joc.jugadors j on j.id = s.jugador)
+  select r.pos, r.nom, r.v, r.n, r.g, r.jo from r where r.i <= 50 or r.jo order by r.i
+$$;
+revoke execute on function public.campionat(uuid) from public;
+grant execute on function public.campionat(uuid) to anon, authenticated;
+
 -- ── Funcions del tauler (només administradors) ──
 create or replace function public.dades(p_dies int default 30) returns json language plpgsql stable security definer set search_path = '' as $$
 declare avui date := (now() at time zone 'Europe/Madrid')::date; d0 date; d1 date;

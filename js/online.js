@@ -1,6 +1,6 @@
 // Rànquing públic: jugador, enviament de partides i consultes
-import { tr } from './i18n.js?v=28';
-import { ONLINE } from './config.js?v=28';
+import { tr } from './i18n.js?v=29';
+import { ONLINE } from './config.js?v=29';
 
 export const online = !!(ONLINE.url && ONLINE.key);
 const get = (k, d) => { try { return JSON.parse(localStorage.getItem('trailrider.' + k)) ?? d; } catch { return d; } };
@@ -56,13 +56,13 @@ export async function loadProg() {
 }
 export const putProg = (p) => rpc('desa_progres', { p_id: me.id, p_clau: me.clau, p });
 export async function forget() { if (me) await rpc('esborra_jugador', { p_id: me.id, p_clau: me.clau }); me = null; last = null; set('jugador', null); }
-export const ranking = (fase, dies, temps) => rpc(temps ? 'ranking_temps' : 'ranking', { p_fase: fase, p_dies: dies, p_id: me?.id ?? null });
+export const ranking = (fase) => (fase === 'total' ? rpc('campionat', { p_id: me?.id ?? null }) : rpc('ranking_temps', { p_fase: fase, p_dies: null, p_id: me?.id ?? null }));
 // Reptes: la cursa d'un jugador, perquè els altres hi corrin en contra
 export const makeDare = async (p) => (await rpc('crea_repte', { p_id: me.id, p_clau: me.clau, p })).codi;
 export const openDare = (codi) => rpc('obre_repte', { p_codi: codi, p_id: me?.id ?? null });
 export const answerDare = (codi, p) => rpc('respon_repte', { p_id: me.id, p_clau: me.clau, p_codi: codi, p });
 // Fantasmes: la millor cursa de cada jugador, gravada
 export const saveGhost = (fase, gravacio, jaqueta, pantalo) => rpc('desa_fantasma', { p_id: me.id, p_clau: me.clau, p_fase: fase, p_gravacio: gravacio, p_jaqueta: jaqueta, p_pantalo: pantalo });
-export const topGhosts = () => rpc('fantasmes', { p_id: me?.id ?? null });
+export const topGhosts = () => rpc('fantasmes', { p_id: null });
 export const openGhost = (partida) => rpc('fantasma', { p_partida: partida });
 export const why = (e) => tr({ nom_ocupat: 'Aquest nom ja el té algú. Tria\'n un altre', nom_invalid: 'De 3 a 14 lletres o números', massa_peticions: 'Massa gent alhora. Torna-ho a provar', jugador_desconegut: 'Aquest jugador ja no existeix', repte_desconegut: 'Aquest repte ja no existeix' }[e.message] || 'Sense connexió. Torna-ho a provar');

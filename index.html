@@ -16,7 +16,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="assets/logo.png">
 <link rel="preload" href="assets/press-start-2p-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/style.css?v=28">
+<link rel="stylesheet" href="css/style.css?v=29">
 <link rel="modulepreload" href="vendor/three.min.js">
 </head>
 <body data-state="load">
@@ -56,13 +56,12 @@
     <button class="go two" id="rankBtn" data-act="rank" hidden>RÀNQUING</button>
     <button class="alt" id="optBtn">OPCIONS</button>
     <div id="langs" role="group" aria-label="Idioma / Language"><button data-lang="ca" lang="ca" aria-label="Català">CA</button><button data-lang="es" lang="es" aria-label="Español">ES</button><button data-lang="en" lang="en" aria-label="English">EN</button></div>
-    <small id="ver">versió 28</small>
+    <small id="ver">versió 29</small>
   </nav>
 </section>
 
 <section class="screen" id="map">
   <header><button class="alt sm" data-act="menu" aria-label="Tornar">&#9664;</button><h2>TRIA FASE</h2><p class="wallet"></p></header>
-  <div id="rival"><span>CORRE CONTRA</span><div class="tabs"><button data-rival="meu">EL MEU TEMPS</button><button data-rival="top">EL MÉS RÀPID</button><button data-rival="cap">NINGÚ</button></div></div>
   <div id="stages"></div>
 </section>
 
@@ -80,7 +79,6 @@
   <header><button class="alt sm" data-act="menu" aria-label="Tornar">&#9664;</button><h2>RÀNQUING</h2></header>
   <div id="board">
     <div class="pick"><button class="alt sm" id="rkPrev" aria-label="Anterior">&#9664;</button><div><strong id="rkName"></strong><em id="rkInfo"></em></div><button class="alt sm" id="rkNext" aria-label="Següent">&#9654;</button></div>
-    <div id="rkTabs"><div class="tabs" id="rkMode"><button data-time="">PUNTS</button><button data-time="1">TEMPS</button></div><div class="tabs"><button data-days="">DE SEMPRE</button><button data-days="7">7 DIES</button></div></div>
     <ol id="rkList" aria-live="polite"></ol>
     <button class="go two" id="rkTop" hidden></button>
     <div id="nick"><span id="nickLbl"></span><button id="nickDev"></button><small id="nickMsg" role="status"></small><button type="button" id="nickDel" hidden>Esborra el meu nom i les meves marques</button></div>
@@ -112,6 +110,7 @@
   <p id="endPts"></p>
   <p id="endBest"></p>
   <p id="endPrize"></p>
+  <div id="endBar"><i></i></div>
   <button class="alt" id="endRank" data-act="rank" hidden></button>
   <div class="row" id="endMain"><button class="go" id="endNext" data-act="next"></button><button class="go" id="endTable" hidden>TAULA DEL REPTE</button><button class="go two" id="endDare" hidden>REPTA UN AMIC</button></div>
   <div class="row"><button class="alt" data-act="replay">REPETIR</button><button class="alt" data-act="map">FASES</button><button class="alt" data-act="garage">GARATGE</button></div>
@@ -122,7 +121,7 @@
   <div id="duPic" hidden></div>
   <p id="duText"></p>
   <ol id="duList" hidden></ol>
-  <form id="duForm" hidden><div class="row"><label>NOM<input id="duIn" maxlength="14" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="next"></label></div><button class="go" id="duOk">ENTRA</button></form>
+  <form id="duForm" hidden><div class="row"><label>NOM<input id="duIn" maxlength="14" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="next"></label></div><button class="go" id="duOk">D'ACORD</button></form>
   <p id="duMsg" role="status"></p>
   <button class="go" id="duGo" hidden></button>
   <button class="alt" id="duShare" hidden></button>
@@ -132,6 +131,6 @@
 
 <div id="fatal" hidden></div>
 <audio id="bgm" src="assets/music.mp3" loop preload="auto" playsinline></audio>
-<script type="module" src="js/main.js?v=28"></script>
+<script type="module" src="js/main.js?v=29"></script>
 </body>
 </html>

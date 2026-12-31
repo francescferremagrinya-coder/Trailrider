@@ -1,14 +1,14 @@
 import * as THREE from '../vendor/three.min.js';
-import { ROAD, Track, clamp, lerp, rng, smooth } from './track.js?v=28';
-import { World } from './world.js?v=28';
-import { makeBike, obstacleGeometries, voxMat } from './models.js?v=28';
-import { Particles } from './fx.js?v=28';
-import { audio, sfx } from './audio.js?v=28';
-import { Post } from './post.js?v=28';
-import { COMA, LOCALE, lang, missing, tr, trPage } from './i18n.js?v=28';
-import { CASCS, JAQUETES, MOTOS, PANTALONS, SPEED, STAGES, goalText } from './stages.js?v=28';
-import { THEMES } from './track.js?v=28';
-import { answerDare, flush, forget, loadProg, makeDare, online, openDare, player, ranking, send, openGhost, putProg, rename, saveGhost, topGhosts, why } from './online.js?v=28';
+import { ROAD, Track, clamp, lerp, rng, smooth } from './track.js?v=29';
+import { World } from './world.js?v=29';
+import { makeBike, obstacleGeometries, voxMat } from './models.js?v=29';
+import { Particles } from './fx.js?v=29';
+import { audio, sfx } from './audio.js?v=29';
+import { Post } from './post.js?v=29';
+import { COMA, LOCALE, lang, missing, tr, trPage } from './i18n.js?v=29';
+import { CASCS, JAQUETES, MOTOS, PANTALONS, SPEED, STAGES, goalText } from './stages.js?v=29';
+import { THEMES } from './track.js?v=29';
+import { answerDare, flush, forget, loadProg, makeDare, online, openDare, player, ranking, send, openGhost, putProg, rename, saveGhost, topGhosts, why } from './online.js?v=29';
 
 trPage();
 
@@ -17,7 +17,7 @@ const store = {
   get(k, d) { try { return JSON.parse(localStorage.getItem('trailrider.' + k)) ?? d; } catch { return d; } },
   set(k, v) { try { localStorage.setItem('trailrider.' + k, JSON.stringify(v)); } catch { /* mode privat */ } },
 };
-const opts = { rival: 'meu', quality: 'auto', pixel: false, tilt: false, motor: true, muted: false, ...store.get('opts', {}), tilt: false };
+const opts = { quality: 'auto', pixel: false, tilt: false, motor: true, muted: false, ...store.get('opts', {}), tilt: false };
 const saveOpts = () => store.set('opts', opts);
 
 // ── PROGRÉS ──────────────────────────────────────────
@@ -171,7 +171,7 @@ function freshRun() {
   const saved = store.get('rapid.' + stage.id, null) || store.get('ghost10.' + stage.id, null), hp = moto.vides;
   if ($('hearts').childElementCount !== hp) { $('hearts').innerHTML = HEART.repeat(hp); hud.hp = null; }
   G = {
-    boost: 0, charged: false, multSeen: 1, rec: [], recT: 0, res: null, best: prog.best[stage.id] || 0, lost: 0, close: 0, bales: 0, clock: stage.limit * slack() || 0, cp: 0, pat: 34, hint: 0, ghost: foe ? foe.gravacio : opts.rival === 'cap' ? null : saved?.len === track.length ? saved.d : null, passed: false, beaten: false, wheelT: 0,
+    boost: 0, charged: false, multSeen: 1, rec: [], recT: 0, res: null, best: prog.best[stage.id] || 0, lost: 0, close: 0, bales: 0, clock: stage.limit * slack() || 0, cp: 0, pat: 34, hint: 0, ghost: foe ? foe.gravacio : saved?.len === track.length ? saved.d : null, passed: false, wheelT: 0,
     s: 8, lat: 0, vlat: 0, v: 0, y: 0, vy: 0, air: false, airT: 0, wheelie: 0, stamina: 1, tired: false, lean: 0,
     hp, inv: 0, nitro: 0, score: 0, combo: 0, comboT: 0, maxCombo: 0, jumps: 0, psi: 0, hold: 1, assist: 1, slide: 0, slideV: 0, push: 0, driftM: 0, driftT: 0, markS: 0, wheelieM: 0, t: 0, shake: 0, flash: 0, heal: 0,
     obs: [], next: 0, plan: planObstacles(), endT: 0, count: 0, off: false, crash: null,
@@ -626,7 +626,7 @@ function poseTag(s, lat) {
 function record(dt) {
   G.recT -= dt;
   if (G.recT <= 0) { G.recT += GSTEP; G.rec.push(Math.round(G.s * 20), Math.round(G.lat * 50), Math.round(G.y * 50), Math.round(-(G.psi + G.slide) * 100), Math.round(G.lean * 100), Math.round(G.wheelie * 50)); }
-  if (G.best && !G.beaten && G.score > G.best) { G.beaten = true; big('RÈCORD!'); sfx.full(); }
+
 }
 function poseGhost(t) {
   const d = G.ghost, n = d ? d.length / 6 : 0;
@@ -650,64 +650,61 @@ function poseGhost(t) {
 // Tanca la partida un sol cop: punts, estrelles, rècord i fantasma nou
 function settle(won) {
   if (G.res) return G.res;
-  const pts = Math.round(G.score), crono = stage.mode === 'crono', t0 = prog.time[stage.id], rec = crono ? won && (!t0 || G.t < t0) : pts > G.best;
+  const pts = Math.round(G.score), crono = stage.mode === 'crono', t0 = prog.time[stage.id], rec = won && (!t0 || G.t < t0);
   if (won && (!t0 || G.t < t0)) prog.time[stage.id] = +G.t.toFixed(2);
   if (pts > G.best) prog.best[stage.id] = pts;
   const test = ([k, n]) => ({ jumps: G.jumps >= n, lost: G.lost <= n, drift: G.driftM >= n, score: pts >= n, mult: G.maxCombo >= n, time: G.t < n, close: G.close >= n, bales: G.bales >= n }[k]);
   const got = [won, won && test(stage.goals[0]), won && test(stage.goals[1])], had = prog.stars[stage.id] || [false, false, false], fresh = got.map((g, i) => g && !had[i]);
   const before = STAGES.map((_, i) => unlocked(i));
-  // en un repte pots córrer una fase que encara tens tancada: dona punts, però no estrelles
+  // en un repte pots córrer una fase que encara tens tancada: dona monedes, però no estrelles
   if (duel && !before[STAGES.indexOf(stage)]) fresh.fill(false); else prog.stars[stage.id] = had.map((h, i) => h || got[i]);
   const bonus = fresh.filter(Boolean).length * 1000; prog.pts += pts + bonus;
-  const fast = won && (!t0 || G.t < t0) && G.rec.length > 0; if (fast) store.set('rapid.' + stage.id, { len: track.length, d: G.rec }); // el fantasma és el de la cursa més ràpida
-  if (rec && G.rec.length) store.set('ghost10.' + stage.id, { len: track.length, d: G.rec });
+  const fast = rec && G.rec.length > 0; if (fast) store.set('rapid.' + stage.id, { len: track.length, d: G.rec }); // el fantasma és el de la cursa més ràpida
   saveProg();
   const opened = STAGES.filter((_, i) => !before[i] && unlocked(i));
   const run = G, mine = { temps: +Math.max(0.01, G.t).toFixed(2), metres: won ? track.length : Math.max(0, Math.min(track.length, Math.round(G.s))), arribat: won };
   rankLine(null);
   lastRun = won ? { fase: stage.id, moto: moto.id, casc: prog.casc, jaqueta: prog.jaqueta, pantalo: prog.pantalo, temps: mine.temps, punts: pts, gravacio: G.rec } : null;
   if (duel) { duel.meva = mine; if (player()) duel.enviat = answerDare(duel.codi, mine).then((t) => { if (t) lastTable = t; }).catch(() => {}); else if (!duel.pendent || faster(mine, duel.pendent)) duel.pendent = mine; }
-  send({ fase: stage.id, moto: moto.id, casc: prog.casc, punts: pts, temps: +Math.max(0.01, G.t).toFixed(2), metres: won ? track.length : Math.max(0, Math.min(track.length, Math.round(G.s))), arribat: won, estrelles: got.filter(Boolean).length, motiu: won ? null : G.reason || 'vida', mobil: touch, versio: 28 }).then((r) => { if (fast && player()) shareGhosts(); if (run === G) rankLine(r); });
-  return (G.res = { won, pts, rec, bonus, got, fresh, opened, crono, miss: G.best - pts, left: Math.max(1, Math.round(track.length - G.s)) });
+  send({ fase: stage.id, moto: moto.id, casc: prog.casc, punts: pts, temps: +Math.max(0.01, G.t).toFixed(2), metres: won ? track.length : Math.max(0, Math.min(track.length, Math.round(G.s))), arribat: won, estrelles: got.filter(Boolean).length, motiu: won ? null : G.reason || 'vida', mobil: touch, versio: 29 }).then((r) => { if (fast && player()) { shareGhosts(); loadTops(); } if (run === G) rankLine(r); });
+  return (G.res = { won, pts, rec, bonus, got, fresh, opened, left: Math.max(1, Math.round(track.length - G.s)) });
 }
-const goal = (r) => (duel && !r.won ? tr('Et faltaven {0} m per acabar el repte de {1}', r.left, duel.nom) : r.crono ? tr('Et faltaven {0} m', r.left) : r.rec ? tr('NOU RÈCORD: {0}!', fmt(r.pts)) : r.miss <= 0 ? tr('HAS EMPATAT EL TEU RÈCORD!') : r.miss === 1 ? tr("T'ha faltat 1 punt per al rècord") : tr("T'han faltat {0} punts per al rècord", fmt(r.miss)));
 // El següent premi que tens a tocar
 function nextPrize() {
-  const all = [...MOTOS.filter((m) => !prog.motos.includes(m.id) && (!m.after || prog.stars[m.after]?.[0])), ...CASCS.filter((c) => !prog.cascs.includes(c.id)), ...JAQUETES.filter((c) => !prog.jaquetes.includes(c.id)), ...PANTALONS.filter((c) => !prog.pantalons.includes(c.id))].sort((a, b) => a.cost - b.cost)[0];
-  if (!all) return tr('Tens tot el garatge!');
-  return prog.pts >= all.cost ? tr('Ja pots comprar «{0}» al garatge!', all.name) : tr('Et falten {0} punts per a «{1}»', fmt(all.cost - prog.pts), all.name);
+  const top = Math.max(...MOTOS.filter((m) => prog.motos.includes(m.id)).map((m) => m.vel)), left = (list, own) => list.filter((x) => !own.includes(x.id)).sort((a, b) => a.cost - b.cost);
+  // primer, la següent moto més ràpida; quan ja tens la que més, la resta del garatge
+  const bikes = left(MOTOS, prog.motos).filter((m) => !m.after || prog.stars[m.after]?.[0]), it = bikes.find((m) => m.vel > top) || bikes[0] || [...left(CASCS, prog.cascs), ...left(JAQUETES, prog.jaquetes), ...left(PANTALONS, prog.pantalons)].sort((a, b) => a.cost - b.cost)[0];
+  if (!it) return { text: tr('Tens tot el garatge!'), k: 1 };
+  const name = it.name + (it.cv ? ' (' + it.cv + ' ' + tr('CV') + ')' : '');
+  return { text: prog.pts >= it.cost ? tr('Ja pots comprar «{0}» al garatge!', name) : tr('Et falten {0} monedes per a «{1}»', fmt(it.cost - prog.pts), name), k: Math.min(1, prog.pts / it.cost) };
 }
 
 // Rànquing: la línia del final de partida i la pantalla
-const rk = { i: 0, days: null, time: false, n: 0 };
+const rk = { i: 0, n: 0 };
 function rankLine(r) {
-  $('endRank').hidden = !online || (!!player() && !r);
-  $('endRank').textContent = !player() ? tr('POSA EL TEU NOM AL RÀNQUING') : !r ? '' : stage.mode !== 'crono' && r.pos_t ? tr('RÀNQUING: {0} PER PUNTS, {1} PER TEMPS', r.pos, r.pos_t) : r.millor ? tr('ETS EL NÚMERO {0} DEL RÀNQUING!', r.pos) : tr('RÀNQUING: ETS EL NÚMERO {0}', r.pos);
+  const pos = r?.pos_t; $('endRank').hidden = !online || (!!player() && !pos);
+  $('endRank').textContent = !player() ? tr('POSA EL TEU NOM AL RÀNQUING') : !pos ? '' : tr(r.millor_t ? 'ETS EL NÚMERO {0} DEL RÀNQUING!' : 'RÀNQUING: ETS EL NÚMERO {0}', pos);
 }
-const rkTabs = [{ id: 'total', name: tr('Total'), sub: tr('Suma de la millor partida de cada fase') }, ...STAGES];
+const rkTabs = [{ id: 'total', name: tr('Campionat'), sub: tr('Com més amunt quedes a cada fase, més punts') }, ...STAGES];
 const cell = (tag, text, cls) => { const e = document.createElement(tag); e.textContent = text; if (cls) e.className = cls; return e; };
 async function drawRank() {
   const t = rkTabs[rk.i], n = ++rk.n, me = player();
-  $('rkName').textContent = t.name; $('rkTop').hidden = true; const si = STAGES.indexOf(t); if (si >= 0 && unlocked(si)) loadTops().then(() => { if (tops[t.id] && n === rk.n) { $('rkTop').hidden = false; $('rkTop').textContent = tr('CORRE CONTRA {0}', tops[t.id].nom.toUpperCase()); $('rkTop').onclick = () => { opts.rival = 'top'; saveOpts(); play(t); }; } });
-  document.querySelectorAll('[data-days]').forEach((b) => b.classList.toggle('sel', b.dataset.days === String(rk.days ?? '')));
-  const both = si >= 0 && t.mode !== 'crono', byTime = t.mode === 'crono' || (both && rk.time); $('rkMode').hidden = !both; document.querySelectorAll('[data-time]').forEach((b) => b.classList.toggle('sel', !!b.dataset.time === byTime));
-  $('rkInfo').textContent = byTime ? tr('Millor temps') : t.id === 'total' ? t.sub : tr('Millor puntuació');
+  $('rkName').textContent = t.name; $('rkTop').hidden = true; const si = STAGES.indexOf(t); if (si >= 0 && unlocked(si)) loadTops().then(() => { if (tops[t.id] && n === rk.n) { $('rkTop').hidden = false; $('rkTop').textContent = tr('CORRE CONTRA {0}', tops[t.id].nom.toUpperCase()); $('rkTop').onclick = () => play(t); } });
+  const byTime = t.id !== 'total'; $('rkInfo').textContent = byTime ? tr('Millor temps') : t.sub;
   $('nickLbl').textContent = me ? tr('Jugues com a {0}', me.nom) : tr('Posa un nom per sortir-hi. El veurà tothom.'); $('nickDel').hidden = !me;
   $('nickDev').className = me ? 'alt' : 'go'; $('nickDev').textContent = me ? tr('CANVIA EL NOM') : tr('POSA EL TEU NOM');
   $('rkList').replaceChildren(cell('li', tr('Carregant...'), 'msg'));
-  let rows; try { rows = await ranking(t.id, rk.days, both && rk.time); } catch (e) { if (n === rk.n) $('rkList').replaceChildren(cell('li', why(e), 'msg')); return; }
+  let rows; try { rows = await ranking(t.id); } catch (e) { if (n === rk.n) $('rkList').replaceChildren(cell('li', why(e), 'msg')); return; }
   if (n !== rk.n) return;
   if (!rows.length) return $('rkList').replaceChildren(cell('li', tr('Encara no hi ha ningú. Sigues el primer!'), 'msg'));
   $('rkList').replaceChildren(...rows.map((r) => {
     const li = document.createElement('li'), v = Number(r.valor); if (r.jo) li.className = 'jo'; if (r.pos < 4) li.dataset.top = r.pos;
-    const who = cell('span', r.nom), m = MOTOS.find((q) => q.id === r.moto); if (m) who.append(cell('small', m.name));
-    li.append(cell('i', r.pos), who, cell('b', byTime ? v.toFixed(2).replace('.', COMA) + ' s' : fmt(v))); return li;
+    const who = cell('span', r.nom), m = MOTOS.find((q) => q.id === r.moto); if (m) who.append(cell('small', m.name)); if (!byTime) who.append(cell('small', tr(Number(r.victories) === 1 ? '{0}/8 fases · 1 victòria' : '{0}/8 fases · {1} victòries', r.fases, r.victories)));
+    li.append(cell('i', r.pos), who, cell('b', byTime ? v.toFixed(2).replace('.', COMA) + ' s' : fmt(v) + ' ' + tr('pt'))); return li;
   }));
 }
 $('rkPrev').onclick = () => { rk.i = (rk.i + rkTabs.length - 1) % rkTabs.length; drawRank(); };
 $('rkNext').onclick = () => { rk.i = (rk.i + 1) % rkTabs.length; drawRank(); };
-document.querySelectorAll('[data-days]').forEach((b) => { b.onclick = () => { rk.days = b.dataset.days ? +b.dataset.days : null; drawRank(); }; });
-document.querySelectorAll('[data-time]').forEach((b) => { b.onclick = () => { rk.time = !!b.dataset.time; drawRank(); }; });
 $('nickDev').addEventListener('click', () => askName(ACTS.rank));
 $('nickDel').onclick = async () => {
   if ($('nickDel').dataset.sure !== '1') { $('nickDel').dataset.sure = '1'; $('nickDel').textContent = tr('Segur? Torna a tocar per esborrar-ho'); return; }
@@ -727,12 +724,12 @@ const WHY = { vaca: "T'HA ENVESTIT UNA VACA!", arbre: "T'HAS MENJAT UN ARBRE!", 
 function finish(won) {
   const r = settle(won), i = STAGES.indexOf(stage), next = STAGES[i + 1];
   $('endTitle').textContent = tr(won ? 'HAS ARRIBAT!' : WHY[G.reason] || 'GAME OVER');
-  $('endSub').textContent = (won ? stage.dest + ' · ' + G.t.toFixed(1).replace('.', COMA) + ' s' : tr('Et faltaven {0} m', r.left)) + (foe && !duel ? ' · ' + foe.nom + ': ' + markOf(foe) : '');
+  $('endSub').textContent = (won ? stage.dest + ' · ' + G.t.toFixed(1).replace('.', COMA) + ' s' : tr('Et faltaven {0} m', r.left)) + (foe && !duel && !foe.jo ? ' · ' + foe.nom + ': ' + markOf(foe) : '');
   const names = [tr('Arriba al final'), ...stage.goals.map(goalText)];
   $('endStars').replaceChildren(...names.map((n, k) => { const li = document.createElement('li'), b = document.createElement('b'); b.textContent = '★'; li.className = (prog.stars[stage.id]?.[k] ? 'got ' : '') + (r.fresh[k] ? 'new' : ''); li.append(b, n); return li; }));
-  $('endPts').textContent = tr('+{0} punts', fmt(r.pts)) + (r.bonus ? ' · ' + tr('+{0} per estrelles', fmt(r.bonus)) : '');
-  $('endBest').textContent = won && r.crono ? (r.rec ? tr('MILLOR TEMPS!') : tr('Millor temps: {0} s', prog.time[stage.id].toFixed(1).replace('.', COMA))) : goal(r);
-  $('endPrize').textContent = r.opened.length ? tr('NOVA FASE: {0}!', r.opened[0].name.toUpperCase()) : nextPrize();
+  $('endPts').textContent = tr('+{0} monedes', fmt(r.pts)) + (r.bonus ? ' · ' + tr('+{0} per estrelles', fmt(r.bonus)) : '');
+  $('endBest').textContent = won ? (r.rec ? tr('MILLOR TEMPS!') : tr('Millor temps: {0} s', prog.time[stage.id].toFixed(1).replace('.', COMA))) : duel ? tr('Et faltaven {0} m per acabar el repte de {1}', r.left, duel.nom) : '';
+  const prize = nextPrize(); $('endPrize').textContent = (r.opened.length ? tr('NOVA FASE: {0}!', r.opened[0].name.toUpperCase()) + ' ' : '') + prize.text; $('endBar').hidden = !!duel; $('endBar').firstChild.style.width = prize.k * 100 + '%';
   const open = next && unlocked(i + 1); $('endNext').hidden = !open; if (open) $('endNext').textContent = tr('SEGÜENT: {0}', next.name.toUpperCase());
   $('endDare').hidden = !online || !lastRun; $('endTable').hidden = !duel;
   if (duel) {
@@ -883,9 +880,9 @@ function big(text) { const s = document.createElement('span'); s.textContent = t
 // ── FLUX DEL JOC ─────────────────────────────────────
 function startGame(st, quick) {
   if (typeof st === 'string') st = STAGES.find((x) => x.id === st);
-  foe = duel || (opts.rival === 'top' && tops[st.id]?.full) || null; if (foe?.llarg && foe.llarg !== st.length) foe = duel; if (foe) drawTag(foe.nom);
+  foe = duel || tops[st.id]?.full || null; if (foe && !duel && foe.nom === player()?.nom) { const own = store.get('rapid.' + st.id, null); foe = { ...foe, jo: true, gravacio: foe.aprox && own && Math.abs(prog.time[st.id] - foe.temps) < 0.02 ? own.d : foe.gravacio }; } if (foe?.llarg && foe.llarg !== st.length) foe = duel; if (foe) drawTag(foe.nom);
   setBike(duel ? duel.moto : prog.moto, prog.casc); patrol.visible = false; lamp.intensity = 2600;
-  audio.unlock(); loadStage(st); freshRun(); hint(quick ? '' : duel ? tr('Corres contra {0}, amb la mateixa moto', duel.nom) : foe ? tr('Atrapa {0}! {1}', foe.nom, markOf(foe)) : st.intro, 4.5); document.body.dataset.mode = st.mode || 'cursa'; warn(null); $('pops').replaceChildren(); $('big').replaceChildren();
+  audio.unlock(); loadStage(st); freshRun(); hint(quick ? '' : duel ? tr('Corres contra {0}, amb la mateixa moto', duel.nom) : foe?.jo ? tr('Vas primer! Corres contra el teu rècord') : foe ? tr('Atrapa {0}! {1}', foe.nom, markOf(foe)) : st.intro, 4.5); document.body.dataset.mode = st.mode || 'cursa'; warn(null); $('pops').replaceChildren(); $('big').replaceChildren();
   bike.pitch.add(bike.rider); bike.rider.position.copy(riderHome); bike.rider.rotation.set(0, 0, 0, 'XYZ');
   IN.left = IN.right = IN.wheelie = false; IN.boost = false; tiltBase = null;
   if (quick) { G.quick = true; G.count = 2.2; big('SOM-HI!'); }
@@ -1030,7 +1027,7 @@ $('optBack').addEventListener('click', closeOptions);
 const ACTS = {
   menu: toMenu, replay: () => startGame(stage, true), map: () => { toMenu(); openMap(); }, garage: () => { toMenu(); openGarage(); },
   next: () => play(STAGES[STAGES.indexOf(stage) + 1]),
-  rank: () => { if (state === 'end') { rk.i = 1 + STAGES.indexOf(stage); rk.days = null; } if (state !== 'menu') toMenu(); setState('rank'); $('nickMsg').textContent = ''; resetDel(); drawRank(); },
+  rank: () => { if (state === 'end') { rk.i = 1 + STAGES.indexOf(stage); } if (state !== 'menu') toMenu(); setState('rank'); $('nickMsg').textContent = ''; resetDel(); drawRank(); },
 };
 document.querySelectorAll('[data-act]').forEach((b) => b.addEventListener('click', () => ACTS[b.dataset.act]()));
 
@@ -1043,7 +1040,7 @@ const dareUrl = (codi) => location.origin + location.pathname + '?repte=' + codi
 // Pinta la pantalla: títol, text, fase, taula, formulari del nom i botons. Tot el que no es passa s'amaga
 function duelView({ title, text = '', st = null, table = null, go = null, share = null, name = null, alt = null, msg = '' }) {
   $('duTitle').textContent = title; $('duText').textContent = text; $('duText').hidden = !text; $('duMsg').textContent = msg;
-  $('duPic').hidden = !st; if (st) { $('duPic').style.backgroundImage = `url(img/fase-${st.id}.jpg?v=28)`; $('duPic').textContent = st.name; }
+  $('duPic').hidden = !st; if (st) { $('duPic').style.backgroundImage = `url(img/fase-${st.id}.jpg?v=29)`; $('duPic').textContent = st.name; }
   $('duList').hidden = !table; if (table) $('duList').replaceChildren(...table.map((r, i) => {
     const li = document.createElement('li'); if (r.jo) li.className = 'jo'; if (!i) li.dataset.top = '1';
     const who = cell('span', r.nom); if (r.autor) who.append(cell('small', tr('ha llançat el repte')));
@@ -1103,7 +1100,7 @@ $('endDare').addEventListener('click', () => dare()); $('endTable').addEventList
 // ── MAPA DE FASES ────────────────────────────────────
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
 const css = (h) => '#' + h.toString(16).padStart(6, '0');
-function showWallet() { document.querySelectorAll('.wallet').forEach((w) => { const s = el('b', 'st'); s.append(el('i', 'star', '★'), ' ' + starTotal() + '/' + STAGES.length * 3); w.replaceChildren(s, el('b', '', tr('{0} punts', fmt(prog.pts)))); }); }
+function showWallet() { document.querySelectorAll('.wallet').forEach((w) => { const s = el('b', 'st'); s.append(el('i', 'star', '★'), ' ' + starTotal() + '/' + STAGES.length * 3); w.replaceChildren(s, el('b', '', tr('{0} monedes', fmt(prog.pts)))); }); }
 // Contra qui corres: el teu fantasma, el del millor del rànquing (amb la seva moto i roba) o ningú
 let tops = {};
 const markOf = (t) => (t.arribat ? secs(t.temps) : fmt(t.metres) + ' m');
@@ -1121,11 +1118,9 @@ function fit(d) {
 const loadTop = async (id) => { const t = tops[id]; if (t && !t.full) { const d = await openGhost(t.partida); if (Array.isArray(d?.gravacio)) t.full = { ...d, gravacio: fit(d) }; } };
 async function play(st) {
   audio.unlock();
-  if (opts.rival === 'top' && online) { document.body.classList.add('wait'); await Promise.race([(async () => { if (!tops[st.id]) await loadTops(); await loadTop(st.id); })().catch(() => {}), new Promise((f) => setTimeout(f, 3000))]); document.body.classList.remove('wait'); }
+  if (online) { document.body.classList.add('wait'); await Promise.race([(async () => { if (!tops[st.id]) await loadTops(); await loadTop(st.id); })().catch(() => {}), new Promise((f) => setTimeout(f, 3000))]); document.body.classList.remove('wait'); }
   startGame(st);
 }
-function pickRival(k) { opts.rival = k; saveOpts(); openMap(); }
-document.querySelectorAll('[data-rival]').forEach((b) => b.addEventListener('click', () => pickRival(b.dataset.rival)));
 // Puja el fantasma dels rècords que ja hi havia en aquest mòbil d'abans; el servidor comprova que quadri amb la teva millor partida
 async function shareGhosts() {
   const done = store.get('pujats', {}), me = player(); if (!online || !me) return;
@@ -1135,20 +1130,20 @@ async function shareGhosts() {
   }
 }
 function openMap(fresh = true) {
-  showWallet(); $('rival').hidden = !online; document.querySelectorAll('[data-rival]').forEach((b) => b.classList.toggle('sel', b.dataset.rival === opts.rival));
-  if (fresh && opts.rival === 'top') loadTops().then(() => { if (state === 'map') { const x = $('stages').scrollLeft; openMap(false); $('stages').scrollLeft = x; } });
+  showWallet();
+  if (fresh && online) loadTops().then(() => { if (state === 'map') { const x = $('stages').scrollLeft; openMap(false); $('stages').scrollLeft = x; } });
   let focus = null;
   $('stages').replaceChildren(...STAGES.map((st, i) => {
     const open = unlocked(i), t = THEMES[st.theme], c = el('button', 'stage' + (open ? '' : ' locked')), pic = el('span', 'pic');
-    pic.style.background = `url(img/fase-${st.id}.jpg?v=28) center/cover, linear-gradient(${css(t.sky.top)},${css(t.sky.low)} 60%,${css(t.grass[2])} 60%)`;
+    pic.style.background = `url(img/fase-${st.id}.jpg?v=29) center/cover, linear-gradient(${css(t.sky.top)},${css(t.sky.low)} 60%,${css(t.grass[2])} 60%)`;
     pic.append(el('i', '', String(i + 1)));
     c.append(pic, el('strong', '', st.name), el('em', '', st.sub));
     if (open) {
       const s = el('span', 'stars'); for (let k = 0; k < 3; k++) s.append(el('b', prog.stars[st.id]?.[k] ? 'got' : '', '★')); c.append(s);
       const ul = el('ul'); st.goals.forEach((g, k) => ul.append(el('li', prog.stars[st.id]?.[k + 1] ? 'got' : '', goalText(g)))); c.append(ul);
-      const rec = st.mode === 'crono' ? prog.time[st.id] && secs(prog.time[st.id]) : prog.best[st.id] && fmt(prog.best[st.id]) + (prog.time[st.id] ? ' · ' + secs(prog.time[st.id]) : '');
-      if (rec || opts.rival !== 'top') c.append(el('small', '', rec ? tr('Rècord: {0}', rec) : st.intro)); c.addEventListener('click', () => play(st));
-      if (opts.rival === 'top') { const t = tops[st.id]; c.append(el('small', 'top', t ? (t.primer ? tr('Ets el més ràpid! Et segueix {0}', t.nom) : t.pos + '. ' + t.nom) + ' · ' + markOf(t) : tops.ok ? tr('Encara no hi ha cap cursa gravada') : tr('Carregant...'))); }
+      const rec = prog.time[st.id] && secs(prog.time[st.id]);
+      if (rec || !online) c.append(el('small', '', rec ? tr('El teu temps: {0}', rec) : st.intro)); c.addEventListener('click', () => play(st));
+      if (online) { const t = tops[st.id]; c.append(el('small', 'top', t ? tr('1r: {0}', t.nom + (t.nom === player()?.nom ? ' ' + tr('(tu)') : '')) + ' · ' + markOf(t) : tops.ok ? tr('Encara no hi ha arribat ningú') : tr('Carregant...'))); }
       if (!prog.stars[st.id]?.[0] || !focus) focus = c;
     } else {
       const prev = STAGES[i - 1], miss = (st.need || 0) - starTotal();
@@ -1172,8 +1167,8 @@ function showItem() {
   const bars = tab === 'motos' ? [[tr('Potència'), it.cv / 160], [tr('Velocitat'), (it.vel - 0.86) / 0.36], [tr('Agilitat'), (it.gir - 0.76) / 0.42], [tr('Vides'), it.vides / 9]] : [];
   $('itStats').replaceChildren(...bars.map(([n, v]) => { const li = el('li', '', n), b = el('i'), f = el('em'); f.style.width = clamp(v, 0.08, 1) * 100 + '%'; b.append(f); li.append(b); return li; }));
   const b = $('itBuy'); b.disabled = used || (!own && (lockd || prog.pts < it.cost));
-  b.textContent = used ? tr('TRIAT') : own ? tr('TRIA') : lockd ? tr('TANCADA') : tr('{0} PUNTS', fmt(it.cost));
-  $('itMiss').textContent = !own && !lockd && prog.pts < it.cost ? tr('Et falten {0} punts', fmt(it.cost - prog.pts)) : '';
+  b.textContent = used ? tr('TRIAT') : own ? tr('TRIA') : lockd ? tr('TANCADA') : tr('{0} MONEDES', fmt(it.cost));
+  $('itMiss').textContent = !own && !lockd && prog.pts < it.cost ? tr('Et falten {0} monedes', fmt(it.cost - prog.pts)) : '';
   showWallet();
 }
 const step1 = (d) => { pickI = (pickI + d + LIST[tab].length) % LIST[tab].length; showItem(); };
