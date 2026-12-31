@@ -45,6 +45,12 @@ const D = {
   'Jugues com a {0}': ['Juegas como {0}', 'Playing as {0}'], 'Posa un nom per sortir-hi. El veurà tothom.': ['Pon un nombre para salir. Lo verá todo el mundo.', 'Enter a name to appear here. Everyone will see it.'], 'CANVIA': ['CAMBIAR', 'CHANGE'], "APUNTA-M'HI": ['APÚNTAME', 'SIGN ME UP'], 'Carregant...': ['Cargando...', 'Loading...'], 'Encara no hi ha ningú. Sigues el primer!': ['Todavía no hay nadie. ¡Sé el primero!', 'Nobody here yet. Be the first!'], 'Fet!': ['¡Hecho!', 'Done!'], 'Segur? Torna a tocar per esborrar-ho': ['¿Seguro? Vuelve a tocar para borrarlo', 'Sure? Tap again to delete'], 'Esborrat': ['Borrado', 'Deleted'],
   'Sense connexió. Torna-ho a provar': ['Sin conexión. Inténtalo de nuevo', 'No connection. Try again'],
   'De 3 a 14 lletres o números': ['De 3 a 14 letras o números', '3 to 14 letters or numbers'], 'Massa gent alhora. Torna-ho a provar': ['Demasiada gente a la vez. Inténtalo de nuevo', 'Too many people at once. Try again'], 'Aquest jugador ja no existeix': ['Ese jugador ya no existe', 'That player no longer exists'],
+  // coll de lilla
+  "Crono Coll de Lilla": ["Crono Coll de Lilla", "Coll de Lilla Time Trial"],
+  "Masmolets > Lilla · N-240": ["Masmolets > Lilla · N-240", "Masmolets > Lilla · N-240"],
+  "La N-240 de veritat, revolt a revolt. A fons!": ["La N-240 de verdad, curva a curva. ¡A fondo!", "The real N-240, bend by bend. Flat out!"],
+  "CAMIÓ!": ["¡CAMIÓN!", "LORRY!"],
+  "Relleu i carretera de Lilla: ICGC (CC BY 4.0)": ["Relieve y carretera de Lilla: ICGC (CC BY 4.0)", "Lilla terrain and road: ICGC (CC BY 4.0)"],
   // coll del bruc
   "Coll del Bruc": ["Coll del Bruc", "Coll del Bruc"],
   "Asfalt > pista > senderó": ["Asfalto > pista > sendero", "Tarmac > dirt road > trail"],

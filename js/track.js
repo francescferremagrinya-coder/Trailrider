@@ -1,7 +1,8 @@
 import * as THREE from '../vendor/three.min.js';
+import LILLA from './lilla.js?v=33';
 
 export const ROAD = 4.6;       // mitja amplada de la calçada (m)
-const STEP = 2, S0 = -120, NONE = {};
+const V = new THREE.Vector3(), STEP = 2, S0 = -120, NONE = {};
 
 export const smooth = (t) => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
 export const lerp = (a, b, t) => a + (b - a) * t;
@@ -72,6 +73,22 @@ THEMES.bruc = {
   ridges: [0xaebcc0, 0x86987e, 0x5f7650], cloud: [0xffffff, 0xf0dcc4],
   grass: [620, 0x7a8a3c, 0xa09a4c, 0x5f7432, 0xc0b060], dust: [0xb0764c, 0xc8906a, 0x8e5c3a],
 };
+THEMES.lilla = {
+  dirt: false, prof: 'real', climb: 0, far: 'real', rail: 'metall', low: true, rays: 0.35,
+  sky: { top: 0x2f78c8, mid: 0x86bce6, low: 0xf4e2c4, sun: 0xfff4d0 }, sunSky: [-1, 0.5, 0.35], sunLight: [-0.9, 1, 0.35],
+  fog: [260, 3400], sun: [0xffe8bc, 3.2], hemi: [0xd8e6f8, 0x74664a, 1.6], fill: [0xffe8cc, 0.45],
+  ridges: [0xb4c4d0, 0x98aeb8, 0x8aa09c], cloud: [0xffffff, 0xf0e0cc],
+  grass: [560, 0x8a8a44, 0xa89c50, 0x66763a, 0xc4b468], dust: [0x9a9a9c, 0xb4b4b6, 0x868688],
+};
+const bytes = (b) => Uint8Array.from(atob(b), (c) => c.charCodeAt(0));
+let relief = null; // el relleu es descodifica un sol cop
+function decode() {
+  if (relief) return relief;
+  const d = LILLA, [S, nx, ny, x0, y0] = d.g, dn = new Int16Array(bytes(d.n).buffer), n = dn.length / 3 + 1, nod = new Float32Array(n * 3), first = new Int16Array(bytes(d.f0).buffer), dh = new Int8Array(bytes(d.h).buffer), H = new Float32Array(nx * ny);
+  let c = d.n0.slice(); for (let i = 0; i < n; i++) { if (i) c = c.map((v, k) => v + dn[(i - 1) * 3 + k]); for (let k = 0; k < 3; k++) nod[i * 3 + k] = c[k] / 100; }
+  for (let j = 0; j < ny; j++) { let q = first[j]; for (let i = 0; i < nx; i++) { q += dh[j * nx + i]; H[j * nx + i] = q / 4; } }
+  return (relief = { S, nx, ny, x0, y0, H, nod, n, wood: bytes(d.w), far: { S: d.l[0], nx: d.l[1], ny: d.l[2], x0: d.l[3], y0: d.l[4], h: new Int16Array(bytes(d.lh).buffer), c: new Uint16Array(bytes(d.lc).buffer) }, houses: d.c, km: d.km, coll: d.coll });
+}
 const TARMAC = [0x9a9a9c, 0xb4b4b6, 0x868688], TRAIL = 2.7;
 
 export class Track {
@@ -84,6 +101,7 @@ export class Track {
     this.n = n;
     this.x = new Float32Array(n); this.y = new Float32Array(n); this.z = new Float32Array(n); this.h = new Float32Array(n);
 
+    if (stage.real) return this.trace(decode());
     const r = rng(stage.seed), climb = this.theme.climb;
     let rise = 0, from = 0, to = 0, a = S0, b = 90, side = 1;
     for (let i = 0; i < n; i++) {
@@ -112,6 +130,38 @@ export class Track {
         : Math.sin(s / 95) * 3 + Math.sin(s / 41 + 2) * 0.8);
     }
   }
+  // Carretera real: nodes cada 8 m, amb corba suau entremig
+  trace(d) {
+    this.real = d; const { nod, n: m } = d, P = (i, k) => nod[clamp(i, 0, m - 1) * 3 + k];
+    const cr = (i, t, k) => { const a = P(i - 1, k), b = P(i, k), c = P(i + 1, k), e = P(i + 2, k); return b + 0.5 * t * (c - a + t * (2 * a - 5 * b + 4 * c - e + t * (3 * (b - c) + e - a))); };
+    for (let i = 0; i < this.n; i++) { const f = i * STEP / 8, j = Math.floor(f); this.x[i] = cr(j, f - j, 0); this.z[i] = cr(j, f - j, 1); this.y[i] = cr(j, f - j, 2); }
+    let last = 0;
+    for (let i = 0; i < this.n; i++) {
+      const a = Math.max(0, i - 1), b = Math.min(this.n - 1, i + 1); let h = Math.atan2(this.x[b] - this.x[a], this.z[a] - this.z[b]);
+      while (h - last > Math.PI) h -= Math.PI * 2; while (h - last < -Math.PI) h += Math.PI * 2; this.h[i] = last = h;
+    }
+    // fins on arriba el terreny de cada tram abans de trobar-se amb el d'un altre revolt
+    const K = 8, N = Math.floor(this.n / K), v = new THREE.Vector3(); this.lim = [new Float32Array(N + 2).fill(260), new Float32Array(N + 2).fill(260)]; this.limK = K * STEP;
+    for (let i = 0; i < N; i++) for (const e of [0, 1]) for (let a = 16; a < 260; a += 12) {
+      const s = S0 + i * K * STEP; this.pos(s, e ? a : -a, v); let hit = false;
+      for (let j = 0; j < N && !hit; j++) if (Math.abs(j - i) > 6) { const dx = this.x[j * K] - v.x, dz = this.z[j * K] - v.z; hit = dx * dx + dz * dz < (a - 5) * (a - 5); }
+      if (hit) { this.lim[e][i] = a; break; }
+    }
+    // barrera on el terreny cau
+    this.walls = [-1, 1].map((sd) => Array.from({ length: Math.ceil(this.length / 60) + 9 }, (_, c) => { let q = 0; for (let k = 5; k < 60; k += 10) q += this.ground(c * 60 + k, sd * 17) / 6; return c > 0 && c * 60 < this.length - 200 && q < -1.6 && this.reachAt(c * 60 + 30, sd) > 24; }));
+  }
+  reachAt(s, sd) { const f = clamp((s - S0) / this.limK, 0, this.lim[0].length - 2), i = Math.floor(f), l = this.lim[sd > 0 ? 1 : 0]; return lerp(l[i], l[i + 1], f - i); }
+  // Alçada i bosc reals en un punt del mapa
+  relief(x, z) {
+    const d = this.real, a = clamp((x - d.x0) / d.S, 0, d.nx - 1.001), b = clamp((-z - d.y0) / d.S, 0, d.ny - 1.001), i = Math.floor(a), j = Math.floor(b), k = j * d.nx + i, u = a - i, v = b - j;
+    return lerp(lerp(d.H[k], d.H[k + 1], u), lerp(d.H[k + d.nx], d.H[k + d.nx + 1], u), v);
+  }
+  wood(s, u) {
+    const d = this.real, p = this.pos(s, u, V), i = Math.round((p.x - d.x0) / d.S), j = Math.round((-p.z - d.y0) / d.S), k = j * d.nx + i;
+    return i >= 0 && j >= 0 && i < d.nx && j < d.ny && !!(d.wood[k >> 3] >> (7 - (k & 7)) & 1);
+  }
+  // Barrera o mur a un costat (sd: -1 esquerra, 1 dreta)
+  wall(s, sd) { return this.walls ? (this.walls[sd > 0 ? 1 : 0][Math.floor(s / 60)] ? 'metall' : null) : sd > 0 ? this.rail(s) : null; }
   _at(arr, s) {
     const f = clamp((s - S0) / STEP, 0, this.n - 1.001), i = Math.floor(f);
     return arr[i] + (arr[i + 1] - arr[i]) * (f - i);
@@ -138,6 +188,7 @@ export class Track {
 
   // Evita que el terreny es plegui sobre si mateix a l'interior de les corbes
   reach(s, u) {
+    if (this.lim) u = Math.sign(u) * Math.min(Math.abs(u), this.reachAt(s, Math.sign(u)));
     const k = this.curvature(s);
     return k * u > 0 ? Math.sign(u) * Math.min(Math.abs(u), 0.82 / Math.abs(k)) : u;
   }
@@ -145,6 +196,7 @@ export class Track {
   // Alçada del terreny respecte a la carretera
   ground(s, u) {
     const a = Math.abs(u), end = 1 - smooth((s - this.length + 60) / 90), p = this.prof;
+    if (p === 'real') { const t = smooth((a - 6) / 9); return t && t * (this.relief(this.pos(s, u, V).x, V.z) - this.elevation(s)); }
     if (p === 'camp') {
       const t = smooth((a - 8) / 60) * end, field = this.vineyard(s, u) ? 0.3 : 1;
       return t * ((noise(s * 0.009, u * 0.011 + 40) - 0.32) * 34 * field + noise(s * 0.04, u * 0.04) * 3) + smooth((a - 100) / 140) * 26 * end;

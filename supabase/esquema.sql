@@ -10,7 +10,7 @@ create table if not exists joc.fases (id text primary key, nom text not null, or
 insert into joc.fases values
   ('pla', 'El Pla', 1, 2000, false), ('montblanc', 'Camí de Montblanc', 2, 2300, false), ('poboleda', 'Priorat', 3, 2500, false),
   ('escaladei', 'Crono Scala Dei', 4, 2600, true), ('montgarri', 'Montgarri', 5, 2700, false), ('bonaigua', 'Port de la Bonaigua', 6, 2800, false),
-  ('bruc', 'Coll del Bruc', 7, 3000, false), ('tor', 'Contrabandistes', 8, 2900, false), ('picnegre', 'Pic Negre', 9, 2500, false)
+  ('bruc', 'Coll del Bruc', 7, 3000, false), ('lilla', 'Crono Coll de Lilla', 8, 6300, true), ('tor', 'Contrabandistes', 9, 2900, false), ('picnegre', 'Pic Negre', 10, 2500, false)
 on conflict (id) do update set nom = excluded.nom, ordre = excluded.ordre, llarg = excluded.llarg, crono = excluded.crono;
 
 create table if not exists joc.jugadors (
@@ -160,7 +160,7 @@ begin
   foreach c in array array['moto', 'casc', 'jaqueta', 'pantalo'] loop if coalesce(p->>c, '') !~ '^[a-z]{2,12}$' then raise exception 'repte_invalid'; end if; end loop;
   -- sis enters per mostra i tantes mostres com dura la cursa
   n := jsonb_array_length(g);
-  if n % 6 <> 0 or abs(n / 6 - t * 10) > 12 or exists (select 1 from jsonb_array_elements(g) e where jsonb_typeof(e) <> 'number' or abs(e::text::numeric) > 100000) then raise exception 'repte_invalid'; end if;
+  if n % 6 <> 0 or abs(n / 6 - t * 10) > 12 or exists (select 1 from jsonb_array_elements(g) e where jsonb_typeof(e) <> 'number' or abs(e::text::numeric) > 200000) then raise exception 'repte_invalid'; end if;
   delete from joc.reptes where creat < now() - interval '90 days' and not auto;
   if a then update joc.reptes set auto = false where jugador = p_id and fase = f.id and auto; end if; -- l'antic pot estar compartit: caduca com els altres
   insert into joc.reptes (jugador, fase, moto, casc, jaqueta, pantalo, temps, punts, llarg, auto, gravacio)
@@ -286,7 +286,7 @@ begin
   if jsonb_typeof(p_gravacio) is distinct from 'array' or length(p_gravacio::text) > 160000 or coalesce(p_jaqueta, '') !~ '^[a-z]{2,12}$' or coalesce(p_pantalo, '') !~ '^[a-z]{2,12}$' then return false; end if;
   select * into q from joc.partides where jugador = p_id and fase = p_fase and arribat order by temps, quan limit 1;
   n := jsonb_array_length(p_gravacio);
-  if q.id is null or n < 60 or n % 6 <> 0 or exists (select 1 from jsonb_array_elements(p_gravacio) e where jsonb_typeof(e) <> 'number' or abs(e::text::numeric) > 100000)
+  if q.id is null or n < 60 or n % 6 <> 0 or exists (select 1 from jsonb_array_elements(p_gravacio) e where jsonb_typeof(e) <> 'number' or abs(e::text::numeric) > 200000)
     or abs(n / 6 - q.temps * 10) > 6 or abs((p_gravacio->>(n - 6))::numeric / 20 - q.metres) > 20 then return false; end if;
   insert into joc.fantasmes values (p_id, p_fase, q.id, p_jaqueta, p_pantalo, p_gravacio)
   on conflict (jugador, fase) do update set partida = excluded.partida, jaqueta = excluded.jaqueta, pantalo = excluded.pantalo, gravacio = excluded.gravacio;

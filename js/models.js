@@ -1,5 +1,5 @@
 import * as THREE from '../vendor/three.min.js';
-import { Vox } from './voxel.js?v=32';
+import { Vox } from './voxel.js?v=33';
 
 export const voxMat = new THREE.MeshLambertMaterial({ vertexColors: true });
 export const glowBasic = new THREE.MeshBasicMaterial({ vertexColors: true });
@@ -477,6 +477,16 @@ const boarVox = () => {
   return v.cap([0, 0.75, 0.62], [0, 0.95, 0.74], 0.03, 0.03, 0x2a2019);
 };
 
+// Camió amb remolc de lona, dels que pugen el coll
+const truckVox = () => {
+  const v = new Vox(0.12), dk = 0x1a1a1c, cab = 0x2458a8, glass = 0x8fb4d8;
+  v.box(-1.15, 0.5, -4.6, 1.15, 3, -2.9, (x, y, z) => (y > 1.75 && y < 2.6 && (z < -4.48 ? Math.abs(x) < 1 : z < -3.6) ? glass : y > 2.85 ? 0x1c4688 : cab));
+  v.box(-1.15, 0.45, -4.72, 1.15, 0.8, -4.6, 0xbfc4c8).box2(0.7, 0.9, -4.72, 1.02, 1.2, -4.6, 0xfff2b8);
+  v.box(-1.2, 1.05, -2.65, 1.2, 3.5, 4.6, (x, y, z) => (y < 1.2 ? 0x55585c : (Math.floor((z + 3) / 0.9) & 1) && y < 3.4 ? 0xe4e2d8 : 0xf4f2ea)).box(-0.6, 0.6, -2.9, 0.6, 1.05, 4.4, dk);
+  v.box2(0.7, 0.85, 4.5, 1.1, 1.05, 4.68, 0xd62020);
+  for (const z of [-3.8, 1.9, 3.1]) v.fill(-1.2, 0, z - 0.52, 1.2, 1.04, z + 0.52, (x, y, zz) => Math.abs(x) > 0.8 && Math.hypot(y - 0.52, zz - z) < 0.52, (x, y, zz) => (Math.hypot(y - 0.52, zz - z) < 0.24 ? 0xb8bcc0 : dk));
+  return v;
+};
 const carVox = (body) => () => {
   const v = new Vox(0.08), glass = 0x8fb4d8, dk = 0x1a1a1c;
   v.box(-0.86, 0.32, -1.9, 0.86, 0.9, 1.9, body);
@@ -656,7 +666,7 @@ export function obstacleGeometries(roadHalf) {
     cache = {
       cow: g(cowVox), cotxe: g(carVox(0xc81c1c)), cotxe2: g(carVox(0x2d62a8)), cotxe3: g(carVox(0xe8e4d8)), ciclista: g(cyclistVox), cabirol: g(deerVox),
       tot1: g(offroadVox(0x4a5a3a, { roof: 0xe8e4d4 })), tot2: g(offroadVox(0xb8a47c)), tot3: g(offroadVox(0x9a2a20, { pickup: true, rack: false })), cavall: g(horseVox), home: g(gunmanVox),
-      bush: g(bushVox), patrulla: g(patrolVox), fardell: g(baleVox), senglar: g(boarVox), roc: g(rockVox([0x55585c, 0x6e7276, 0x8a8e90, 0xa8acac])), nitro: g(canVox), heart: g(heartVox),
+      bush: g(bushVox), patrulla: g(patrolVox), fardell: g(baleVox), senglar: g(boarVox), camio: g(truckVox), roc: g(rockVox([0x55585c, 0x6e7276, 0x8a8e90, 0xa8acac])), nitro: g(canVox), heart: g(heartVox),
       bump: bumpGeometry(roadHalf, false), bado: bumpGeometry(roadHalf, true),
     };
   }
