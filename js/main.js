@@ -1,14 +1,14 @@
 import * as THREE from '../vendor/three.min.js';
-import { ROAD, Track, clamp, lerp, rng, smooth } from './track.js?v=29';
-import { World } from './world.js?v=29';
-import { makeBike, obstacleGeometries, voxMat } from './models.js?v=29';
-import { Particles } from './fx.js?v=29';
-import { audio, sfx } from './audio.js?v=29';
-import { Post } from './post.js?v=29';
-import { COMA, LOCALE, lang, missing, tr, trPage } from './i18n.js?v=29';
-import { CASCS, JAQUETES, MOTOS, PANTALONS, SPEED, STAGES, goalText } from './stages.js?v=29';
-import { THEMES } from './track.js?v=29';
-import { answerDare, flush, forget, loadProg, makeDare, online, openDare, player, ranking, send, openGhost, putProg, rename, saveGhost, topGhosts, why } from './online.js?v=29';
+import { ROAD, Track, clamp, lerp, rng, smooth } from './track.js?v=30';
+import { World } from './world.js?v=30';
+import { makeBike, obstacleGeometries, voxMat } from './models.js?v=30';
+import { Particles } from './fx.js?v=30';
+import { audio, sfx } from './audio.js?v=30';
+import { Post } from './post.js?v=30';
+import { COMA, LOCALE, lang, missing, tr, trPage } from './i18n.js?v=30';
+import { CASCS, JAQUETES, MOTOS, PANTALONS, SPEED, STAGES, goalText } from './stages.js?v=30';
+import { THEMES } from './track.js?v=30';
+import { answerDare, flush, forget, loadProg, makeDare, online, openDare, player, ranking, send, openGhost, putProg, rename, saveGhost, topGhosts, why } from './online.js?v=30';
 
 trPage();
 
@@ -17,6 +17,7 @@ const store = {
   get(k, d) { try { return JSON.parse(localStorage.getItem('trailrider.' + k)) ?? d; } catch { return d; } },
   set(k, v) { try { localStorage.setItem('trailrider.' + k, JSON.stringify(v)); } catch { /* mode privat */ } },
 };
+const VERSIO = 30;
 const opts = { quality: 'auto', pixel: false, tilt: false, motor: true, muted: false, ...store.get('opts', {}), tilt: false };
 const saveOpts = () => store.set('opts', opts);
 
@@ -666,7 +667,7 @@ function settle(won) {
   rankLine(null);
   lastRun = won ? { fase: stage.id, moto: moto.id, casc: prog.casc, jaqueta: prog.jaqueta, pantalo: prog.pantalo, temps: mine.temps, punts: pts, gravacio: G.rec } : null;
   if (duel) { duel.meva = mine; if (player()) duel.enviat = answerDare(duel.codi, mine).then((t) => { if (t) lastTable = t; }).catch(() => {}); else if (!duel.pendent || faster(mine, duel.pendent)) duel.pendent = mine; }
-  send({ fase: stage.id, moto: moto.id, casc: prog.casc, punts: pts, temps: +Math.max(0.01, G.t).toFixed(2), metres: won ? track.length : Math.max(0, Math.min(track.length, Math.round(G.s))), arribat: won, estrelles: got.filter(Boolean).length, motiu: won ? null : G.reason || 'vida', mobil: touch, versio: 29 }).then((r) => { if (fast && player()) { shareGhosts(); loadTops(); } if (run === G) rankLine(r); });
+  send({ fase: stage.id, moto: moto.id, casc: prog.casc, punts: pts, temps: +Math.max(0.01, G.t).toFixed(2), metres: won ? track.length : Math.max(0, Math.min(track.length, Math.round(G.s))), arribat: won, estrelles: got.filter(Boolean).length, motiu: won ? null : G.reason || 'vida', mobil: touch, versio: VERSIO }).then((r) => { if (fast && player()) { shareGhosts(); loadTops(); } if (run === G) rankLine(r); });
   return (G.res = { won, pts, rec, bonus, got, fresh, opened, left: Math.max(1, Math.round(track.length - G.s)) });
 }
 // El següent premi que tens a tocar
@@ -1040,7 +1041,7 @@ const dareUrl = (codi) => location.origin + location.pathname + '?repte=' + codi
 // Pinta la pantalla: títol, text, fase, taula, formulari del nom i botons. Tot el que no es passa s'amaga
 function duelView({ title, text = '', st = null, table = null, go = null, share = null, name = null, alt = null, msg = '' }) {
   $('duTitle').textContent = title; $('duText').textContent = text; $('duText').hidden = !text; $('duMsg').textContent = msg;
-  $('duPic').hidden = !st; if (st) { $('duPic').style.backgroundImage = `url(img/fase-${st.id}.jpg?v=29)`; $('duPic').textContent = st.name; }
+  $('duPic').hidden = !st; if (st) { $('duPic').style.backgroundImage = `url(img/fase-${st.id}.jpg?v=30)`; $('duPic').textContent = st.name; }
   $('duList').hidden = !table; if (table) $('duList').replaceChildren(...table.map((r, i) => {
     const li = document.createElement('li'); if (r.jo) li.className = 'jo'; if (!i) li.dataset.top = '1';
     const who = cell('span', r.nom); if (r.autor) who.append(cell('small', tr('ha llançat el repte')));
@@ -1135,7 +1136,7 @@ function openMap(fresh = true) {
   let focus = null;
   $('stages').replaceChildren(...STAGES.map((st, i) => {
     const open = unlocked(i), t = THEMES[st.theme], c = el('button', 'stage' + (open ? '' : ' locked')), pic = el('span', 'pic');
-    pic.style.background = `url(img/fase-${st.id}.jpg?v=29) center/cover, linear-gradient(${css(t.sky.top)},${css(t.sky.low)} 60%,${css(t.grass[2])} 60%)`;
+    pic.style.background = `url(img/fase-${st.id}.jpg?v=30) center/cover, linear-gradient(${css(t.sky.top)},${css(t.sky.low)} 60%,${css(t.grass[2])} 60%)`;
     pic.append(el('i', '', String(i + 1)));
     c.append(pic, el('strong', '', st.name), el('em', '', st.sub));
     if (open) {
@@ -1201,3 +1202,16 @@ Promise.race([document.fonts?.load('24px "Press Start 2P"'), new Promise((r) => 
 if (new URLSearchParams(location.search).has('debug')) {
   window.TR = { get foe() { return foe; }, get tops() { return tops; }, opts, play, get duel() { return duel; }, get lastRun() { return lastRun; }, dare, receive, duelTable, missing, lang, get G() { return G; }, get state() { return state; }, get track() { return track; }, get world() { return world; }, IN, tick, renderer, scene, camera, startGame, toMenu, openMap, openGarage, prog, STAGES, audio, KIND, setBike, settle, finish, draw, post, hold: () => { state = 'load'; } };
 }
+
+// La icona del mòbil pot quedar dies oberta amb una versió vella: en obrir-la o tornar-hi, si n'hi ha una de nova, es recarrega sola (només des del menú i un sol cop per versió)
+async function update() {
+  if (state !== 'menu') return;
+  try {
+    const n = +(/versió (\d+)/.exec(await (await fetch('./?ara=' + Date.now(), { cache: 'no-store' })).text())?.[1] || 0);
+    if (n <= VERSIO || state !== 'menu' || store.get('salt', 0) === n) return;
+    store.set('salt', n); const u = new URL(location.href); u.searchParams.set('n', n); location.replace(u);
+  } catch { /* sense connexió: ja ho provarem després */ }
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) update(); });
+addEventListener('pageshow', (e) => { if (e.persisted) update(); });
+setTimeout(update, 1500); setInterval(update, 300000);
