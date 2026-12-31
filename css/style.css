@@ -183,3 +183,6 @@ header{display:flex;align-items:center;gap:16px;width:100%;padding-right:56px}he
 @media (max-height:430px) and (orientation:landscape){.stage .pic{height:62px}.stage ul{display:none}#stages{padding-top:2px}}
 #gap{color:#ffe040;font-size:clamp(9px,2.4vw,13px)}
 #gap.neg{color:#ffe040}
+#rkTabs{display:flex;flex-direction:column;gap:7px}
+@media (max-height:430px) and (orientation:landscape){#rkTabs{gap:4px}#rkTabs button{padding:6px}}
+@media (max-height:430px) and (orientation:landscape){#board{overflow-y:auto;grid-template-rows:auto auto auto auto}#rkList{position:sticky;top:0;max-height:calc(100vh - 84px);overflow-y:auto}#nick{align-self:start}}

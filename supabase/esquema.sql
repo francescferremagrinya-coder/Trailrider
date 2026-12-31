@@ -66,6 +66,12 @@ create or replace function joc.millors(p_fase text, p_des timestamptz) returns t
     where p_fase = 'total' and p.quan >= p_des group by 1, 2) m group by 1
 $$;
 
+-- La cursa acabada més ràpida de cada jugador a una fase
+create or replace function joc.rapids(p_fase text, p_des timestamptz) returns table (jugador uuid, temps numeric, moto text, quan timestamptz, partida bigint) language sql stable set search_path = '' as $$
+  select distinct on (p.jugador) p.jugador, p.temps, p.moto, p.quan, p.id from joc.partides p join joc.jugadors j on j.id = p.jugador and not j.ocult
+  where p.fase = p_fase and p.arribat and p.quan >= p_des order by p.jugador, p.temps, p.quan
+$$;
+
 -- ── Funcions públiques del joc ──
 create or replace function public.registra(p_nom text) returns json language plpgsql security definer set search_path = '' as $$
 declare n text := joc.nom_net(p_nom); c text := gen_random_uuid()::text; i uuid;
@@ -88,7 +94,7 @@ create or replace function public.esborra_jugador(p_id uuid, p_clau text) return
 begin perform joc.valida(p_id, p_clau); delete from joc.jugadors where id = p_id; end $$;
 
 create or replace function public.desa_partida(p_id uuid, p_clau text, p jsonb) returns json language plpgsql security definer set search_path = '' as $$
-declare f joc.fases; pt int := (p->>'punts')::int; t numeric := (p->>'temps')::numeric; ok boolean := (p->>'arribat')::boolean; m int := (p->>'metres')::int; r uuid := (p->>'ref')::uuid; v numeric; pos bigint;
+declare f joc.fases; pt int := (p->>'punts')::int; t numeric := (p->>'temps')::numeric; ok boolean := (p->>'arribat')::boolean; m int := (p->>'metres')::int; r uuid := (p->>'ref')::uuid; v numeric; pos bigint; vt numeric; post bigint;
 begin
   select * into f from joc.fases where id = p->>'fase';
   -- marques impossibles: massa punts per al temps jugat o més ràpid del que corre cap moto
@@ -106,7 +112,9 @@ begin
   select valor into v from joc.millors(f.id, '-infinity') where jugador = p_id;
   if v is null then return null; end if;
   select count(*) + 1 into pos from joc.millors(f.id, '-infinity') where case when f.crono then valor < v else valor > v end;
-  return json_build_object('pos', pos, 'millor', case when f.crono then ok and t <= v else pt >= v end);
+  select temps into vt from joc.rapids(f.id, '-infinity') where jugador = p_id;
+  select count(*) + 1 into post from joc.rapids(f.id, '-infinity') where temps < vt;
+  return json_build_object('pos', pos, 'millor', case when f.crono then ok and t <= v else pt >= v end, 'pos_t', case when vt is not null then post end, 'millor_t', coalesce(ok and t <= vt, false));
 end $$;
 
 -- Els 50 primers i, si no hi ets, la teva fila. p_dies buit = de sempre
@@ -263,20 +271,20 @@ grant execute on function public.esborra_pin(uuid) to authenticated;
 drop function if exists public.crea_codi(uuid, text, jsonb); drop function if exists public.usa_codi(text, uuid, text);
 drop table if exists joc.codis; drop table if exists joc.errades;
 
--- ── Fantasmes: la millor cursa gravada de cada jugador a cada fase ──
+-- ── Fantasmes: la cursa més ràpida de cada jugador a cada fase ──
 create table if not exists joc.fantasmes (
   jugador uuid not null references joc.jugadors on delete cascade, fase text not null references joc.fases, partida bigint not null references joc.partides on delete cascade,
   jaqueta text not null, pantalo text not null, gravacio jsonb not null, primary key (jugador, fase));
 create index if not exists fantasmes_partida on joc.fantasmes (partida);
 alter table joc.fantasmes enable row level security;
 
--- La gravació s'accepta si quadra amb la millor partida del jugador (durada i metres); la moto, el casc i la marca surten d'aquella partida
+-- La gravació s'accepta si quadra amb la partida més ràpida del jugador (durada i metres); la moto, el casc i la marca surten d'aquella partida
 create or replace function public.desa_fantasma(p_id uuid, p_clau text, p_fase text, p_gravacio jsonb, p_jaqueta text, p_pantalo text) returns boolean language plpgsql security definer set search_path = '' as $$
-declare q joc.partides; n int; cr boolean := (select crono from joc.fases where id = p_fase);
+declare q joc.partides; n int;
 begin
   perform joc.valida(p_id, p_clau);
   if jsonb_typeof(p_gravacio) is distinct from 'array' or length(p_gravacio::text) > 160000 or coalesce(p_jaqueta, '') !~ '^[a-z]{2,12}$' or coalesce(p_pantalo, '') !~ '^[a-z]{2,12}$' then return false; end if;
-  select * into q from joc.partides where jugador = p_id and fase = p_fase and (arribat or not cr) order by case when cr then temps else -punts end, quan limit 1;
+  select * into q from joc.partides where jugador = p_id and fase = p_fase and arribat order by temps, quan limit 1;
   n := jsonb_array_length(p_gravacio);
   if q.id is null or n < 60 or n % 6 <> 0 or exists (select 1 from jsonb_array_elements(p_gravacio) e where jsonb_typeof(e) <> 'number' or abs(e::text::numeric) > 100000)
     or abs(n / 6 - q.temps * 10) > 6 or abs((p_gravacio->>(n - 6))::numeric / 20 - q.metres) > 20 then return false; end if;
@@ -285,13 +293,15 @@ begin
   return true;
 end $$;
 
--- Qui mana a cada fase, tingui o no la cursa gravada
-drop function if exists public.fantasmes(); drop function if exists joc.capdavanters();
-create or replace function public.fantasmes(p_id uuid default null) returns table (fase text, nom text, temps numeric, punts int, metres int, arribat boolean, partida bigint, jo boolean) language sql stable security definer set search_path = '' as $$
-  select distinct on (f.ordre) f.id, j.nom, p.temps, p.punts, p.metres, p.arribat, p.id, coalesce(j.id = p_id, false)
-  from joc.fases f join joc.partides p on p.fase = f.id and (p.arribat or not f.crono) join joc.jugadors j on j.id = p.jugador and not j.ocult
-  order by f.ordre, case when f.crono then p.temps else -p.punts end, p.quan
+-- El rival de cada fase: el més ràpid, o el segon si el més ràpid ets tu (primer = true)
+drop function if exists public.fantasmes(uuid);
+create or replace function public.fantasmes(p_id uuid default null) returns table (fase text, nom text, temps numeric, punts int, metres int, arribat boolean, partida bigint, pos bigint, primer boolean) language sql stable security definer set search_path = '' as $$
+  select distinct on (f.ordre) f.id, j.nom, p.temps, p.punts, p.metres, p.arribat, p.id, r.pos, exists (select 1 from joc.rapids(f.id, '-infinity') m where m.jugador = p_id and m.temps <= r.temps)
+  from joc.fases f cross join lateral (select x.*, rank() over (order by x.temps) pos from joc.rapids(f.id, '-infinity') x) r join joc.partides p on p.id = r.partida join joc.jugadors j on j.id = r.jugador
+  where r.jugador is distinct from p_id order by f.ordre, r.temps, r.quan
 $$;
+revoke execute on function public.fantasmes(uuid) from public;
+grant execute on function public.fantasmes(uuid) to anon, authenticated;
 -- La cursa d'una partida. Si no es va gravar, torna de plantilla la millor gravació de la fase (aprox) i el joc l'ajusta al temps i als metres reals
 create or replace function public.fantasma(p_partida bigint) returns json language sql stable security definer set search_path = '' as $$
   select json_build_object('partida', p.id, 'fase', p.fase, 'nom', j.nom, 'temps', p.temps, 'punts', p.punts, 'metres', p.metres, 'arribat', p.arribat, 'moto', p.moto, 'casc', p.casc,
@@ -299,13 +309,12 @@ create or replace function public.fantasma(p_partida bigint) returns json langua
       select x.gravacio from joc.fantasmes x join joc.partides q on q.id = x.partida where x.fase = p.fase and q.arribat order by q.moto = p.moto desc, abs(q.temps - p.temps) limit 1)))
   from joc.partides p join joc.jugadors j on j.id = p.jugador and not j.ocult left join joc.fantasmes g on g.partida = p.id where p.id = p_partida
 $$;
-revoke execute on function public.fantasmes(uuid), public.fantasma(bigint) from public;
-grant execute on function public.fantasmes(uuid), public.fantasma(bigint) to anon, authenticated;
+revoke execute on function public.fantasma(bigint) from public;
+grant execute on function public.fantasma(bigint) to anon, authenticated;
 -- en ajuntar dos jugadors, el bo es queda els fantasmes que no tenia o que són millors
 create or replace function joc.ajunta(p_vell uuid, p_bo uuid) returns void language plpgsql set search_path = '' as $$
 begin
-  delete from joc.fantasmes n using joc.fantasmes v, joc.partides pn, joc.partides pv, joc.fases f where n.jugador = p_bo and v.jugador = p_vell and v.fase = n.fase and pn.id = n.partida and pv.id = v.partida and f.id = n.fase
-    and case when f.crono then pv.temps < pn.temps else pv.punts > pn.punts end;
+  delete from joc.fantasmes n using joc.fantasmes v, joc.partides pn, joc.partides pv where n.jugador = p_bo and v.jugador = p_vell and v.fase = n.fase and pn.id = n.partida and pv.id = v.partida and pv.temps < pn.temps;
   update joc.fantasmes v set jugador = p_bo where v.jugador = p_vell and not exists (select 1 from joc.fantasmes n where n.fase = v.fase and n.jugador = p_bo);
   delete from joc.fantasmes where jugador = p_vell;
   update joc.partides set jugador = p_bo where jugador = p_vell;
@@ -322,6 +331,16 @@ grant execute on function public.desa_fantasma(uuid, text, text, jsonb, text, te
 -- els fantasmes automàtics de les versions 21 a 24 passen a la taula nova
 insert into joc.fantasmes select distinct on (r.jugador, r.fase) r.jugador, r.fase, p.id, r.jaqueta, r.pantalo, r.gravacio from joc.reptes r join joc.partides p on p.jugador = r.jugador and p.fase = r.fase and p.temps = r.temps and p.punts = r.punts where r.auto order by r.jugador, r.fase, p.id
 on conflict do nothing;
+
+-- Classificació per temps d'una fase: els 50 més ràpids i, si no hi ets, la teva fila
+create or replace function public.ranking_temps(p_fase text, p_dies int default null, p_id uuid default null)
+returns table (pos bigint, nom text, valor numeric, moto text, jo boolean) language sql stable security definer set search_path = '' as $$
+  with r as (select rank() over (order by m.temps) pos, j.nom, m.temps valor, m.moto, coalesce(j.id = p_id, false) jo, row_number() over (order by m.temps, m.quan) n
+    from joc.rapids(p_fase, case when p_dies is null then '-infinity' else now() - make_interval(days => p_dies) end) m join joc.jugadors j on j.id = m.jugador)
+  select r.pos, r.nom, r.valor, r.moto, r.jo from r where r.n <= 50 or r.jo order by r.n
+$$;
+revoke execute on function public.ranking_temps(text, int, uuid) from public;
+grant execute on function public.ranking_temps(text, int, uuid) to anon, authenticated;
 
 -- ── Funcions del tauler (només administradors) ──
 create or replace function public.dades(p_dies int default 30) returns json language plpgsql stable security definer set search_path = '' as $$
