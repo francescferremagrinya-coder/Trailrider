@@ -1,14 +1,14 @@
 import * as THREE from '../vendor/three.min.js';
-import { ROAD, Track, clamp, lerp, rng, smooth } from './track.js?v=38';
-import { World } from './world.js?v=38';
-import { makeBike, obstacleGeometries, sceneryGeometry, voxMat } from './models.js?v=38';
-import { Particles } from './fx.js?v=38';
-import { audio, sfx } from './audio.js?v=38';
-import { Post } from './post.js?v=38';
-import { COMA, LOCALE, lang, missing, tr, trPage } from './i18n.js?v=38';
-import { CASCS, JAQUETES, MOTOS, PANTALONS, SPEED, STAGES, goalText } from './stages.js?v=38';
-import { THEMES } from './track.js?v=38';
-import { answerDare, flush, forget, loadProg, makeDare, online, openDare, player, ranking, send, openGhost, putProg, rename, saveGhost, topGhosts, why } from './online.js?v=38';
+import { ROAD, Track, clamp, lerp, rng, smooth } from './track.js?v=39';
+import { World } from './world.js?v=39';
+import { makeBike, obstacleGeometries, sceneryGeometry, voxMat } from './models.js?v=39';
+import { Particles } from './fx.js?v=39';
+import { audio, sfx } from './audio.js?v=39';
+import { Post } from './post.js?v=39';
+import { COMA, LOCALE, lang, missing, tr, trPage } from './i18n.js?v=39';
+import { CASCS, JAQUETES, MOTOS, PANTALONS, SPEED, STAGES, goalText } from './stages.js?v=39';
+import { THEMES } from './track.js?v=39';
+import { answerDare, flush, forget, loadProg, makeDare, online, openDare, player, ranking, send, openGhost, putProg, rename, saveGhost, topGhosts, why } from './online.js?v=39';
 
 trPage();
 
@@ -17,7 +17,7 @@ const store = {
   get(k, d) { try { return JSON.parse(localStorage.getItem('trailrider.' + k)) ?? d; } catch { return d; } },
   set(k, v) { try { localStorage.setItem('trailrider.' + k, JSON.stringify(v)); } catch { /* mode privat */ } },
 };
-const VERSIO = 38;
+const VERSIO = 39;
 const opts = { quality: 'auto', pixel: false, tilt: false, motor: true, muted: false, ...store.get('opts', {}), tilt: false };
 const saveOpts = () => store.set('opts', opts);
 
@@ -223,11 +223,14 @@ Object.assign(KIND, {
   salt: { w: 3.6, sk: 1.8, l: 4.5, top: 6, fall: 9, h: 1.8, kick: 5.5, v: 0.07, label: 'SALT!', color: '#7dff8e' },
   dubbies: { w: 4.4, sk: 1.6, l: 9, h: 0.72, dubs: 3, label: 'DUBBIES! WHEELIE!', color: '#ffc040' },
   rampaG: { w: 4.2, l: 3.8, h: 1.7, kick: 6.2, v: 0.1, fusta: true, label: 'A LA RAMPA!', color: '#7dff8e' },
+  cabra: { w: 0.42, l: 0.75, h: 1.3, hurt: true, label: 'CABRA!', color: '#ff8a50' },
+  vagoneta: { w: 0.62, l: 0.95, h: 1.2, hurt: true, label: 'VAGONETA!', color: '#ff8a50' },
   tren: { w: 18, l: 1.3, h: 2.9, deadly: 'tren', label: 'TREN!', color: '#ff5a40' },
   escletxa: { w: 99, l: 0.6, h: 0.2, ramp: true, label: 'WHEELIE = SALT!', color: '#ffc040' },
   bola: { w: 0.6, l: 0.6, h: 1.1, hurt: true, label: 'MATOLL RODANT', color: '#e0b860' },
 });
 const SET = {
+  viaverda: ['cabra', 'water', 'ciclista', 'roc'],
   monegros: ['cotxe', 'water', 'escletxa', 'bola'],  camp: ['cow', 'water', 'bump', 'bush'], priorat: ['cotxe', 'water', 'bado', 'ciclista'], bosc: ['cow', 'water', 'bump', 'roc'],
   lilla: ['cotxe', 'water', 'cotxe', 'ciclista'], llessui: ['cotxe', 'water', 'bump', 'roc'],
   port: ['cotxe', 'cabirol', 'bado', 'ciclista'], nit: ['cotxe', 'cabirol', 'bump', 'roc'], pic: ['cotxe', 'cabirol', 'bump', 'roc'],
@@ -242,14 +245,14 @@ function planObstacles() {
   let s = 210, last = '';
   while (s < track.length - 110) {
     let q = r(), type;
-    const p = s / track.length, zone = track.zone(s), set = zone.set || SET[stage.theme], cars = set[0] === 'cotxe', k = track.road(s) / ROAD, path = zone.kind === 'sendero';
+    const p = s / track.length, zone = track.zone(s), set = zone.set || SET[stage.theme], cars = set[0] === 'cotxe', k = track.road(s) / ROAD, path = zone.kind === 'sendero' || !!stage.wide;
     do { type = q < (s < 420 ? 0 : stage.deadly + p * 0.08) ? set[0] : q < 0.32 ? set[1] : q < 0.55 ? set[2] : q < 0.82 ? set[3] : 'nitro'; q = r(); } while (type === last && type !== set[3]);
     if (type === 'nitro' && last === 'nitro') continue;
     last = type;
     const o = { type, s, lat: KIND[type].ramp ? 0 : lerp(-3.4, 3.4, r()) * k };
     out.push(o);
     // alguns Red Bull són fora del camí, per qui s'hi atreveixi
-    if (type === 'nitro' && r() < 0.45) o.lat = track.side ? o.lat : cliff ? -7.5 - r() * 2.5 : (r() < 0.5 ? -1 : 1) * (7.5 + r() * 3);
+    if (type === 'nitro' && r() < 0.45) o.lat = track.side || track.ponts ? o.lat : cliff ? -7.5 - r() * 2.5 : (r() < 0.5 ? -1 : 1) * (7.5 + r() * 3);
     // a mesura que avances, matolls i ciclistes surten en parella
     if (type === set[3] && !path && r() < stage.pair * (0.4 + p * 0.6)) out.push({ type, s: s + 1.5 + r() * 2, lat: o.lat > 0 ? o.lat - 3 - r() * 0.6 : o.lat + 3 + r() * 0.6 });
     if (type === set[0] && stage.theme === 'nit') { const q2 = r(); o.type = q2 < 0.25 ? 'patrulla' : q2 < 0.6 ? 'cotxe' : 'cavall'; }
@@ -258,7 +261,7 @@ function planObstacles() {
     else if (type === set[0] && cars) { if (track.real && !track.side && r() < 0.3) o.type = 'camio'; o.oncoming = r() < 0.65 || s > zone.to - 260; o.lat = o.oncoming ? -2.3 : 2.3; o.v = o.oncoming ? -13 : 13; o.skin = Math.floor(r() * 3); }
     if (type === set[0] && !cars) o.vlat = (r() < 0.5 ? -1 : 1) * (path ? 1.3 + r() * 1.1 : 0.7 + r() * 0.8);
     if (type === 'bola') o.vlat = (r() < 0.5 ? -1 : 1) * (1.4 + r() * 1.6);
-    if (type === 'ciclista') { o.v = 6; o.lat = lerp(-0.6, 3.6, r()); }
+    if (type === 'ciclista') { o.v = 6; o.lat = stage.wide ? lerp(-1.9, 1.9, r()) : lerp(-0.6, 3.6, r()); }
     s += stage.gap * lerp(1.15, 0.85, p) + r() * 32;
   }
   if (stage.mode === 'fuga') for (let q = 170; q < track.length - 100; q += 190 + r() * 40) out.push({ type: 'fardell', s: q, lat: lerp(-3, 3, r()) });
@@ -277,6 +280,11 @@ function planObstacles() {
   if (stage.rampes) {
     const fix = stage.rampes.map(([s, lat, type = 'rampa']) => ({ type, s, lat })); fix.push({ type: 'tren', s: stage.tren, lat: 0, far: 620 });
     return out.filter((o) => fix.every((f) => o.s < f.s - 40 || o.s > f.s + ({ rampa: 75, dubbies: 30 }[f.type] || 115)) && !track.stage.carpes.some(([a, b]) => o.s > a - 30 && o.s < b + 20 && o.type !== 'nitro') && !(o.type === 'cotxe' && Math.abs(o.s - stage.tren) < 330)).concat(fix).sort((a, b) => a.s - (a.far || 270) - b.s + (b.far || 270));
+  }
+  // via verda: vagonetes a lloc fix, res al mig dels ponts i els túnels nets
+  if (track.ponts) {
+    const fix = stage.vagons.map(([s, lat]) => ({ type: 'vagoneta', s, lat }));
+    return out.filter((o) => fix.every((f) => Math.abs(f.s - o.s) > (o.type === 'nitro' ? 14 : 40)) && (o.type === 'nitro' || !track.tunnels.some(([a, b]) => o.s > a - 34 && o.s < b + 26) && !track.ponts.some(([a, b]) => o.s > a - 20 && o.s < b + 10))).concat(fix).sort((a, b) => a.s - b.s);
   }
   if (track.tunnels) return out.filter((o) => !track.tunnels.some((t) => o.s > t[0] - 24 && o.s < t[1] + 12) || o.type === 'nitro' || (o.type === 'roc' && !track.tunnelAt(o.s)));
   if (track.fords.length) return out.filter((o) => o.type === 'fardell' || track.fords.every((f) => Math.abs(o.s - f) > 26));
@@ -340,6 +348,7 @@ function updateObstacles(dt) {
     if (o.type === 'bola') { o.roll = (o.roll || 0) + o.vlat * dt / 0.7; o.body.rotation.set(0, 0, -o.roll); o.body.position.y = 0.66 + Math.abs(Math.sin(time * 5 + o.s)) * 0.3; }
     if (o.type === 'tren') rail(o, ds, dt);
     if (o.k.passive) { o.body.rotation.y = o.lat > 0 ? Math.PI / 2 : -Math.PI / 2; if (!o.done && state === 'play' && ds < 34) { o.done = true; gunshot(o); } continue; }
+    if (o.type === 'cabra') { o.body.rotation.y = o.vlat > 0 ? -Math.PI / 2 : Math.PI / 2; o.body.position.y = Math.abs(Math.sin(time * 9 + o.s)) * 0.16; o.body.rotation.x = Math.sin(time * 9 + o.s) * 0.08; }
     if (o.type === 'senglar') { o.body.rotation.y = o.vlat > 0 ? -Math.PI / 2 : Math.PI / 2; o.body.position.y = Math.abs(Math.sin(time * 11 + o.s)) * 0.08; }
     if (o.type === 'cow') { o.body.rotation.y = o.vlat > 0 ? -Math.PI / 2 : Math.PI / 2; o.body.rotation.z = Math.sin(time * 6 + o.s) * 0.03; }
     if ((o.type === 'cotxe' || o.type === 'camio' || o.type === 'patrulla') && o.oncoming) o.body.rotation.y = Math.PI;
@@ -582,7 +591,7 @@ function step(dt) {
   }
 
   // a Llessui la direcció entra més suau, i dins d'un toll la moto patina
-  if (track.side) { const d = steer - (G.st || 0); G.st = (G.st || 0) + clamp(d, -dt * 7, dt * (steer * (G.st || 0) < 0 ? 7 : 3.6)); if (Math.abs(d) < 0.01) G.st = steer; if (!steer) G.st *= Math.max(0, 1 - 9 * dt); steer = Math.abs(G.st) < 0.03 ? 0 : G.st * 0.9; }
+  if (track.side || track.ponts) { const d = steer - (G.st || 0); G.st = (G.st || 0) + clamp(d, -dt * 7, dt * (steer * (G.st || 0) < 0 ? 7 : 3.6)); if (Math.abs(d) < 0.01) G.st = steer; if (!steer) G.st *= Math.max(0, 1 - 9 * dt); steer = Math.abs(G.st) < 0.03 ? 0 : G.st * 0.9; }
   if (G.wet > 0) { G.wet = Math.max(0, G.wet - dt); steer = clamp(steer * 0.55 + G.slip * Math.sin(G.wet * 7) * 0.4 * Math.min(1, G.wet * 2), -1, 1); G.slideV += Math.sin(G.t * 12) * 26 * G.wet * dt; }
   G.off = Math.abs(G.lat) > track.road(G.s) + 0.1 && !G.air;
   const turbo = G.nitro > 0;
@@ -651,10 +660,11 @@ function roam(dt) {
   const L = track.length, open = smooth((G.s - 45) / 30) * (1 - smooth((G.s - L + 190) / 110)), wide = open > 0.02 ? 60 : 5.3;
   const lost = Math.min(track.open ? 44 : track.prof === 'riu' && G.lat > 0 ? 13.5 : 27, Math.abs(track.reach(G.s, Math.sign(G.lat) * 60)) * 0.95);
   if (Math.abs(G.lat) > (open > 0.02 ? lost : 7)) return rescue(open > 0.02, track.prof === 'riu' && G.lat > 0);
-  const sd = G.lat < 0 ? -1 : 1, rails = track.wall(G.s, sd), drop = track.drop(G.s, sd);
+  const sd = G.lat < 0 ? -1 : 1, lane = track.ponts && track.edge(G.s, track.wall(G.s, sd)), rails = lane && !track.pontAt(G.s, 30) && Math.abs(G.lat) > lane + 0.9 && !track.tunnelAt(G.s) ? null : track.wall(G.s, sd), drop = track.drop(G.s, sd);
   if (drop && track.side && open > 0.5 && Math.abs(G.lat) > 10.6) { if (G.hp > 1) return rescue(true, 'timba'); return crash({ type: 'rail', lat: G.lat + sd, k: { deadly: 'barranc' } }); }
-  if (drop && open > 0.5 && !track.side && Math.abs(G.lat) > 11) return crash({ type: 'rail', lat: G.lat + sd, k: { deadly: 'barranc' } });
-  const pen = rails === 'tanca', wall = !!rails, hi = pen ? lerp(44, 5.2, smooth((G.s - stage.fest[0] + 60) / 58)) : wall ? (rails === 'roca' ? 6 : 5.2) : wide;
+  if (drop && track.ponts && open > 0.5 && Math.abs(G.lat) > 9.6) { if (G.hp > 1) return rescue(true, 'timba'); return crash({ type: 'rail', lat: G.lat + sd, k: { deadly: 'barranc' } }); }
+  if (drop && open > 0.5 && !track.side && !track.ponts && Math.abs(G.lat) > 11) return crash({ type: 'rail', lat: G.lat + sd, k: { deadly: 'barranc' } });
+  const pen = rails === 'tanca', wall = !!rails, hi = lane && wall ? lane : pen ? lerp(44, 5.2, smooth((G.s - stage.fest[0] + 60) / 58)) : wall ? (rails === 'roca' ? 6 : 5.2) : wide;
   if (wall && !pen && G.lat * sd > hi && G.push * sd > 17) return crash({ type: 'rail', lat: G.lat + sd, k: { deadly: rails === 'roca' ? 'paret' : 'barranc' } });
   if (G.lat * sd > (sd > 0 || wall ? hi : wide)) {
     const rail = wall && (!pen || G.s > stage.fest[0]), push = Math.abs(G.push);
@@ -1175,7 +1185,7 @@ const dareUrl = (codi) => location.origin + location.pathname + '?repte=' + codi
 // Pinta la pantalla: títol, text, fase, taula, formulari del nom i botons. Tot el que no es passa s'amaga
 function duelView({ title, text = '', st = null, table = null, go = null, share = null, name = null, alt = null, msg = '' }) {
   $('duTitle').textContent = title; $('duText').textContent = text; $('duText').hidden = !text; $('duMsg').textContent = msg;
-  $('duPic').hidden = !st; if (st) { $('duPic').style.backgroundImage = `url(img/fase-${st.id}.jpg?v=38)`; $('duPic').textContent = st.name; }
+  $('duPic').hidden = !st; if (st) { $('duPic').style.backgroundImage = `url(img/fase-${st.id}.jpg?v=39)`; $('duPic').textContent = st.name; }
   $('duList').hidden = !table; if (table) $('duList').replaceChildren(...table.map((r, i) => {
     const li = document.createElement('li'); if (r.jo) li.className = 'jo'; if (!i) li.dataset.top = '1';
     const who = cell('span', r.nom); if (r.autor) who.append(cell('small', tr('ha llançat el repte')));
@@ -1270,7 +1280,7 @@ function openMap(fresh = true) {
   let focus = null;
   $('stages').replaceChildren(...STAGES.map((st, i) => {
     const open = unlocked(i), t = THEMES[st.theme], c = el('button', 'stage' + (open ? '' : ' locked')), pic = el('span', 'pic');
-    pic.style.background = `url(img/fase-${st.id}.jpg?v=38) center/cover, linear-gradient(${css(t.sky.top)},${css(t.sky.low)} 60%,${css(t.grass[2])} 60%)`;
+    pic.style.background = `url(img/fase-${st.id}.jpg?v=39) center/cover, linear-gradient(${css(t.sky.top)},${css(t.sky.low)} 60%,${css(t.grass[2])} 60%)`;
     pic.append(el('i', '', String(i + 1)));
     c.append(pic, el('strong', '', st.name), el('em', '', st.sub));
     if (open) {

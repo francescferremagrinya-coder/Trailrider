@@ -1,5 +1,5 @@
 import * as THREE from '../vendor/three.min.js';
-import { Vox } from './voxel.js?v=38';
+import { Vox } from './voxel.js?v=39';
 
 export const voxMat = new THREE.MeshLambertMaterial({ vertexColors: true });
 // de lluny, la suavització pot donar colors fora de rang: sense això surten puntets negres
@@ -479,6 +479,36 @@ const boarVox = () => {
   return v.cap([0, 0.75, 0.62], [0, 0.95, 0.74], 0.03, 0.03, 0x2a2019);
 };
 
+// Cabra salvatge dels Ports, amb les banyes enrere
+const goatVox = () => {
+  const v = new Vox(0.055), fur = (x, y, z) => { const q = rnd(x, y, z); return y < 0.62 ? pick([0xd8c4a0, 0xc4ac84], q) : pick([0x9c7850, 0x8a6840, 0xac885c], q); };
+  v.ell(0, 0.82, 0.05, 0.23, 0.25, 0.52, fur).cap([0, 0.92, -0.36], [0, 1.22, -0.62], 0.15, 0.11, fur).cap([0, 1.26, -0.64], [0, 1.16, -0.9], 0.12, 0.075, fur).box(-0.05, 0.94, -0.84, 0.05, 1.1, -0.76, 0x3a2a1c);
+  v.box2(0.09, 1.24, -0.76, 0.13, 1.3, -0.7, 0x0c0808).cap2([0.06, 1.36, -0.6], [0.16, 1.66, -0.42], 0.05, 0.045, 0x4a3c30).cap2([0.16, 1.66, -0.42], [0.24, 1.66, -0.12], 0.045, 0.03, 0x3a2e24);
+  v.box2(0.07, 0, -0.36, 0.17, 0.68, -0.25, (x, y) => (y < 0.4 ? 0x2c2018 : 0x8a6840)).box2(0.07, 0, 0.34, 0.17, 0.68, 0.46, (x, y) => (y < 0.4 ? 0x2c2018 : 0x8a6840));
+  return v.box(-0.05, 0.92, 0.54, 0.05, 1.04, 0.66, 0x3a2a1c);
+};
+// Vagoneta rovellada, plena de rocs
+const OXID = [0x7a4426, 0x8c5230, 0x683a20, 0x9c6238];
+const rusty = (x, y, z) => pick(OXID, rnd(Math.floor(x * 6), Math.floor(y * 6), Math.floor(z * 6)));
+const cartVox = () => new Vox(0.075).fill(-0.68, 0.34, -0.95, 0.68, 1.08, 0.95, (x, y, z) => { const w = 0.46 + (y - 0.34) * 0.3, l = 0.72 + (y - 0.34) * 0.3; return Math.abs(x) < w && Math.abs(z) < l && (y < 0.44 || Math.abs(x) > w - 0.1 || Math.abs(z) > l - 0.1); }, (x, y, z) => (y > 1 ? 0xb07a4c : rusty(x, y, z)))
+  .fill(-0.55, 0.7, -0.85, 0.55, 1.25, 0.85, (x, y, z) => y < 0.86 + rnd(Math.floor(x * 4), 1, Math.floor(z * 4)) * 0.34 && Math.abs(x) < 0.5 && Math.abs(z) < 0.76, (x, y, z) => pick([0x9a9488, 0x827c70, 0xb0a898], rnd(Math.floor(x * 4), Math.floor(y * 5), Math.floor(z * 4))))
+  .box2(0.4, 0.24, -0.8, 0.5, 0.36, 0.8, 0x2e2a28).fill(-0.6, 0, -0.75, 0.6, 0.42, 0.75, (x, y, z) => Math.abs(x) > 0.42 && Math.abs(x) < 0.54 && Math.hypot(y - 0.21, Math.abs(z) - 0.5) < 0.22, 0x3c3430);
+// Vagó de mercaderies de fusta, oblidat en una via morta
+const wagonVox = () => new Vox(0.16).fill(-1.4, 0.9, -3.4, 1.4, 3.3, 3.4, (x, y, z) => (Math.abs(x) > 1.2 || Math.abs(z) > 3.2 || y < 1.1) && !(Math.abs(z) < 0.8 && x > 0 && y > 1.1 && y < 3) && !(y > 2.4 && z > 1.6 && z < 2.6 && x > 0), (x, y, z) => (Math.abs(Math.abs(z) - 1.7) < 0.1 || y > 3.15 || y < 1.05 ? 0x4a3226 : pick([0x8a4a34, 0x7a4030, 0x965a40, 0x6e5244], rnd(1, Math.floor(y * 3), Math.floor(z / 1.7)))))
+  .fill(-1.6, 3.2, -3.6, 1.6, 3.8, 3.6, (x, y, z) => y < 3.75 - x * x * 0.2 && !(z > 1 && x > 0.2 && rnd(Math.floor(x * 2), 3, Math.floor(z * 2)) > 0.6), 0x4c4844).box2(0.75, 0.6, -3.5, 0.95, 0.9, 3.5, 0x2c2826)
+  .fill(-1, 0, -3, 1, 0.95, 3, (x, y, z) => Math.abs(x) > 0.7 && Math.abs(x) < 0.9 && Math.hypot(y - 0.45, Math.abs(z) - 2.1) < 0.46, 0x3a302a);
+// Estació abandonada de la Val de Zafán (mira cap a +X)
+const haltVox = (wall, seed) => () => {
+  const W = 6.6, H = 7.4, hole = (y, q) => { const p = Math.abs(((q + 9) % 3) - 1.5), up = y > 4.4; return p < (up ? 0.55 : 0.7) && (up ? y < 6.2 : y < 2.7 && y > (Math.abs(q) < 1.5 || Math.abs(Math.abs(q) - 3) < 0.1 ? 0 : 0.9)); };
+  return new Vox(0.24).fill(-3.4, -1.5, -W, 3.4, H, W, (x, y, z) => (Math.abs(x) > 2.9 || Math.abs(z) > W - 0.5) && !(y > 0 && (Math.abs(x) > 2.9 ? hole(y, z) : hole(y, x))) && !(y > 5.6 && z > 2.6 && y > 8.2 - (z - 2.6) * 0.8 + rnd(Math.floor(z * 2), 1, seed)), (x, y, z) => {
+    const c = Math.abs(x) > 2.9 ? z : x, p = Math.abs(((c + 9) % 3) - 1.5); if (Math.abs(Math.abs(z) - W) < 0.6 && Math.abs(Math.abs(x) - 3.2) < 0.7 || (p < 1 && p > 0.5 && y > 0 && (y < 3.1 || y > 4.1) && y < 6.6) || Math.abs(y - 3.7) < 0.16) return pick([0xa85a3c, 0x984e34, 0xb86a48], rnd(x, y, z));
+    const w = Math.sin(y * 1.3 + z * 0.9 + seed) + Math.sin(z * 2.1 + x + seed * 2) * 0.7; return w > 1.15 || y < 0.7 ? pick([0x9a8a72, 0x877862, 0xac9c84], rnd(Math.floor(x * 2), Math.floor(y * 3), Math.floor(z * 2))) : pick(wall, rnd(Math.floor(x * 3), Math.floor(y * 3), Math.floor(z * 3)));
+  }).fill(-4, 7.2, -W - 0.5, 4, 9.6, 2.8, (x, y, z) => { const q = 9.4 - Math.abs(x) * 0.52; return y < q && y > q - 0.4 && !(z > 0 && rnd(Math.floor(x), 4, Math.floor(z)) > 0.62 + (2.8 - z) * 0.12); }, (x, y, z) => pick([0xa4583a, 0x94492e, 0xb46c48, 0x7c5a44], rnd(Math.floor(x * 3), seed, Math.floor(z * 3))))
+    .box(-3.2, -0.6, -W - 3, 5.2, 0.12, W + 3, (x, y, z) => pick([0x9c968a, 0x8a8478, 0xaaa498], rnd(Math.floor(x), 0, Math.floor(z))));
+};
+const railFence = () => new Vox(0.1).box(-1.25, 0.45, -0.05, 1.25, 0.6, 0.05, 0x8a6238).box(-1.25, 0.9, -0.05, 1.25, 1.05, 0.05, 0x9c7244).box(-0.1, -0.5, -0.1, 0.1, 1.2, 0.1, 0x6e4c2a);
+const orangeVox = () => trunk(new Vox(0.24), 1.2, 0.16, 0x5a4430).ell(0, 2.3, 0, 1.5, 1.35, 1.5, (x, y, z) => { const q = rnd(x, y, z); return q > 0.9 && Math.hypot(x, y - 2.3, z) > 1.05 ? 0xff8a1a : pick([0x2f6a2c, 0x3d7c34, 0x265a26], q * 1.1 % 1); });
+
 // Camió amb remolc de lona, dels que pugen el coll
 const truckVox = () => {
   const v = new Vox(0.12), dk = 0x1a1a1c, cab = 0x2458a8, glass = 0x8fb4d8;
@@ -956,6 +986,7 @@ const SCENERY = {
   ball1: (dancerVox(0xff4a8a, 0x2a1a10, 0x2c3a58, 0)), ball2: (dancerVox(0x38c8e0, 0xc89040, 0x1c1c20, 1)), ball3: (dancerVox(0xf4f0e8, 0x40281a, 0x8a6a44, 2)), ball4: (dancerVox(0x9a5ae0, 0x8a3a1c, 0x24242a, 3)),
   ball5: (dancerVox(0xb8f040, 0x141416, 0x3a5a88, 0, 0x8a5a3c)), ball6: (dancerVox(0xff8a20, 0x2a1a10, 0x4a4a50, 3, 0xa8744c)), ball7: (dancerVox(0x1c1c20, 0xe8c860, 0xc83048, 1)), bolaDisco: ballVox,
   tossal1: (mesaVox(17, 16, 1)), tossal2: (mesaVox(12, 21, 4)), tossal3: (mesaVox(24, 12, 7, 0.16)), cobeta: spireVox, bola: tumbleVox, bala: strawVox, pneus: tyreVox, rampaG: (rampVox(4.2, 3.8, 1.7, true)),
+  cabra: goatVox, vagoneta: cartVox, vagoVell: wagonVox, baixador1: (haltVox([0xd8b47c, 0xcca670, 0xe0c08c], 1)), baixador2: (haltVox([0xd4c8b0, 0xc8baa0, 0xe0d6c0], 2)), talanquera: railFence, taronger: orangeVox, rocaPorts: (rockVox([0x8c8478, 0xa49a8a, 0xb8ae9c, 0xcac0ae])),
   escletxa: (crackVox(4.5)), tren: trainVox, diposit: tankVox, baixador: westVox, pal: poleVox, ruina: ruinVox, carpa1: (tentVox(0xe83a7a, 0xf4f0e8)), carpa2: (tentVox(0x2ab0c8, 0xf8d030)), altaveu: speakerVox, rocaSorra: (rockVox([0x9a7450, 0xb48c62, 0xc8a478, 0xdcc096])),
   estacio: stationVox, pilona: pylonVox, capcal: terminalVox, cadira: chairVox, rocaPissarra: (rockVox([0x544e4c, 0x6c6460, 0x857a70, 0x9c9082])),
   fir: (firVox(false)), firSnow: (firVox(true)), pi: (umbrellaVox), olivera: (oliveVox), xiprer: (cypressVox),

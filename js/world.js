@@ -1,6 +1,6 @@
 import * as THREE from '../vendor/three.min.js';
-import { ROAD, clamp, lerp, noise, rng, smooth } from './track.js?v=38';
-import { DANCERS, canvasTexture, dancerMat, glowBasic, makeBike, mesh, sceneryGeometry, stickerTexture, voxMat } from './models.js?v=38';
+import { ROAD, clamp, lerp, noise, rng, smooth } from './track.js?v=39';
+import { DANCERS, canvasTexture, dancerMat, glowBasic, makeBike, mesh, sceneryGeometry, stickerTexture, voxMat } from './models.js?v=39';
 
 const CH = 60, ROW = 3;
 const LATS = [-250, -170, -115, -80, -56, -40, -28, -20, -14, -9.5, -6.8, -5.2, 5.2, 6.8, 9.5, 14, 20, 28, 40, 56, 80, 115, 170, 250];
@@ -18,7 +18,8 @@ PAL.bruc = hexes(0x6a7a36, 0x868c46, 0x4c6430, 0x9a9050, 0xa8846c, 0xc4a088, 0xf
 PAL.llessui = hexes(0x647a3a, 0x7f8c48, 0x4a6234, 0xa89a5c, 0x6a6058, 0x8a7c6c, 0x54662e);
 PAL.lilla = hexes(0x5d6e34, 0x74803e, 0x465a2a, 0xa8925a, 0xb07a50, 0x9c7c5c, 0xc8b484);
 PAL.monegros = hexes(0xa87e54, 0xba9268, 0x966e48, 0xd0b088, 0xb4845a, 0xdcc49c, 0x8e6a46);
-const DIRT = { monegros: [198, 170, 132], llessui: [158, 136, 108], bruc: [172, 112, 74], sendero: [156, 108, 76], camp: [178, 122, 70], bosc: [138, 112, 82], nit: [128, 116, 100], pic: [150, 138, 118] };
+PAL.viaverda = hexes(0x5c7a34, 0x7a9244, 0x456428, 0xa09a54, 0x9c8e7c, 0xc4b6a0, 0xb08a68);
+const DIRT = { viaverda: [186, 166, 134], monegros: [198, 170, 132], llessui: [158, 136, 108], bruc: [172, 112, 74], sendero: [156, 108, 76], camp: [178, 122, 70], bosc: [138, 112, 82], nit: [128, 116, 100], pic: [150, 138, 118] };
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _e = new THREE.Euler(), _c = new THREE.Color(), _c2 = new THREE.Color();
 
 function pixelNoise(size, lo, hi, seed) {
@@ -88,7 +89,7 @@ export class World {
     this.chunks = new Map(); this.own = []; this.crowd = [];
 
     const map = this.name === 'monegros' ? this.dryMap() : pixelNoise(32, 205, 255, 5); map.wrapS = map.wrapT = THREE.RepeatWrapping;
-    this.groundMat = new THREE.MeshLambertMaterial({ vertexColors: true, map, flatShading: true });
+    this.groundMat = new THREE.MeshLambertMaterial({ vertexColors: true, map, flatShading: true, side: track.ponts ? THREE.DoubleSide : 0 });
     this.roadMat = new THREE.MeshLambertMaterial({ map: roadTexture(this.name, this.t.dirt) });
     // fases amb més d'un terreny: un ferm per a cada tram
     if (track.zones) { this.roads = { asfalt: this.roadMat, pista: new THREE.MeshLambertMaterial({ map: roadTexture(this.name, true) }), sendero: new THREE.MeshLambertMaterial({ map: roadTexture('sendero', true) }) }; for (const k of ['pista', 'sendero']) this.own.push(this.roads[k], this.roads[k].map); }
@@ -144,7 +145,7 @@ export class World {
       this.far.add(m);
     });
     if (this.track.real) this.valley(this.track.real);
-    const skyline = { pedraforca: 'pedraforca', montsant: 'montsant', montserrat: 'montserrat' }[this.t.far];
+    const skyline = { benet: 'benet', pedraforca: 'pedraforca', montsant: 'montsant', montserrat: 'montserrat' }[this.t.far];
     if (skyline) this.far.add(this[skyline](basic({ vertexColors: true, side: THREE.DoubleSide, depthWrite: false })));
     if (this.t.night) this.stars(basic({ vertexColors: true, depthWrite: false }));
 
@@ -242,6 +243,24 @@ export class World {
     this.track.pos(s, u, g.position); g.position.y += this.track.ground(s, u); g.rotation.y = -this.track.heading(s); this.group.add(g);
   }
 
+  // Les Roques de Benet: blocs enormes de conglomerat, de parets dretes, sobre un sòcol de bosc
+  benet(mat) {
+    const pos = [], cs = [], r = rng(77), hz = (h, k = 0.26) => _c.setHex(h).lerp(col(this.t.sky.low), k).clone();
+    const quad = (x0, y0, x1, y1, X0, Y0, X1, Y1, c0, c1) => { for (const [x, y, c] of [[x0, y0, c0], [x1, y1, c0], [X1, Y1, c1], [x0, y0, c0], [X1, Y1, c1], [X0, Y0, c1]]) { pos.push(x, y, 0); cs.push(c.r, c.g, c.b); } };
+    // serra dels Ports al darrere
+    const far = hz(0x7c94a0, 0.45), M = 60, T = (i) => 120 + noise(i * 0.22, 3) * 210 - smooth((Math.abs(i / M - 0.5) - 0.34) / 0.16) * 190; for (let i = 0; i < M; i++) quad((i / M - 0.5) * 2600, -200, ((i + 1) / M - 0.5) * 2600, -200, (i / M - 0.5) * 2600, T(i), ((i + 1) / M - 0.5) * 2600, T(i + 1), far, far);
+    for (const [x, w, h, tilt] of [[-250, 62, 190, 20], [-128, 88, 330, -26], [32, 74, 392, 34], [150, 58, 300, -30], [252, 78, 214, 26]]) {
+      const N = 9; for (let j = 0; j < N; j++) {
+        const a = j / N * 2 - 1, b = (j + 1) / N * 2 - 1, top = (q) => h + tilt * q - 34 * Math.abs(q) ** 5 + Math.sin(q * 7 + x) * 7, k = (j < 3 ? 1.08 : j < 6 ? 0.92 : 0.7) * (0.93 + r() * 0.14), c = hz([0xc8a890, 0xb89880, 0xd4b89e][j % 3]).multiplyScalar(k), L = 7;
+        for (let l = 0; l < L; l++) { const y = (q, m) => 60 + (top(q) - 60) * m / L, g = l % 2 ? 1 : 0.9; quad(x + a * w * 1.05, y(a, l), x + b * w * 1.05, y(b, l), x + a * w * 1.05, y(a, l + 1), x + b * w * 1.05, y(b, l + 1), c.clone().multiplyScalar(g), c.clone().multiplyScalar(g * 1.05)); }
+        const cap = hz(0x5c7440, 0.2); quad(x + a * w * 1.05, top(a) - 3, x + b * w * 1.05, top(b) - 3, x + a * w * 0.9, top(a) + 9, x + b * w * 0.9, top(b) + 9, cap, cap);
+      }
+    }
+    const w0 = hz(0x4c6834, 0.18), w1 = hz(0x728848, 0.24), F = (i) => 74 + noise(i * 0.4, 12) * 62 + 40 * Math.cos((i / M - 0.5) * 3.1) - 150 * smooth((Math.abs(i / M - 0.5) - 0.36) / 0.14); for (let i = 0; i < M; i++) quad((i / M - 0.5) * 1900, -200, ((i + 1) / M - 0.5) * 1900, -200, (i / M - 0.5) * 1900, F(i), ((i + 1) / M - 0.5) * 1900, F(i + 1), w1, w0);
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(cs, 3)); this.own.push(g);
+    const m = new THREE.Mesh(g, mat); m.position.set(150, 0, -1250); m.renderOrder = -6.5; m.frustumCulled = false; return m;
+  }
+
   // Montserrat: agulles de roca arrodonides, una al costat de l'altra
   montserrat(mat) {
     const pos = [], cs = [], r = rng(1025), tone = (h, k) => _c.setHex(h).lerp(col(this.t.sky.low), k).clone();
@@ -337,6 +356,7 @@ export class World {
     if (this.track.zones) { this.banner(1260, 'PISTA FORESTAL', '#5a3c20', '#ffe9b8', '#c79a3a'); this.banner(2280, 'SENDERÓ', '#2f5a30', '#ffffff', '#f0e040'); }
     for (const f of this.track.fords) this.ford(f);
     if (this.track.stage.tren) this.monegros();
+    if (this.track.ponts) this.viaverda();
     if (this.track.side) this.llessui();
     else if (this.track.real) {
       for (const [k, s] of this.track.real.km) if (s > 60 && s < L) this.post(s, 6.6, ['N-240', '' + k], 0.9, 1, '#b01818', '#ffffff', 1.3, 13);
@@ -452,6 +472,74 @@ export class World {
     }
   }
 
+  // Via verda: el riu, els ponts, els túnels, les baranes i les estacions velles
+  viaverda() {
+    const tr = this.track, st = tr.stage, L = tr.length, r = rng(41), mat = (o, B = THREE.MeshLambertMaterial) => { const m = new B(o); this.own.push(m); return m; };
+    const inst = (g, m, list, shade = true) => { // [s, u, y, ry, sx, sy, sz, rx]: amb y respecte a la via; trossos de 240 m per no dibuixar el que no es veu
+      const by = {}; for (const e of list) (by[Math.floor(e[0] / 240)] ||= []).push(e);
+      for (const l of Object.values(by)) { const im = new THREE.InstancedMesh(g, m, l.length); l.forEach(([s, u, y, ry = 0, sx = 1, sy = 1, sz = 1, rx = 0], i) => { tr.pos(s, u, _p); _p.y += y; im.setMatrixAt(i, _m.compose(_p, _q.setFromEuler(_e.set(rx, -tr.heading(s) + ry, 0, 'YXZ')), _s.set(sx, sy, sz))); }); _e.order = 'XYZ'; im.castShadow = shade; im.computeBoundingSphere(); this.group.add(im); this.own.push(im); }
+    };
+    const box = new THREE.BoxGeometry(1, 1, 1); this.own.push(box);
+    for (const t of st.tunnels) this.tunnel(...t, 0.73);
+    { // el riu Canaletes i, al final, l'Ebre
+      const p = [], t = [], ix = [], n = Math.ceil((L + 380) / 4); let v = 0;
+      for (let j = 0; j <= n; j++) { const s = j * 4 - 60, R = tr.river(s), w = R.w * (1.25 + R.P * 0.5); [-1, 0, 1].forEach((q) => { tr.pos(s, R.u + q * w, _p); p.push(_p.x, _p.y - R.D + 0.75, _p.z); t.push((q + 1) * w / 9, v); }); v += 0.22; if (j < n) for (const k of [0, 1]) { const a = j * 3 + k; ix.push(a, a + 1, a + 3, a + 1, a + 4, a + 3); } }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(t, 2)); g.setIndex(ix); g.computeVertexNormals();
+      this.waterMat ||= this.riverMaterial(); this.waterMat.color.setHex(0x9adcb8); const m = new THREE.Mesh(g, this.waterMat); m.receiveShadow = true; m.frustumCulled = false; this.group.add(m); this.own.push(g);
+    }
+    // ponts: viaductes de pedra amb arcs, i un de ferro
+    const stone = mat({ vertexColors: true, flatShading: true, side: THREE.DoubleSide }), iron = mat({ color: 0x8a4a30 }), iron2 = mat({ color: 0x6c3a28 }), W = 3.75, bars = [];
+    for (const [a, b, kind] of st.ponts) {
+      const p = [], c = [], fe = kind === 'ferro', TONE = fe ? [0x7a6a58, 0x6a5c4c, 0x86745e] : [0xb8a88c, 0xa89878, 0xc6b89c, 0x988a70];
+      const quad = (A, B, C, D, k = 1) => { _c.setHex(TONE[Math.floor(r() * TONE.length)]).multiplyScalar(k * (0.9 + r() * 0.2)); for (const [s, u, y] of [A, B, C, A, C, D]) { tr.pos(s, u, _p); p.push(_p.x, _p.y + y, _p.z); c.push(_c.r, _c.g, _c.b); } };
+      const deep = (s) => -tr.river(s).D - 3, SP = 15, PI = 2.6, x0 = a - 5, n = Math.round((b + 5 - x0) / SP), sp = (b + 5 - x0) / n;
+      if (fe) { for (let s = x0; s < b + 5; s += 2.5) { quad([s, -W, -0.1], [s, W, -0.1], [s + 2.5, W, -0.1], [s + 2.5, -W, -0.1]); for (const u of [-W, W]) quad([s, u, -0.1], [s + 2.5, u, -0.1], [s + 2.5, u, -0.7], [s, u, -0.7], 0.8); } }
+      else for (let k = 0; k < n; k++) {
+        const q0 = x0 + k * sp, R = (sp - PI) / 2, m = q0 + sp / 2, N = 10, arch = (s) => -1.5 - (R - Math.sqrt(Math.max(0, R * R - (s - m) ** 2)));
+        const seg = (s0, s1, y0, y1) => { const H = 8; for (const u of [-W, W]) for (let h = 0; h < H; h++) quad([s0, u, lerp(-0.12, y0, h / H)], [s1, u, lerp(-0.12, y1, h / H)], [s1, u, lerp(-0.12, y1, (h + 1) / H)], [s0, u, lerp(-0.12, y0, (h + 1) / H)]); };
+        seg(q0, q0 + PI / 2, deep(q0), deep(q0)); seg(q0 + sp - PI / 2, q0 + sp, deep(q0 + sp), deep(q0 + sp));
+        for (const [s, y] of [[m - R, arch(m - R)], [m + R, arch(m + R)]]) for (let h = 0; h < 4; h++) quad([s, -W, lerp(y, deep(s), h / 4)], [s, W, lerp(y, deep(s), h / 4)], [s, W, lerp(y, deep(s), (h + 1) / 4)], [s, -W, lerp(y, deep(s), (h + 1) / 4)], 0.8);
+        for (let j = 0; j < N; j++) { const f = (t) => m - R * Math.cos(t / N * Math.PI), s0 = f(j), s1 = f(j + 1); seg(s0, s1, arch(s0), arch(s1)); quad([s0, -W, arch(s0)], [s0, W, arch(s0)], [s1, W, arch(s1)], [s1, -W, arch(s1)], 0.62); }
+        quad([q0, -W, -0.12], [q0, W, -0.12], [q0 + sp, W, -0.12], [q0 + sp, -W, -0.12]);
+        for (const u of [-W - 0.18, W + 0.18]) { quad([q0, u, -0.5], [q0 + sp, u, -0.5], [q0 + sp, u, -0.02], [q0, u, -0.02], 1.12); quad([q0, u, -0.02], [q0 + sp, u, -0.02], [q0 + sp, u * 0.93, -0.02], [q0, u * 0.93, -0.02], 1.15); }
+      }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); g.computeVertexNormals(); const m = new THREE.Mesh(g, stone); m.castShadow = m.receiveShadow = true; this.group.add(m); this.own.push(g);
+      if (fe) { // gelosia de ferro a banda i banda i dos pilars de pedra
+        const list = [], P = 5; for (let s = a - 2; s < b + 2; s += P) for (const u of [-W - 0.1, W + 0.1]) {
+          for (const [y, w] of [[1.9, 0.24], [-0.4, 0.4], [-2.9, 0.3]]) list.push([s + P / 2, u, y, 0, 0.22, w, P + 0.1]); list.push([s, u, -0.5, 0, 0.2, 4.9, 0.2]);
+          const l = Math.hypot(P, 4.7), an = Math.atan2(4.7, P); for (const e of [-1, 1]) list.push([s + P / 2, u, -0.5, 0, 0.1, 0.16, l, e * an]);
+        }
+        inst(box, iron, list); inst(box, iron2, Array.from({ length: Math.floor((b - a) / P) }, (_, k) => [a + k * P, 0, -2.9, 0, 7.6, 0.2, 0.2]));
+        const D = tr.river((a + b) / 2).D; inst(box, mat({ color: 0xa89878 }), [0.28, 0.72].map((k) => [lerp(a, b, k), 0, -3 - D / 2, 0, 8.6, D + 1, 3]));
+      } else for (let s = x0; s < b + 5; s += 2.5) for (const u of [-W, W]) bars.push([s + 1.25, u, 0.5, Math.PI / 2]);
+    }
+    const ft = canvasTexture(50, 22, (g, w, h) => { g.clearRect(0, 0, w, h); g.fillStyle = '#5a4638'; g.fillRect(0, 0, w, 3); g.fillRect(0, h - 4, w, 2); g.fillRect(0, 0, 3, h); g.fillRect(w - 3, 0, 3, h); for (let x = 7; x < w - 2; x += 5) g.fillRect(x, 0, 1, h); }), pg = new THREE.PlaneGeometry(2.5, 1.15); this.own.push(ft, pg);
+    inst(pg, mat({ map: ft, alphaTest: 0.5, side: THREE.DoubleSide }), bars);
+    const wood = []; for (let s = 120; s < L - 60; s += 2.5) if (tr.fence(s) && !tr.pontAt(s, 5) && !tr.pontAt(s - 5) && !tr.tunnelAt(s + 3) && !tr.tunnelAt(s - 3)) { const sd = tr.river(s).sd; wood.push([s, sd * 4.5, 0, Math.PI / 2]); } inst(sceneryGeometry('talanquera'), voxMat, wood);
+    // estacions velles, amb el rètol, la via morta i el vagó
+    const sleepers = [], rails = [];
+    st.estacions.forEach(([e, name], k) => {
+      const sd = -tr.river(e).sd, rot = sd > 0 ? Math.PI : 0; this.place('baixador' + (1 + k % 2), e, sd * 17, rot); this.post(e + 16, sd * 7.6, [name], Math.min(5.4, 1 + name.length * 0.27), 0.95, '#f4efe0', '#17427c', 2.3, 22);
+      this.place('vagoVell', e - 22, sd * 9.6, 0, 1, 0.1); for (let q = -30; q < 4; q += 0.9) sleepers.push([e + q, sd * 9.6, 0.02, 0, 2.3, 0.14, 0.26]); for (const u of [-0.75, 0.75]) for (let q = -30; q < 4; q += 4) rails.push([e + q + 2, sd * 9.6 + u, 0.14, 0, 0.1, 0.14, 4.05]);
+      if (k) this.people(e - 8, e + 12, 5, 7.4, sd);
+    });
+    this.place('diposit', 1140, -tr.river(1140).sd * 12, 0, 0.8); inst(box, mat({ color: 0x5a3e28 }), sleepers); inst(box, mat({ color: 0x7c4c34 }), rails);
+    { const s = st.santuari, R = tr.river(s); this.place('esglesia', s, R.u + R.sd * 24, R.sd > 0 ? Math.PI / 2 : -Math.PI / 2, 0.8); this.place('casa1', s - 17, R.u + R.sd * 23, R.sd > 0 ? Math.PI : 0); this.place('casa2', s + 17, R.u + R.sd * 24, R.sd > 0 ? Math.PI : 0); this.post(s - 40, R.sd * 6, ['LA FONTCALDA'], 3.6, 0.8, '#6a3c1c', '#ffffff', 1.9, 20); }
+    // ratpenats als túnels i voltors sobre el congost
+    const wg = new THREE.BufferGeometry(); wg.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, -0.16, 0, 0, 0.18, 1, 0.3, 0.1, 0, 0, 0.18, 0, 0, -0.16, -1, 0.3, 0.1], 3)); const wm = mat({ color: 0x120e10, side: THREE.DoubleSide, fog: false }, THREE.MeshBasicMaterial);
+    this.bats = new THREE.InstancedMesh(wg, wm, 26); this.bats.frustumCulled = false; this.group.add(this.bats); this.own.push(wg, this.bats);
+  }
+  fly(s, time) {
+    const tr = this.track, t = tr.stage.tunnels.find(([a, b]) => s > a - 60 && s < b && b - a > 75);
+    for (let k = 0; k < 26; k++) {
+      const f = Math.sin(time * (k < 20 ? 22 : 1.6) + k * 2); let w = 0.3;
+      if (k < 20) { if (t) { const q = ((k * 37.7 + time * (5 + k % 4)) % (t[1] - t[0])), e = t[1] - q; tr.pos(e, Math.sin(time * 2.3 + k * 1.7) * 2.4, _p); _p.y += 4.3 + Math.sin(time * 3.1 + k) * 0.7; } else { _p.set(0, -999, 0); w = 0; } _e.set(0, time + k, 0); }
+      else { const a = time * 0.16 + k * 1.05, R = 34 + (k % 3) * 14; tr.pos(Math.floor(s / 400) * 400 + 330, 20, _p); _p.x += Math.sin(a) * R; _p.z += Math.cos(a) * R; _p.y += 46 + (k % 4) * 6; w = 2.3; _e.set(0, a + Math.PI / 2, 0.25); }
+      this.bats.setMatrixAt(k, _m.compose(_p, _q.setFromEuler(_e), _s.set(w, w * (0.4 + f * (k < 20 ? 2.4 : 0.5)), w)));
+    }
+    this.bats.instanceMatrix.needsUpdate = true;
+  }
+
   // Llessui: túnels, estació abandonada amb el telecadira i rètols
   llessui() {
     const tr = this.track, { est, coll } = tr.real, up = tr.tilt(est, 1) > 0 ? 1 : -1, out = -up, S = est + 6;
@@ -516,8 +604,8 @@ export class World {
     this.people(S - 4, S + 16, 7, 11, out);
   }
   // Túnel excavat a la roca de s=a a s=b. En una galeria, la banda de la timba queda oberta i s'aguanta amb pilars
-  tunnel(a, b, kind) {
-    const tr = this.track, gal = kind === 'galeria', out = tr.tilt((a + b) / 2, 1) < 0 ? 1 : -1, s0 = a - 3, s1 = b + 3, n = Math.round((s1 - s0) / 1.5), r = rng(a);
+  tunnel(a, b, K = 1, kind = null) {
+    const tr = this.track, gal = kind === 'galeria', out = gal && tr.tilt((a + b) / 2, 1) >= 0 ? -1 : 1, Y = K < 1 ? 0.88 : 1, s0 = a - 3, s1 = b + 3, n = Math.round((s1 - s0) / 1.5), r = rng(a);
     const mesh3 = (rows, tint, mat) => { // rows(s, j) -> [[u, y], ...]
       const p = [], c = [], ix = []; let w = 0;
       for (let j = 0; j <= n; j++) { const s = s0 + j * 1.5, L = rows(s, j); w = L.length; L.forEach(([u, y], k) => { tr.pos(s, u, _p); p.push(_p.x, _p.y + y, _p.z); const q = tint(s, u, y, k); c.push(q.r, q.g, q.b); }); if (j < n) for (let k = 0; k < w - 1; k++) { const i = j * w + k, d = i + w; ix.push(i, i + 1, d, i + 1, d + 1, d); } }
@@ -525,9 +613,9 @@ export class World {
       const m = new THREE.Mesh(g, mat); m.castShadow = m.receiveShadow = true; this.group.add(m); this.own.push(g); return m;
     };
     const rock = this.rockMat ||= new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide }), dark = this.vaultMat ||= new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }); this.own.push(rock, dark);
-    const pal = PAL.llessui, top = (s, u) => 11.2 + noise(s * 0.2, u * 0.2) * 1.8 - Math.max(0, Math.abs(u) - 4) * 0.45;
+    const pal = PAL[this.name], top = (s, u) => 11.2 + noise(s * 0.2, u * 0.2) * 1.8 - Math.max(0, Math.abs(u) - 4) * 0.45;
     // volta per dins: fosca al mig i més clara a les boques
-    const ARC = Array.from({ length: 13 }, (_, k) => { const t = k / 12 * Math.PI; return [-Math.cos(t) * 5.6, 3.4 + Math.sin(t) * 3.9]; }), full = [[-5.6, -0.3], [-5.7, 1.6], ...ARC, [5.7, 1.6], [5.6, -0.3]];
+    const ARC = Array.from({ length: 13 }, (_, k) => { const t = k / 12 * Math.PI; return [-Math.cos(t) * 5.6 * K, (3.4 + Math.sin(t) * 3.9) * Y]; }), full = [[-5.6 * K, -0.3], [-5.7 * K, 1.6], ...ARC, [5.7 * K, 1.6], [5.6 * K, -0.3]];
     const prof = gal ? (out > 0 ? full.slice(0, 11).concat([[6.6, 6.6]]) : [[-6.6, 6.6], ...full.slice(6)]) : full;
     mesh3((s) => prof.map(([u, y]) => { const q = (noise(s * 0.7 + 3, u * 0.9 + y * 0.8) - 0.5) * 0.7; return [u + Math.sign(u) * Math.max(0, q), y + (y > 3 ? Math.max(-0.1, q) : 0)]; }), (s, u, y) => {
       const e = Math.min(s - s0, s1 - s), l = (gal ? 0.55 : 0.2) + 0.65 * Math.exp(-e / 7), q = 0.75 + noise(s * 1.3, u * 2 + y * 1.7) * 0.5, lamp = gal ? 0 : 0.42 * Math.exp(-(((((s - s0) % 15) - 7.5) / 3) ** 2)) * smooth((y - 1) / 5);
@@ -549,16 +637,16 @@ export class World {
       }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); g.computeVertexNormals(); const m = new THREE.Mesh(g, rock); m.castShadow = m.receiveShadow = true; this.group.add(m); this.own.push(g);
       const bg = this.stoneGeo ||= new THREE.BoxGeometry(0.95, 0.9, 1.1), h = tr.heading(s); this.own.push(bg);
-      const ring = []; for (let k = 0; k < 19; k++) { const a = k / 18 * Math.PI; ring.push([-Math.cos(a) * 5.95, 3.4 + Math.sin(a) * 4.25, a]); } for (const y of [0.3, 1.2, 2.1]) ring.push([-5.95, y, 0], [5.95, y, 0]);
+      const ring = []; for (let k = 0; k < 19; k++) { const a = k / 18 * Math.PI; ring.push([-Math.cos(a) * (5.6 * K + 0.35), (3.4 + Math.sin(a) * 3.9) * Y + Math.sin(a) * 0.35, a]); } for (const y of [0.3, 1.2, 2.1]) ring.push([-5.6 * K - 0.35, y, 0], [5.6 * K + 0.35, y, 0]);
       const R = ring.filter(([u, y]) => !gal || u * out < 5), im = new THREE.InstancedMesh(bg, this.stoneMat ||= new THREE.MeshLambertMaterial({ color: 0xffffff }), R.length); this.own.push(this.stoneMat, im);
       R.forEach(([u, y, a], k) => { tr.pos(s - sgn * 0.35, u, _p); _p.y += y; _q.setFromEuler(_e.set(0, -h, 0)); _q.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), -a)); im.setMatrixAt(k, _m.compose(_p, _q, _s.setScalar(0.94 + rnd01(k, 1, s) * 0.12))); im.setColorAt(k, _c.setHex([0x9a9286, 0x857d72, 0xaba294, 0x8f877a][Math.floor(rnd01(k, 2, s) * 4)])); });
       im.castShadow = true; im.computeBoundingSphere(); this.group.add(im);
     };
     face(s0 - 0.05, 1); face(s1 + 0.05, -1);
     // ombra a terra, perquè a dins sigui fosc
-    const sh = { p: [], c: [], ix: [] }; for (let j = 0; j <= n; j++) { const s = s0 + j * 1.5, e = Math.min(s - s0, s1 - s), al = (gal ? 0.18 : 0.66) * smooth(e / 12); for (const u of [-5.8, 5.8]) { tr.pos(s, u, _p); sh.p.push(_p.x, _p.y + 0.035, _p.z); sh.c.push(0.02, 0.02, 0.025, al); } if (j < n) { const i = j * 2; sh.ix.push(i, i + 1, i + 2, i + 1, i + 3, i + 2); } }
+    const sh = { p: [], c: [], ix: [] }; for (let j = 0; j <= n; j++) { const s = s0 + j * 1.5, e = Math.min(s - s0, s1 - s), al = (gal ? 0.18 : 0.66) * smooth(e / 12); for (const u of [-5.8 * K, 5.8 * K]) { tr.pos(s, u, _p); sh.p.push(_p.x, _p.y + 0.035, _p.z); sh.c.push(0.02, 0.02, 0.025, al); } if (j < n) { const i = j * 2; sh.ix.push(i, i + 1, i + 2, i + 1, i + 3, i + 2); } }
     const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(sh.p, 3)); sg.setAttribute('color', new THREE.Float32BufferAttribute(sh.c, 4)); sg.setIndex(sh.ix); const sm = this.shadeMat ||= new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide }); this.group.add(new THREE.Mesh(sg, sm)); this.own.push(sg, sm);
-    if (gal) for (let s = a + 3; s < b; s += 10.5) this.pillar(s, out * 6.1, r); else for (let s = s0 + 7.5; s < s1; s += 15) { const g = this.bulbGeo ||= new THREE.BoxGeometry(0.5, 0.16, 0.9), m = new THREE.Mesh(g, this.bulbMat ||= new THREE.MeshBasicMaterial({ color: 0xffd890 })); tr.pos(s, 0, m.position); m.position.y += 7; m.rotation.y = -tr.heading(s); this.group.add(m); this.own.push(g, this.bulbMat); }
+    if (gal) for (let s = a + 3; s < b; s += 10.5) this.pillar(s, out * 6.1, r); else for (let s = s0 + 7.5; s < s1; s += 15) { const g = this.bulbGeo ||= new THREE.BoxGeometry(0.5, 0.16, 0.9), m = new THREE.Mesh(g, this.bulbMat ||= new THREE.MeshBasicMaterial({ color: 0xffd890 })); tr.pos(s, 0, m.position); m.position.y += 7 * Y; m.rotation.y = -tr.heading(s); this.group.add(m); this.own.push(g, this.bulbMat); }
   }
   pillar(s, u, r) {
     const g = new THREE.BoxGeometry(1, 9.5, 1.5, 1, 4, 1), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const k = 1 + (noise(p.getY(i) * 0.9 + s, p.getX(i) + p.getZ(i)) - 0.4) * 0.6; p.setX(i, p.getX(i) * k); p.setZ(i, p.getZ(i) * k); }
@@ -633,6 +721,10 @@ export class World {
       case 'monegros':
         sign('TOZAL DE LA COBETA', '#7a3c1c', '#ffe9b8', '#f0b830'); this.place('cobeta', L + 74, 25, 0.6, 1.25); this.people(L - 20, L + 56, 24, 6.2);
         for (const [q, u, n] of [[24, -10, 'tot1'], [34, -10.5, 'tot3'], [44, 11, 'tot2']]) this.parked(n, L + q, u); this.place('tossal1', L + 130, -52, 1); this.place('tossal2', L + 170, 22, 2); break;
+      case 'xerta': {
+        const sd = -this.track.river(L).sd; sign('XERTA', '#1f5a3a', '#ffffff', '#f0c030'); this.place('baixador1', L + 34, sd * 18, sd > 0 ? Math.PI : 0); this.post(L + 14, sd * 8, ['XERTA'], 2.6, 0.95, '#f4efe0', '#17427c', 2.3, 22); this.people(L - 24, L + 60, 26, 6.2);
+        for (const [q, u, n] of [[62, 13, 'casa2'], [78, 14, 'casa1'], [96, 13, 'casa3']]) this.place(n, L + q, sd * u, sd > 0 ? Math.PI : 0); this.place('esglesia', L + 122, sd * 16); break;
+      }
       case 'bruc':
         sign('COLL DEL BRUC', '#8a1c1c', '#ffe9b8', '#f0b830'); this.place('timbaler', L + 34, -9.5, 0.5, 1.5); this.people(L - 24, L + 64, 26, 6.2);
         this.place('casa1', L + 62, -17); this.place('casa3', L + 78, 17, Math.PI); this.place('casa2', L + 96, -18);
@@ -664,6 +756,11 @@ export class World {
           if (tr.wood(s, u)) _c.copy(pal[2]).lerp(pal[6], n2); else _c.copy(pal[0]).lerp(pal[1], n).lerp(pal[3], clamp(climb * 0.55 + (n2 - 0.4) * 0.5, 0, 0.8));
           const rock = au < 5.4 ? 0.9 : au < 12 ? smooth((Math.abs(h) - 0.7) / 1.4) : smooth((e - 0.95 + (n - 0.5) * 0.5) / 0.35);
           _c.lerp(_c2.copy(pal[4]).lerp(pal[5], n2), rock * 0.92);
+        } else if (tr.ponts) {
+          // bosc i matolls; roca clara on el pendent és fort, i graves vora l'aigua
+          const au = Math.abs(u), e = Math.abs(tr.ground(s, u + (u > 0 ? 3 : -3)) - h) / 3, R = tr.river(s);
+          _c.copy(pal[0]).lerp(pal[1], n).lerp(pal[2], n2 * 0.7).lerp(pal[3], smooth((noise(s * 0.02, u * 0.02 + 70) - 0.5) * 4) * 0.7);
+          _c.lerp(_c2.copy(pal[4]).lerp(pal[5], n2).lerp(pal[6], smooth((n - 0.55) * 4) * 0.6), Math.max(smooth((e - 0.62) / 0.4), tr.tunnelAt(s) && au < 12 ? 0.7 : 0, smooth((R.w * 1.8 - Math.abs(u - R.u)) / 4) * 0.7) * 0.95);
         } else if (tr.real) {
           // bosc, camps i marges tal com són
           if (tr.wood(s, u)) _c.copy(pal[0]).lerp(pal[2], n2).lerp(pal[1], n * 0.4);
@@ -701,7 +798,7 @@ export class World {
     if (tr.zones) {
       const kind = tr.zone(s0 + 30).kind, edge = (s, sd) => sd * (tr.road(s) + (kind === 'sendero' ? (noise(s * 0.22, sd * 7 + 20) - 0.5) * 0.7 : 0)), line = (s) => [edge(s, -1), 0, edge(s, 1)];
       line.n = 3; strip(line, 9, this.roads[kind]);
-    } else strip([-ROAD, 0, ROAD], 9, this.roadMat);
+    } else if (tr.stage.wide) { const f = (s) => [-tr.road(s), 0, tr.road(s)]; f.n = 3; strip(f, 9, this.roadMat); } else strip([-ROAD, 0, ROAD], 9, this.roadMat);
     const rail = tr.wall(s0 + 30, 1);
     for (const sd of [1, -1]) if (s0 < tr.length && tr.wall(s0 + 30, sd) === 'metall') { strip([5.75 * sd, 5.68 * sd, 5.75 * sd], 1, this.railMat, [0.5, 0.65, 0.8]); this.posts(chunk, s0, sd); }
     if (s0 < tr.length && rail === 'pedra') strip([5.6, 5.6, 6.05, 6.05], 1.5, this.railMat, [-0.3, 0.72, 0.72, -0.6]);
@@ -717,7 +814,7 @@ export class World {
 
   // Alçada de la malla del terreny respecte a la calçada, per poder-hi circular per sobre
   height(s, u) {
-    const road = this.track.road(s); if (Math.abs(u) <= road) return 0;
+    const road = this.track.road(s); if (Math.abs(u) <= road || (Math.abs(u) < 4.2 && this.track.pontAt(s))) return 0;
     const row = (r) => {
       let k = 0; while (k < LATS.length - 2 && this.latAt(r, k + 1) < u) k++;
       const a = this.latAt(r, k), b = this.latAt(r, k + 1), f = clamp((u - a) / (b - a || 1), 0, 1);
@@ -765,7 +862,7 @@ export class World {
     for (let k = 0; k < n; k++) {
       const sd = r() < 0.5 ? -1 : 1, far = r() ** 2.2 * 17 + (tr.side ? 1.6 : 0), s = s0 + r() * CH, u = sd * (tr.road(s) + 0.35 + far);
       tr.pos(s, u, _p); _p.y += this.height(s, u);
-      im.setMatrixAt(k, _m.compose(_p, _q.setFromEuler(_e.set(0, r() * 6.28, 0)), _s.set(1, 1, 1).multiplyScalar(tr.tunnels && tr.tunnelAt(s) ? 0 : 0.7 + r() * 0.9)));
+      im.setMatrixAt(k, _m.compose(_p, _q.setFromEuler(_e.set(0, r() * 6.28, 0)), _s.set(1, 1, 1).multiplyScalar((tr.tunnels && tr.tunnelAt(s)) || tr.pontAt(s, 5) ? 0 : 0.7 + r() * 0.9)));
       im.setColorAt(k, _c.setHex(tint[Math.floor(r() * 4)]));
     }
     im.receiveShadow = true; im.userData.noShadow = true;
@@ -846,6 +943,13 @@ export class World {
         for (let k = 0; k < 3; k++) put('rocaGris', s0 + r() * CH, sd * away(7, 40), 0.2 + r() * r() * 0.8);
         if (r() < 0.3) put('xiprer', s0 + r() * CH, sd * away(9, 40), 0.8);
       }
+    } else if (tr.ponts) {
+      // pineda als vessants, xops vora el riu i tarongers arribant a Xerta
+      const ok = (n, s, u, k, q) => { const R = tr.river(s), E = tr.stage; if (Math.abs(u - R.u) < R.w * 1.35 + 1 || R.P > 0.15 && Math.abs(u) < 16 || tr.halt(s) && u * R.sd < 0 && Math.abs(u) < 28 || ((tr.tunnelAt(s - 5) || tr.tunnelAt(s + 5)) && Math.abs(u) < 14) || (Math.abs(s - E.santuari) < 40 && u * R.sd > 28)) return; put(n, s, u, k, undefined, q); };
+      const plain = tr.wild(s0 + 30) < 0.3;
+      if (!town) for (let k = 0; k < (plain ? 14 : 46); k++) { const u = side() * away(8.5, 105); ok(plain && s0 > L / 2 ? 'taronger' : r() < 0.82 ? 'pi' : 'olivera', s0 + r() * CH, u, 0.7 + r() * 0.65, -0.3); }
+      for (let k = 0; k < 20; k++) ok('mata', s0 + r() * CH, side() * away(5.2, 42), 0.4 + r() * 0.75);
+      for (let k = 0; k < 12; k++) { const z = 0.35 + r() * r() * 2.3; ok('rocaPorts', s0 + r() * CH, side() * away(7.6, 46), z, -0.35 * z); }
     } else if (this.name === 'monegros') {
       const st = tr.stage, clear = (s, u) => Math.abs(s - st.tren) > 24 && !(s > st.fest[0] - 20 && s < st.fest[1] + 30 && Math.abs(u) < 48) && !(s > st.cros[0] - 20 && s < st.cros[1] + 10 && Math.abs(u) < 14), ok = (n, s, u, k, q) => clear(s, u) && put(n, s, u, k, undefined, q);
       for (let k = 0; k < 14; k++) ok('mata', s0 + r() * CH, side() * away(6.6, 60), 0.35 + r() * 0.6);
@@ -906,7 +1010,7 @@ export class World {
 
     // panells de corba al costat exterior
     const signs = [];
-    for (let s = s0; s < s0 + CH; s += 14) { const k = tr.curvature(s); if (Math.abs(k) > 0.0062 && s > 60 && s < L - 60 && !tr.tunnelAt(s) && !(tr.side && tr.tilt(s, k > 0 ? -1 : 1) > 1.4)) signs.push([s, k]); }
+    for (let s = s0; s < s0 + CH; s += 14) { const k = tr.curvature(s); if (Math.abs(k) > 0.0062 && s > 60 && s < L - 60 && !tr.tunnelAt(s) && !tr.pontAt(s, 4) && !(tr.ponts && tr.wall(s, k > 0 ? -1 : 1)) && !(tr.side && tr.tilt(s, k > 0 ? -1 : 1) > 1.4)) signs.push([s, k]); }
     if (signs.length) {
       const g = this.signGeo ||= new THREE.PlaneGeometry(1.1, 1.1);
       const im = new THREE.InstancedMesh(g, this.signMat, signs.length);
@@ -933,6 +1037,7 @@ export class World {
     this.clouds.rotation.y = time * 0.0035;
     if (this.wind) this.wind.value = time;
     if (this.fest) this.party(s, time);
+    if (this.bats) this.fly(s, time);
     if (this.fallMat) this.fallMat.map.offset.y = time * 1.1;
     if (this.waterMat) this.waterMat.map.offset.y = time * 0.25;
     if (this.glider) { const a = time * 0.05; this.glider.position.set(-150 + Math.sin(a) * 60, 88 + Math.sin(a * 3) * 5, -330 + Math.cos(a) * 40); this.glider.rotation.set(0, Math.sin(a) * 0.5, Math.sin(a * 2) * 0.12); }

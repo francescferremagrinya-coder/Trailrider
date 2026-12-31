@@ -10,7 +10,7 @@ create table if not exists joc.fases (id text primary key, nom text not null, or
 insert into joc.fases values
   ('pla', 'El Pla', 1, 2000, false), ('montblanc', 'Camí de Montblanc', 2, 2300, false), ('poboleda', 'Priorat', 3, 2500, false),
   ('escaladei', 'Crono Scala Dei', 4, 2600, true), ('montgarri', 'Montgarri', 5, 2700, false), ('monegros', 'Monegros', 6, 3100, false), ('bonaigua', 'Port de la Bonaigua', 7, 2800, false),
-  ('bruc', 'Coll del Bruc', 8, 3000, false), ('lilla', 'Crono Coll de Lilla', 9, 6300, true), ('llessui', 'Llessui', 10, 3446, false), ('tor', 'Contrabandistes', 11, 2900, false), ('picnegre', 'Pic Negre', 12, 2500, false)
+  ('bruc', 'Coll del Bruc', 8, 3000, false), ('lilla', 'Crono Coll de Lilla', 9, 6300, true), ('viaverda', 'Via Verda dels Ports', 10, 3120, false), ('llessui', 'Llessui', 11, 3446, false), ('tor', 'Contrabandistes', 12, 2900, false), ('picnegre', 'Pic Negre', 13, 2500, false)
 on conflict (id) do update set nom = excluded.nom, ordre = excluded.ordre, llarg = excluded.llarg, crono = excluded.crono;
 
 create table if not exists joc.jugadors (

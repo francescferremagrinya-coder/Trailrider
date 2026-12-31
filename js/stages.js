@@ -1,4 +1,4 @@
-import { LOCALE, tr, trList } from './i18n.js?v=38';
+import { LOCALE, tr, trList } from './i18n.js?v=39';
 
 // Fases de la carrera, de menys a més difícils. Les pistes s'inspiren en llocs reals; el traçat no és el real.
 // La velocitat és la mateixa a totes; la dificultat puja amb les corbes, els obstacles i l'ajuda al manillar.
@@ -32,6 +32,12 @@ export const STAGES = [
   // El traçat i el relleu són els de la N-240 de veritat (lilla.js). cps: on són els controls
   { id: 'lilla', name: 'Crono Coll de Lilla', sub: 'Masmolets > Lilla · N-240', theme: 'lilla', finish: 'lilla', dest: 'LILLA', length: 6300, real: true, seed: 581, hard: 1, R: 35, swing: 1, ease: 0.45, gap: 125, deadly: 0.2, pair: 0, need: 8, extra: true, speed: 56, mode: 'crono', pay: 0.4, limit: 44, bonus: [37, 39], cps: [0.31, 0.6175], cpNames: ['CONTROL', 'COLL DE LILLA · 581 m'],
     intro: 'La N-240 de veritat, revolt a revolt. A fons!', goals: [['time', 115], ['time', 100]] },
+  // Antiga via de tren. wide: mitja amplada del camí · ponts: [inici, final, mena] · tunnels: [inici, final] · estacions: [on, nom] · vagons: [on, posició]
+  { id: 'viaverda', name: 'Via Verda dels Ports', sub: 'Horta de Sant Joan > Xerta', theme: 'viaverda', finish: 'xerta', dest: 'XERTA', length: 3120, seed: 1941, hard: 0.35, R: 74, swing: 0.8, ease: 0.4, gap: 46, deadly: 0.16, pair: 0, need: 8, extra: true, speed: 41, pay: 0.8, wide: 2.9,
+    straights: [[530, 690], [1200, 1370], [2020, 2190]], ponts: [[560, 660, 'pedra'], [1230, 1340, 'ferro'], [2050, 2170, 'pedra']],
+    tunnels: [[330, 410], [800, 960], [1480, 1540], [1580, 1650], [1690, 1810], [2350, 2590], [2680, 2730]],
+    estacions: [[62, 'HORTA DE SANT JOAN'], [1100, 'PRAT DE COMTE'], [1935, 'BENIFALLET']], vagons: [[885, -1.2], [1435, 1.2], [1750, 1.1], [2260, -1.1], [2470, 1.2]], santuari: 1385,
+    intro: 'Una via de tren abandonada: túnels, ponts i poc lloc per passar.', goals: [['lost', 1], ['time', 75]] },
   // La pista sencera de veritat, a escala (llessui.js). els revolts, més oberts que els reals
   { id: 'llessui', name: 'Llessui', sub: 'Llessui > Pas de la Mainera', theme: 'llessui', finish: 'mainera', dest: 'PAS DE LA MAINERA', length: 3446, real: true, seed: 1987, hard: 1, R: 42, swing: 1, ease: 0.3, gap: 84, deadly: 0.1, pair: 0.4, need: 9, extra: true, speed: 37, pay: 0.7,
     // files de telecadires [on, centre del pas], la cadira que es balanceja i els tolls [on, posició]

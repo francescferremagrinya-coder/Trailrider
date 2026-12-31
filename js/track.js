@@ -1,6 +1,6 @@
 import * as THREE from '../vendor/three.min.js';
-import LILLA from './lilla.js?v=38';
-import LLESSUI from './llessui.js?v=38';
+import LILLA from './lilla.js?v=39';
+import LLESSUI from './llessui.js?v=39';
 
 export const ROAD = 4.6;       // mitja amplada de la calçada (m)
 const V = new THREE.Vector3(), STEP = 2, S0 = -120, NONE = {};
@@ -95,6 +95,14 @@ THEMES.monegros = {
   ridges: [0xd8b08c, 0xc4946c, 0xa87850], cloud: [0xffecd0, 0xf0bc90],
   grass: [170, 0xb89c58, 0xa08848, 0xc8b070, 0x8a7c44], dust: [0xc8a478, 0xdcbc90, 0xb08c60],
 };
+// antiga via de tren vora el riu: congost de calcària, pins i aigua verda
+THEMES.viaverda = {
+  dirt: true, prof: 'verda', climb: -0.012, far: 'benet', low: true, rays: 0.45,
+  sky: { top: 0x2f7cc4, mid: 0x8cc4e4, low: 0xf4ecd0, sun: 0xfffae0 }, sunSky: [-0.55, 0.5, -1], sunLight: [-0.6, 1.1, 0.25],
+  fog: [110, 780], sun: [0xfff0cc, 3.2], hemi: [0xd8eaf4, 0x6c7050, 1.65], fill: [0xfff0dc, 0.45],
+  ridges: [0xaec0c4, 0x86a08c, 0x5f7c58], cloud: [0xffffff, 0xe8e6dc],
+  grass: [760, 0x6f9038, 0x93a648, 0x557a30, 0xc0b464], dust: [0xc4ac84, 0xd8c49c, 0xa08a68],
+};
 const bytes = (b) => Uint8Array.from(atob(b), (c) => c.charCodeAt(0));
 const relief = {}; // cada relleu es descodifica un sol cop
 function decode(id) {
@@ -111,7 +119,7 @@ export class Track {
     this.stage = stage; this.id = stage.id;
     this.theme = THEMES[stage.theme]; this.themeName = stage.theme; this.prof = this.theme.prof;
     this.length = stage.length; this.fords = (stage.fords || []).map((k) => Math.round(k * stage.length));
-    this.zones = stage.zones || null; this.tunnels = stage.tunnels || null;
+    this.zones = stage.zones || null; this.tunnels = stage.tunnels || null; this.ponts = stage.ponts || null;
     const n = Math.ceil((this.length + 520 - S0) / STEP) + 1;
     this.n = n;
     this.x = new Float32Array(n); this.y = new Float32Array(n); this.z = new Float32Array(n); this.h = new Float32Array(n);
@@ -145,7 +153,7 @@ export class Track {
       rise += climb * STEP * smooth((s + 5) / 90) * (1 - smooth((s - this.length + 90) / 90));
       const dip = this.fords.reduce((q, f) => q + 1.3 * Math.exp(-(((s - f) / 15) ** 2)), 0);
       this.y[i] = rise - dip + wave * (this.prof === 'desert' ? (Math.sin(s / 105) * 3.2 + Math.sin(s / 46 + 1) * 0.9) * this.rough(s) : this.prof === 'camp'
-        ? Math.sin(s / 88) * 4.2 + Math.sin(s / 37 + 1) * 1.1
+        ? Math.sin(s / 88) * 4.2 + Math.sin(s / 37 + 1) * 1.1 : this.prof === 'verda' ? Math.sin(s / 140) * 1.4
         : Math.sin(s / 95) * 3 + Math.sin(s / 41 + 2) * 0.8);
     }
   }
@@ -187,13 +195,46 @@ export class Track {
   // Barrera o mur a un costat (sd: -1 esquerra, 1 dreta)
   wall(s, sd) {
     if (this.stage.fest) return s > this.stage.fest[0] - 60 && s < this.stage.fest[1] ? 'tanca' : null;
+    if (this.ponts) {
+      if (this.pontAt(s, 30)) return 'barana'; if (this.tunnelAt(s) || this.tunnelAt(s + 30)) return 'roca';
+      return sd * this.river(s).sd < 0 ? (this.wild(s) > 0.6 && !this.halt(s) ? 'roca' : null) : this.fence(s) ? 'barana' : null;
+    }
     if (this.side) return this.tunnelAt(s) || (this.tilt(s, sd) > 2.2 && s > 60 && s < this.length - 50) ? 'roca' : null;
     return this.walls ? (this.walls[sd > 0 ? 1 : 0][Math.floor(s / 60)] ? 'metall' : null) : sd > 0 ? this.rail(s) : null;
   }
   tilt(s, sd) { const f = clamp((s - S0) / this.limK, 0, this.side[0].length - 2), i = Math.floor(f), a = this.side[sd > 0 ? 1 : 0]; return lerp(a[i], a[i + 1], f - i); }
   tunnelAt(s) { return this.tunnels?.find((t) => s >= t[0] && s <= t[1]); }
+  // ── Via verda ──
+  pontAt(s, before = 0) { return this.ponts?.find((t) => s >= t[0] - before && s <= t[1]); }
+  // El riu canvia de banda a cada pont. u: on és · w: mitja amplada · D: fondària · sd: banda · P: som al pont
+  river(s) {
+    let q = 1, P = 0; for (const [a, b] of this.ponts) { q *= 1 - 2 * smooth((s - a - 8) / (b - a - 16)); P = Math.max(P, smooth((s - a + 4) / 24) * smooth((b + 4 - s) / 24)); }
+    const e = smooth((s - this.length + 330) / 200); // al final, l'Ebre
+    return { u: q * lerp(23, 62, e), w: lerp(6, 30, e), D: lerp(lerp(3, 13, smooth((s - 80) / 130)) + 13 * P, 5, e), sd: q < 0 ? -1 : 1, P };
+  }
+  // 1 al congost, 0 a les planes d'Horta i de Xerta
+  wild(s) { return smooth((s - 110) / 120) * (1 - smooth((s - this.length + 330) / 130)); }
+  halt(s) { let k = 0; for (const [e] of this.stage.estacions) k = Math.max(k, 1 - smooth((Math.abs(s - e) - 20) / 18)); return k; }
+  fence(s) { return this.wild(s) > 0.4 && !this.tunnelAt(s) && noise(Math.floor(s / 60) * 1.7 + 4, 8.5) > 0.36; }
+  // fins on es pot anar abans de tocar la paret o la barana; s'estreny a poc a poc en arribar a un pont o a un túnel
+  edge(s, kind) {
+    const t = this.pontAt(s, 30) || this.tunnelAt(s) || this.tunnelAt(s + 30);
+    return t ? lerp(kind === 'roca' ? 6 : 9, this.pontAt(s, 30) ? 3.25 : 3.45, smooth((s - t[0] + 30) / 27)) : kind === 'roca' ? 4.8 : 3.95;
+  }
+  gorge(s, u) {
+    const a = Math.abs(u), R = this.river(s), dr = Math.abs(u - R.u), over = u * R.sd > 0, E = this.wild(s), tn = this.tunnelAt(s);
+    let h = -R.D * (1 - smooth((dr - R.w) / (10 + 30 * R.P))), k = over && a < Math.abs(R.u) ? -1 : over ? dr - R.w - 4 : a - 5.4 - this.halt(s) * 24;
+    if (over && this.stage.santuari) k -= 26 * (1 - smooth((Math.abs(s - this.stage.santuari) - 24) / 24));
+    if (k > 0) {
+      const n = noise(s * 0.014, u > 0 ? 5 : 9), f = (smooth(k / 2.6) * (1.6 + noise(s * 0.06, u > 0 ? 7 : 3) * 4.5) + Math.min(k, 90) * (0.34 + n * 0.62) + noise(s * 0.05, u * 0.06) * 4 * smooth(k / 12)) / 6.5, g = Math.floor(f);
+      h += (g + smooth((f - g - 0.5) / 0.5)) * 6.5 * lerp(0.07, 1, E) * (1 - R.P * (1 - smooth((dr - 34) / 50)));
+    }
+    let t = smooth((a - 5.3) / 1.4); if (R.P > 0.02) t = Math.max(t, smooth(R.P * 4));
+    if (tn) { h = Math.max(h, 11 + noise(s * 0.2, u * 0.2) * 1.8 - Math.max(0, a - 4) * 0.45 - Math.max(0, a - 12) * 1.2); t = smooth((a - 5.2) / 1.2); }
+    return t * h;
+  }
   // Timba sense barrera: qui hi cau, cau de debò
-  drop(s, sd) { return this.side ? !this.tunnelAt(s) && this.tilt(s, sd) < -2.5 : this.prof === 'alta' && !this.rail(s) && sd > 0; }
+  drop(s, sd) { if (this.ponts) return this.wild(s) > 0.4 && !this.pontAt(s, 30) && !this.tunnelAt(s) && sd * this.river(s).sd > 0; return this.side ? !this.tunnelAt(s) && this.tilt(s, sd) < -2.5 : this.prof === 'alta' && !this.rail(s) && sd > 0; }
   // Esplanada plana davant de l'estació d'esquí
   yard(s) { return 1 - smooth((Math.abs(s - this.real.est - 6) - 26) / 24); }
   // Terrassa del poble de Llessui, plana a banda i banda
@@ -222,6 +263,7 @@ export class Track {
   dust(s) { return this.zones && !this.dirt(s) ? TARMAC : this.theme.dust; }
   // mitja amplada: el senderó és estret, i s'eixampla per arribar a meta
   road(s) {
+    if (this.stage.wide) return lerp(ROAD, this.stage.wide, smooth((s - 60) / 70) * (1 - smooth((s - this.length + 110) / 70)));
     if (!this.zones) return ROAD;
     const k = this.zones.findIndex((z) => z.kind === 'sendero'), from = k > 0 ? this.zones[k - 1].to : 0;
     return k < 0 ? ROAD : lerp(ROAD, TRAIL, smooth((s - from) / 50) * (1 - smooth((s - this.length + 70) / 60)));
@@ -245,6 +287,7 @@ export class Track {
   // Alçada del terreny respecte a la carretera
   ground(s, u) {
     const a = Math.abs(u), end = 1 - smooth((s - this.length + 60) / 90), p = this.prof;
+    if (p === 'verda') return this.gorge(s, u);
     if (p === 'tallat') return a < 5.3 ? 0 : this.cut(s, u);
     if (p === 'real') { const t = smooth((a - 6) / 9); return t && t * (this.relief(this.pos(s, u, V).x, V.z) - this.elevation(s)); }
     if (p === 'desert') {
