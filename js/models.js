@@ -1,5 +1,5 @@
 import * as THREE from '../vendor/three.min.js';
-import { Vox } from './voxel.js?v=33';
+import { Vox } from './voxel.js?v=34';
 
 export const voxMat = new THREE.MeshLambertMaterial({ vertexColors: true });
 export const glowBasic = new THREE.MeshBasicMaterial({ vertexColors: true });
@@ -815,7 +815,32 @@ const personVox = (shirt, hair) => () => new Vox(0.09)
   .cap2([0.25, 1.28, 0], [0.38, 1.78, 0.05], 0.065, 0.06, (x, y) => y > 1.5 ? 0xe0a880 : shirt)
   .box(-0.14, 1.38, -0.13, 0.14, 1.68, 0.13, 0xe0a880).box(-0.16, 1.62, -0.15, 0.16, 1.76, 0.15, hair);
 
+// Estació d'esquí abandonada: formigó, finestres trencades i pintades (la façana mira cap a +X)
+const stationVox = () => {
+  const v = new Vox(0.25), wall = [0xb4aea2, 0xa49e92, 0xc0baae, 0x989286], H = 9.5;
+  v.box(-4.5, -3, -13, 4.5, H, 13, (x, y, z) => { const q = rnd(Math.floor(x * 2), Math.floor(y * 3), Math.floor(z * 2)), drip = rnd(Math.floor(z * 4), 3, 1) > 0.8 && y > H - 3; return drip ? 0x7a6e60 : y < 0.8 && q > 0.4 ? 0x7c7668 : pick(wall, q); });
+  for (let f = 0; f < 3; f++) for (let k = 0; k < 8; k++) {
+    const z = -11.2 + k * 3.2, y = 0.9 + f * 3, q = rnd(k, f, 5); if (!f && k === 3) continue;
+    v.box(4.2, y, z - 1.05, 4.5, y + 1.7, z + 1.05, (x, yy, zz) => (q < 0.35 && yy - y > (zz - z) * 0.9 + 0.7 ? 0x9ab4bc : q > 0.82 ? 0x7a5a38 : 0x101214)).box(4.5, y - 0.25, z - 1.2, 4.75, y, z + 1.2, 0x86807a);
+  }
+  v.box(4.2, 0, -2.9, 4.5, 2.6, -0.3, 0x0c0d0f).box(4.5, 2.7, -4, 6.6, 3, 0.8, 0x8c867a).box(6.2, 0, -3.8, 6.5, 2.7, -3.5, 0x6a4a34).box(6.2, 0, 0.3, 6.5, 2.7, 0.6, 0x6a4a34);
+  // pintades
+  for (const [z, w, c] of [[2.1, 2.6, 0xd83a78], [5.4, 2, 0x2a9ad0], [-8.6, 2.6, 0xe8b820], [9.4, 2, 0x5ab040]]) v.fill(4.5, 0.1, z, 4.75, 1.9, z + w, (x, y, q) => Math.abs(Math.sin((q - z) * 4.2) * 0.7 + 1 - y) < 0.42, c);
+  // teulada mig ensorrada
+  v.fill(-5, H, -13.5, 5, H + 2.6, 13.5, (x, y, z) => { const t = y - H, r = (5 - Math.abs(x)) * 0.5; return t < r && t > r - 0.55 && !(z > 4 && z < 10 && x > -1 + rnd(Math.floor(z), 1, 2) * 2); }, (x, y, z) => (rnd(Math.floor(x * 2), 1, Math.floor(z * 2)) > 0.6 ? 0x8a4a2c : 0x5c5450));
+  return v;
+};
+const RUST = [0x8a4a2a, 0x9c5a34, 0x74401f, 0x6f6a5e];
+const pylonVox = () => {
+  const v = new Vox(0.16), c = (x, y, z) => pick(RUST, rnd(Math.floor(x * 4), Math.floor(y * 2), Math.floor(z * 4)));
+  v.box(-0.24, -2, -0.24, 0.24, 9, 0.24, c).box(-2.4, 8.7, -0.16, 2.4, 9.05, 0.16, c).box(-0.7, -2, -0.7, 0.7, 0.25, 0.7, 0x8e8a80);
+  for (const x of [-2.2, 2.2]) for (const z of [-0.45, 0.45]) v.box(x - 0.1, 9.05, z - 0.22, x + 0.1, 9.45, z + 0.22, 0x2a2a2c);
+  for (let y = 0.8; y < 8.4; y += 0.64) v.box(0.24, y, -0.24, 0.42, y + 0.12, 0.24, 0x4a4640);
+  return v;
+};
+const chairVox = () => new Vox(0.08).box(-0.05, 0.5, -0.05, 0.05, 2.6, 0.05, 0x7a4a2c).box(-0.62, 0, -0.3, 0.62, 0.1, 0.24, 0xa83c24).box(-0.62, 0.1, 0.18, 0.62, 0.62, 0.28, 0xc05030).box(-0.66, 0, -0.34, -0.56, 0.5, 0.28, 0x6a4028).box(0.56, 0, -0.34, 0.66, 0.5, 0.28, 0x6a4028).box(-0.6, 0.45, 0.2, 0.6, 0.55, 0.3, 0x6a4028);
 const SCENERY = {
+  estacio: stationVox, pilona: pylonVox, cadira: chairVox, rocaPissarra: (rockVox([0x544e4c, 0x6c6460, 0x857a70, 0x9c9082])),
   fir: (firVox(false)), firSnow: (firVox(true)), pi: (umbrellaVox), olivera: (oliveVox), xiprer: (cypressVox),
   vinya: (vineVox), mata: (shrubVox), flor: (alpineVox),
   roca: (rockVox([0x7a5a3a, 0x96724a, 0xb08a5c, 0xc8a472])), rocaGris: (rockVox([0x55585c, 0x6e7276, 0x8a8e90, 0xa8acac])),

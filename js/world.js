@@ -1,6 +1,6 @@
 import * as THREE from '../vendor/three.min.js';
-import { ROAD, clamp, lerp, noise, rng, smooth } from './track.js?v=33';
-import { canvasTexture, glowBasic, mesh, sceneryGeometry, stickerTexture, voxMat } from './models.js?v=33';
+import { ROAD, clamp, lerp, noise, rng, smooth } from './track.js?v=34';
+import { canvasTexture, glowBasic, mesh, sceneryGeometry, stickerTexture, voxMat } from './models.js?v=34';
 
 const CH = 60, ROW = 3;
 const LATS = [-250, -170, -115, -80, -56, -40, -28, -20, -14, -9.5, -6.8, -5.2, 5.2, 6.8, 9.5, 14, 20, 28, 40, 56, 80, 115, 170, 250];
@@ -15,9 +15,10 @@ const PAL = {
   pic: hexes(0x848c4a, 0x9a9c5a, 0x6c7640, 0xa8a070, 0x7c7f7c, 0x9a9c98, 0xf2f7fc),
 };
 PAL.bruc = hexes(0x6a7a36, 0x868c46, 0x4c6430, 0x9a9050, 0xa8846c, 0xc4a088, 0xf2f7fc);
+PAL.llessui = hexes(0x647a3a, 0x7f8c48, 0x4a6234, 0xa89a5c, 0x6a6058, 0x8a7c6c, 0x54662e);
 PAL.lilla = hexes(0x5d6e34, 0x74803e, 0x465a2a, 0xa8925a, 0xb07a50, 0x9c7c5c, 0xc8b484);
-const DIRT = { bruc: [172, 112, 74], sendero: [156, 108, 76], camp: [178, 122, 70], bosc: [138, 112, 82], nit: [128, 116, 100], pic: [150, 138, 118] };
-const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _e = new THREE.Euler(), _c = new THREE.Color();
+const DIRT = { llessui: [158, 136, 108], bruc: [172, 112, 74], sendero: [156, 108, 76], camp: [178, 122, 70], bosc: [138, 112, 82], nit: [128, 116, 100], pic: [150, 138, 118] };
+const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _e = new THREE.Euler(), _c = new THREE.Color(), _c2 = new THREE.Color();
 
 function pixelNoise(size, lo, hi, seed) {
   const r = rng(seed);
@@ -66,10 +67,12 @@ void main(){ vec3 n = normalize(d); float y = max(n.y, 0.0);
   gl_FragColor = vec4(c, 1.0);
   #include <colorspace_fragment>
 }`;
+const rnd01 = (a, b, c) => { const n = Math.sin(a * 12.9 + b * 78.2 + c * 37.7) * 43758.5; return n - Math.floor(n); };
 const raw = (hex) => new THREE.Vector3((hex >> 16 & 255) / 255, (hex >> 8 & 255) / 255, (hex & 255) / 255);
 
 export class World {
-  constructor(scene, track) {
+  constructor(scene, track, cars) {
+    this.cars = cars;
     this.scene = scene; this.track = track; this.t = track.theme; this.name = track.themeName; this.mtn = track.prof === 'alta' || track.prof === 'riu';
     this.group = new THREE.Group(); this.far = new THREE.Group();
     scene.add(this.group, this.far);
@@ -198,7 +201,7 @@ export class World {
     };
     make(pos, cs, rd, ix);
     const n = R.length, rp = new Float32Array(n * 6), rc = new Float32Array(n * 6), rr = new Float32Array(n * 4), ri = [];
-    R.forEach(([, , , s], i) => { for (const e of [0, 1]) { tr.pos(s, e ? 5.5 : -5.5, _p); const k = i * 2 + e; rp.set([_p.x, _p.y + 0.6, _p.z], k * 3); rc.set([0.2, 0.2, 0.21], k * 3); rr.set([0, s], k * 2); } if (i < n - 1) { const a = i * 2; ri.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } });
+    R.forEach(([, , , s], i) => { for (const e of [0, 1]) { tr.pos(s, e ? 5.5 : -5.5, _p); const k = i * 2 + e; rp.set([_p.x, _p.y + 0.6, _p.z], k * 3); rc.set(tr.side ? [0.42, 0.33, 0.23] : [0.2, 0.2, 0.21], k * 3); rr.set([0, s], k * 2); } if (i < n - 1) { const a = i * 2; ri.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } });
     make(rp, rc, rr, ri, THREE.DoubleSide);
     // la pineda de lluny: copes senzilles on la foto és fosca
     const r = rng(240), T = [], G = tr.real;
@@ -299,10 +302,11 @@ export class World {
     this.group.add(g);
   }
 
+  parked(name, s, u) { const m = new THREE.Mesh(this.cars[name], voxMat); this.track.pos(s, u, m.position); m.position.y += this.track.ground(s, u); m.rotation.y = -this.track.heading(s) + (u > 0 ? 1.2 : -1.2); m.castShadow = m.receiveShadow = true; this.group.add(m); }
   people(s0, s1, n, lat) {
     const r = rng(s0 | 0);
     for (let i = 0; i < n; i++) {
-      const side = i % 2 ? 1 : -1, s = lerp(s0, s1, r());
+      const s = lerp(s0, s1, r()); let side = i % 2 ? 1 : -1; if (this.track.side && this.track.drop(s, side)) side = -side; // ningú a la timba
       const m = this.place('gent' + (1 + Math.floor(r() * 3)), s, side * (lat + r() * 1.2), side > 0 ? Math.PI / 2 : -Math.PI / 2);
       m.userData = { y: m.position.y, f: 5 + r() * 4, p: r() * 6 };
       this.crowd.push(m);
@@ -317,7 +321,8 @@ export class World {
     if (this.name === 'port' || this.name === 'bosc') for (const k of [0.22, 0.55]) this.waterfall(L * k);
     if (this.track.zones) { this.banner(1260, 'PISTA FORESTAL', '#5a3c20', '#ffe9b8', '#c79a3a'); this.banner(2280, 'SENDERÓ', '#2f5a30', '#ffffff', '#f0e040'); }
     for (const f of this.track.fords) this.ford(f);
-    if (this.track.real) {
+    if (this.track.side) this.llessui();
+    else if (this.track.real) {
       for (const [k, s] of this.track.real.km) if (s > 60 && s < L) this.post(s, 6.6, ['N-240', '' + k], 0.9, 1, '#b01818', '#ffffff', 1.3, 13);
       this.post(180, 7.4, ['MONTBLANC', 'LLEIDA'], 3.4, 1.5, '#f4f4f0', '#17202c', 2.4); this.post(640, -7.4, ['FONTSCALDES'], 3.4, 0.8, '#f4f4f0', '#17202c', 2);
       this.post(this.track.real.coll + 12, 7.6, ['COLL DE LILLA', '581 m'], 3.8, 1.5, '#6a3c1c', '#ffffff', 2.4); this.post(5080, -7.4, ['LILLA'], 2.2, 0.8, '#f4f4f0', '#17202c', 2);
@@ -328,6 +333,73 @@ export class World {
       this.glider = new THREE.Mesh(sceneryGeometry('parapent'), voxMat); this.glider.scale.setScalar(2.2); this.far.add(this.glider);
     }
     if (this.name === 'priorat') for (const [k, u] of [[0.2, -26], [0.5, 24], [0.75, -30]]) this.place('casa' + (1 + (k * 10 | 0) % 3), L * k, u, u > 0 ? Math.PI : 0);
+  }
+
+  // Llessui: túnels, estació abandonada amb el telecadira i rètols
+  llessui() {
+    const tr = this.track, { est, coll } = tr.real;
+    const up = tr.tilt(est, 1) > 0 ? 1 : -1, z = -up * 18;
+    for (const t of tr.tunnels) this.tunnel(...t);
+    this.post(70, 7.2, ['ESTACIÓ', "D'ESQUÍ"], 3.6, 1.5, '#1c4a8c', '#ffffff', 2.4); this.post(est - 44, -up * 7.4, ['TANCAT'], 2.4, 0.8, '#b01818', '#ffffff', 1.9); this.post(coll + 6, -7, ['COLL DEL', 'TRIADOR'], 3.6, 1.5, '#6a3c1c', '#ffffff', 2.4);
+    const e = this.place('estacio', est + 6, z, z > 0 ? Math.PI : 0); e.position.y = tr.elevation(est + 6);
+    // el telecadira puja pel vessant, amb els cables fluixos i alguna cadira penjada
+    const wire = new THREE.BoxGeometry(0.05, 0.05, 1), wm = new THREE.MeshLambertMaterial({ color: 0x3a3632 }), P = []; this.own.push(wire, wm);
+    for (let k = 0; k < 7; k++) { const u = up * (13 + k * 21); if (Math.abs(tr.reach(est - 30, u) - u) > 0.1) break; const m = this.place('pilona', est - 30, u, Math.PI / 2); P.push(m.position.clone()); }
+    const A = new THREE.Vector3(), B = new THREE.Vector3(), h = tr.heading(est - 30);
+    for (let k = 0; k + 1 < P.length; k++) for (const sd of [-2.2, 2.2]) for (let q = 0; q < 6; q++) {
+      const at = (t, o) => { o.lerpVectors(P[k], P[k + 1], t); o.y += 9.3 - Math.sin(t * Math.PI) * 1.3; o.x += Math.sin(h) * sd; o.z -= Math.cos(h) * sd; return o; };
+      at(q / 6, A); at((q + 1) / 6, B); const m = new THREE.Mesh(wire, wm); m.position.lerpVectors(A, B, 0.5); m.lookAt(B); m.scale.z = A.distanceTo(B); this.group.add(m);
+      if (q === 2 + (k % 3) && (k + (sd > 0 ? 1 : 0)) % 2) { const c = new THREE.Mesh(sceneryGeometry('cadira'), voxMat); c.position.copy(A); c.position.y -= 2.6; c.rotation.set(0.05, -h, 0.12 * Math.sign(sd)); c.castShadow = true; this.group.add(c); }
+    }
+  }
+  // Túnel excavat a la roca de s=a a s=b. En una galeria, la banda de la timba queda oberta i s'aguanta amb pilars
+  tunnel(a, b, kind) {
+    const tr = this.track, gal = kind === 'galeria', out = tr.tilt((a + b) / 2, 1) < 0 ? 1 : -1, s0 = a - 3, s1 = b + 3, n = Math.round((s1 - s0) / 1.5), r = rng(a);
+    const mesh3 = (rows, tint, mat) => { // rows(s, j) -> [[u, y], ...]
+      const p = [], c = [], ix = []; let w = 0;
+      for (let j = 0; j <= n; j++) { const s = s0 + j * 1.5, L = rows(s, j); w = L.length; L.forEach(([u, y], k) => { tr.pos(s, u, _p); p.push(_p.x, _p.y + y, _p.z); const q = tint(s, u, y, k); c.push(q.r, q.g, q.b); }); if (j < n) for (let k = 0; k < w - 1; k++) { const i = j * w + k, d = i + w; ix.push(i, i + 1, d, i + 1, d + 1, d); } }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Array(p.length / 3 * 2).fill(0.5), 2)); g.setIndex(ix); g.computeVertexNormals();
+      const m = new THREE.Mesh(g, mat); m.castShadow = m.receiveShadow = true; this.group.add(m); this.own.push(g); return m;
+    };
+    const rock = this.rockMat ||= new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide }), dark = this.vaultMat ||= new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }); this.own.push(rock, dark);
+    const pal = PAL.llessui, top = (s, u) => 11.2 + noise(s * 0.2, u * 0.2) * 1.8 - Math.max(0, Math.abs(u) - 4) * 0.45;
+    // volta per dins: fosca al mig i més clara a les boques
+    const ARC = Array.from({ length: 13 }, (_, k) => { const t = k / 12 * Math.PI; return [-Math.cos(t) * 5.6, 3.4 + Math.sin(t) * 3.9]; }), full = [[-5.6, -0.3], [-5.7, 1.6], ...ARC, [5.7, 1.6], [5.6, -0.3]];
+    const prof = gal ? (out > 0 ? full.slice(0, 11).concat([[6.6, 6.6]]) : [[-6.6, 6.6], ...full.slice(6)]) : full;
+    mesh3((s) => prof.map(([u, y]) => { const q = (noise(s * 0.7 + 3, u * 0.9 + y * 0.8) - 0.5) * 0.7; return [u + Math.sign(u) * Math.max(0, q), y + (y > 3 ? Math.max(-0.1, q) : 0)]; }), (s, u, y) => {
+      const e = Math.min(s - s0, s1 - s), l = (gal ? 0.55 : 0.2) + 0.65 * Math.exp(-e / 7), q = 0.75 + noise(s * 1.3, u * 2 + y * 1.7) * 0.5, lamp = gal ? 0 : 0.42 * Math.exp(-(((((s - s0) % 15) - 7.5) / 3) ** 2)) * smooth((y - 1) / 5);
+      return _c.setRGB((0.17 * l + lamp * 0.3) * q, (0.15 * l + lamp * 0.2) * q, (0.135 * l + lamp * 0.1) * q);
+    }, dark);
+    // sostre: la muntanya per sobre
+    const ue = gal ? 6.9 : 12.5, list = gal ? (out > 0 ? [-12.5, -9, -5, 0, 4, ue, ue] : [-ue, -ue, -4, 0, 5, 9, 12.5]) : [-13.2, -12.5, -8, -3, 3, 8, 12.5, 13.2], lip = (k) => (gal ? (out > 0 ? k === 6 : k === 0) : k === 0 || k === list.length - 1);
+    mesh3((s) => list.map((u, k) => [u, lip(k) ? (gal ? 6.5 : -9) : top(s, u) + (Math.abs(u) < 6 ? 0.9 : 0)]), (s, u, y, k) => { const v = noise(s * 0.3, u * 0.3); return lip(k) || Math.abs(u) > 11 ? _c.copy(pal[4]).lerp(pal[5], v) : _c.copy(pal[0]).lerp(pal[3], v); }, rock);
+    // boques: roca irregular i un arc de pedra picada
+    const face = (s, sgn) => {
+      const p = [], c = [], M = 6, O = prof.map(([u, y], k) => {
+        const ang = Math.PI * k / (prof.length - 1), x = clamp(-Math.cos(ang) * 17, gal && out < 0 ? -ue : -12.9, gal && out > 0 ? ue : 12.9);
+        const open = gal && x * out > 5; return [x, open ? 7.4 : y < 0 ? -7 : Math.min(top(s, x) + 0.9, 2 + Math.sin(ang) * 14)];
+      });
+      const at = (k, m) => { const P = prof[k], Q = O[k], t = m / M, e = Math.sin(t * Math.PI) * (0.5 + noise(k * 1.7 + s, m * 1.3) * 1.5); tr.pos(s - sgn * e, lerp(P[0], Q[0], t), _p); return [_p.x, _p.y + lerp(P[1], Q[1], t), _p.z]; };
+      for (let k = 0; k < prof.length - 1; k++) for (let m = 0; m < M; m++) {
+        const A = at(k, m), B = at(k + 1, m), C = at(k + 1, m + 1), D = at(k, m + 1), v = rnd01(k, m, s); _c.copy(pal[5]).lerp(pal[4], v).multiplyScalar(0.8 + rnd01(m, k, s) * 0.45);
+        for (const e of [A, B, C, A, C, D]) { p.push(...e); c.push(_c.r, _c.g, _c.b); }
+      }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); g.computeVertexNormals(); const m = new THREE.Mesh(g, rock); m.castShadow = m.receiveShadow = true; this.group.add(m); this.own.push(g);
+      const bg = this.stoneGeo ||= new THREE.BoxGeometry(0.95, 0.9, 1.1), h = tr.heading(s); this.own.push(bg);
+      const ring = []; for (let k = 0; k < 19; k++) { const a = k / 18 * Math.PI; ring.push([-Math.cos(a) * 5.95, 3.4 + Math.sin(a) * 4.25, a]); } for (const y of [0.3, 1.2, 2.1]) ring.push([-5.95, y, 0], [5.95, y, 0]);
+      const R = ring.filter(([u, y]) => !gal || u * out < 5), im = new THREE.InstancedMesh(bg, this.stoneMat ||= new THREE.MeshLambertMaterial({ color: 0xffffff }), R.length); this.own.push(this.stoneMat, im);
+      R.forEach(([u, y, a], k) => { tr.pos(s - sgn * 0.35, u, _p); _p.y += y; _q.setFromEuler(_e.set(0, -h, 0)); _q.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), -a)); im.setMatrixAt(k, _m.compose(_p, _q, _s.setScalar(0.94 + rnd01(k, 1, s) * 0.12))); im.setColorAt(k, _c.setHex([0x9a9286, 0x857d72, 0xaba294, 0x8f877a][Math.floor(rnd01(k, 2, s) * 4)])); });
+      im.castShadow = true; im.computeBoundingSphere(); this.group.add(im);
+    };
+    face(s0 - 0.05, 1); face(s1 + 0.05, -1);
+    // ombra a terra, perquè a dins sigui fosc
+    const sh = { p: [], c: [], ix: [] }; for (let j = 0; j <= n; j++) { const s = s0 + j * 1.5, e = Math.min(s - s0, s1 - s), al = (gal ? 0.18 : 0.66) * smooth(e / 12); for (const u of [-5.8, 5.8]) { tr.pos(s, u, _p); sh.p.push(_p.x, _p.y + 0.035, _p.z); sh.c.push(0.02, 0.02, 0.025, al); } if (j < n) { const i = j * 2; sh.ix.push(i, i + 1, i + 2, i + 1, i + 3, i + 2); } }
+    const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(sh.p, 3)); sg.setAttribute('color', new THREE.Float32BufferAttribute(sh.c, 4)); sg.setIndex(sh.ix); const sm = this.shadeMat ||= new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide }); this.group.add(new THREE.Mesh(sg, sm)); this.own.push(sg, sm);
+    if (gal) for (let s = a + 3; s < b; s += 10.5) this.pillar(s, out * 6.1, r); else for (let s = s0 + 7.5; s < s1; s += 15) { const g = this.bulbGeo ||= new THREE.BoxGeometry(0.5, 0.16, 0.9), m = new THREE.Mesh(g, this.bulbMat ||= new THREE.MeshBasicMaterial({ color: 0xffd890 })); tr.pos(s, 0, m.position); m.position.y += 7; m.rotation.y = -tr.heading(s); this.group.add(m); this.own.push(g, this.bulbMat); }
+  }
+  pillar(s, u, r) {
+    const g = new THREE.BoxGeometry(1, 9.5, 1.5, 1, 4, 1), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const k = 1 + (noise(p.getY(i) * 0.9 + s, p.getX(i) + p.getZ(i)) - 0.4) * 0.6; p.setX(i, p.getX(i) * k); p.setZ(i, p.getZ(i) * k); }
+    g.computeVertexNormals(); const m = new THREE.Mesh(g, this.pilMat ||= new THREE.MeshLambertMaterial({ color: 0x7c7064, flatShading: true })); this.track.pos(s, u, m.position); m.position.y += 2.2; m.rotation.y = -this.track.heading(s) + (r() - 0.5) * 0.3; m.castShadow = true; this.group.add(m); this.own.push(g, this.pilMat);
   }
 
   // Gual: el torrent travessa la pista i omple el sot
@@ -392,6 +464,9 @@ export class World {
         sign('TOR', '#17181c', '#ffd870', '#c79a3a'); this.street(['casaLlosa1', 'casaLlosa2'], 7, 11.5); this.place('montgarri', L + 140, 10, -0.2, 0.7); this.people(L + 20, L + 90, 12, 5.8); break;
       case 'lilla':
         sign('LILLA', '#8a1c1c', '#ffe9b8', '#f0b830'); this.people(L - 70, L + 40, 30, 6.2); break;
+      case 'mainera':
+        sign('PAS DE LA MAINERA', '#6a3c1c', '#ffe9b8', '#f0b830'); this.people(L - 20, L + 56, 22, 6.2);
+        for (const [q, u, n] of [[24, -10, 'tot1'], [34, -10.5, 'tot3'], [46, 11, 'tot2']]) this.parked(n, L + q, u); for (let i = 0; i < 8; i++) this.place('rocaPissarra', L + 8 + i * 12, i % 2 ? -13 - i : 13 + i, i, 0.6 + (i % 4) * 0.4); break;
       case 'bruc':
         sign('COLL DEL BRUC', '#8a1c1c', '#ffe9b8', '#f0b830'); this.place('timbaler', L + 34, -9.5, 0.5, 1.5); this.people(L - 24, L + 64, 26, 6.2);
         this.place('casa1', L + 62, -17); this.place('casa3', L + 78, 17, Math.PI); this.place('casa2', L + 96, -18);
@@ -417,6 +492,12 @@ export class World {
           _c.copy(pal[0]).lerp(pal[1], n).lerp(pal[2], n2 * 0.5).lerp(pal[3], climb * 0.6);
           _c.lerp(pal[n2 > 0.5 ? 5 : 4], smooth((Math.abs(h) - 9 - n * 14) / 8) * 0.85);
           if (snow) _c.lerp(pal[6], smooth((climb - snow + (n2 - 0.5) * 0.3) / 0.22) * (Math.abs(u) < 7 ? 0.75 : 1));
+        } else if (tr.side) {
+          // prats d'alta muntanya, bosc fosc a baix i pissarra on el camí està tallat
+          const au = Math.abs(u), e = au < 12 ? 1 : Math.abs(tr.ground(s, u + Math.sign(u) * 3) - h) / 3;
+          if (tr.wood(s, u)) _c.copy(pal[2]).lerp(pal[6], n2); else _c.copy(pal[0]).lerp(pal[1], n).lerp(pal[3], clamp(climb * 0.55 + (n2 - 0.4) * 0.5, 0, 0.8));
+          const rock = au < 5.4 ? 0.9 : au < 12 ? smooth((Math.abs(h) - 0.7) / 1.4) : smooth((e - 0.95 + (n - 0.5) * 0.5) / 0.35);
+          _c.lerp(_c2.copy(pal[4]).lerp(pal[5], n2), rock * 0.92);
         } else if (tr.real) {
           // bosc, camps i marges tal com són
           if (tr.wood(s, u)) _c.copy(pal[0]).lerp(pal[2], n2).lerp(pal[1], n * 0.4);
@@ -515,9 +596,9 @@ export class World {
     }
     const im = new THREE.InstancedMesh(this.grassGeo, this.grassMat, n);
     for (let k = 0; k < n; k++) {
-      const sd = r() < 0.5 ? -1 : 1, far = r() ** 2.2 * 17, s = s0 + r() * CH, u = sd * (tr.road(s) + 0.35 + far);
+      const sd = r() < 0.5 ? -1 : 1, far = r() ** 2.2 * 17 + (tr.side ? 1.6 : 0), s = s0 + r() * CH, u = sd * (tr.road(s) + 0.35 + far);
       tr.pos(s, u, _p); _p.y += this.height(s, u);
-      im.setMatrixAt(k, _m.compose(_p, _q.setFromEuler(_e.set(0, r() * 6.28, 0)), _s.set(1, 1, 1).multiplyScalar(0.7 + r() * 0.9)));
+      im.setMatrixAt(k, _m.compose(_p, _q.setFromEuler(_e.set(0, r() * 6.28, 0)), _s.set(1, 1, 1).multiplyScalar(tr.tunnels && tr.tunnelAt(s) ? 0 : 0.7 + r() * 0.9)));
       im.setColorAt(k, _c.setHex(tint[Math.floor(r() * 4)]));
     }
     im.receiveShadow = true; im.userData.noShadow = true;
@@ -565,7 +646,18 @@ export class World {
     const put = (name, s, u, sc = 1, rot = r() * 6.28) => Math.abs(tr.reach(s, u) - u) < 0.01 && (lists[name] ||= []).push([s, u, sc, rot]);
     const side = () => (r() < 0.5 ? -1 : 1), away = (min, max) => min + (max - min) * r() ** 1.6;
     const town = s0 + CH > L - 20;
-    if (tr.real) {
+    if (tr.side) {
+      // avets on hi ha bosc de debò; més amunt, prat, pissarra i flors
+      const clear = (s, u) => !tr.tunnelAt(s - 4) && !tr.tunnelAt(s + 4) || Math.abs(u) > 20, ok = (n, s, u, k, q) => clear(s, u) && !(Math.abs(s - tr.real.est) < 48 && Math.abs(u) < 34) && put(n, s, u, k, q), alt = s0 / L;
+      if (!town) for (let k = 0; k < 46; k++) { const s = s0 + r() * CH, u = side() * away(10.5, 120); if (tr.wood(s, u) ? r() < 0.85 : r() < 0.10 * (1 - alt * 1.3)) ok(r() < 0.85 ? 'fir' : 'pi', s, u, 0.6 + r() * 0.65); }
+      for (let k = 0; k < 14; k++) ok('rocaPissarra', s0 + r() * CH, side() * away(7.6, 70), 0.25 + r() * r() * 1.7);
+      for (let k = 0; k < 10; k++) ok(r() < 0.6 ? 'flor' : 'mata', s0 + r() * CH, side() * away(7, 30), 0.4 + r() * 0.5);
+      for (const [x, z, size, ang, hs] of tr.real.houses) if (Math.floor(hs / CH) === i && Math.abs(hs - tr.real.est) > 60) {
+        tr.pos(hs, 0, _p); const h = tr.heading(hs), dx = x - _p.x, dz = z - _p.z, u = dx * Math.cos(h) + dz * Math.sin(h), s = hs + dx * Math.sin(h) - dz * Math.cos(h), t = 'casaLlosa' + (1 + Math.abs(size + hs) % 2), w = Math.sign(u) * Math.max(Math.abs(u), 12.5);
+        for (const l of Object.values(lists)) for (let k = l.length - 1; k >= 0; k--) if (Math.abs(l[k][0] - s) < 9 && Math.abs(l[k][1] - w) < 9) l.splice(k, 1);
+        (lists[t] ||= []).push([s, w, clamp(size / 11, 0.8, 1.15), w > 0 ? Math.PI : 0, -0.8]);
+      }
+    } else if (tr.real) {
       // pins on hi ha bosc de debò; a la resta, vinyes, oliveres i marges
       for (let k = 0; k < 56; k++) { const s = s0 + r() * CH, u = side() * away(9.5, 98), w = tr.wood(s, u); if (w) put(r() < 0.8 ? 'pi' : 'olivera', s, u, 0.7 + r() * 0.65); else if (r() < 0.07 && Math.abs(u) > 13) put(r() < 0.7 ? 'olivera' : 'xiprer', s, u, 0.6 + r() * 0.4); }
       const flat = (sd) => [5, 30, 55].every((q) => !tr.wood(s0 + q, sd * 20) && !tr.wood(s0 + q, sd * 36) && Math.abs(tr.ground(s0 + q, sd * 45) - tr.ground(s0 + q, sd * 18)) < 5);
@@ -642,7 +734,7 @@ export class World {
 
     // panells de corba al costat exterior
     const signs = [];
-    for (let s = s0; s < s0 + CH; s += 14) { const k = tr.curvature(s); if (Math.abs(k) > 0.0062 && s > 60 && s < L - 60) signs.push([s, k]); }
+    for (let s = s0; s < s0 + CH; s += 14) { const k = tr.curvature(s); if (Math.abs(k) > 0.0062 && s > 60 && s < L - 60 && !tr.tunnelAt(s) && !(tr.side && tr.tilt(s, k > 0 ? -1 : 1) > 1.4)) signs.push([s, k]); }
     if (signs.length) {
       const g = this.signGeo ||= new THREE.PlaneGeometry(1.1, 1.1);
       const im = new THREE.InstancedMesh(g, this.signMat, signs.length);

@@ -1,4 +1,4 @@
-import { LOCALE, tr, trList } from './i18n.js?v=33';
+import { LOCALE, tr, trList } from './i18n.js?v=34';
 
 // Fases de la carrera, de menys a més difícils. Les pistes s'inspiren en llocs reals; el traçat no és el real.
 // La velocitat és la mateixa a totes; la dificultat puja amb les corbes, els obstacles i l'ajuda al manillar.
@@ -27,6 +27,10 @@ export const STAGES = [
   // El traçat i el relleu són els de la N-240 de veritat (lilla.js). cps: on són els controls
   { id: 'lilla', name: 'Crono Coll de Lilla', sub: 'Masmolets > Lilla · N-240', theme: 'lilla', finish: 'lilla', dest: 'LILLA', length: 6300, real: true, seed: 581, hard: 1, R: 35, swing: 1, ease: 0.45, gap: 125, deadly: 0.2, pair: 0, need: 8, extra: true, speed: 56, mode: 'crono', pay: 0.4, limit: 44, bonus: [37, 39], cps: [0.31, 0.6175], cpNames: ['CONTROL', 'COLL DE LILLA · 581 m'],
     intro: 'La N-240 de veritat, revolt a revolt. A fons!', goals: [['time', 115], ['time', 100]] },
+  // La pista sencera de veritat, a escala (llessui.js). tunnels: [inici, final, tipus]
+  { id: 'llessui', name: 'Llessui', sub: 'Llessui > Pas de la Mainera', theme: 'llessui', finish: 'mainera', dest: 'PAS DE LA MAINERA', length: 4980, real: true, seed: 1987, hard: 1, R: 19, swing: 1, ease: 0.3, gap: 74, deadly: 0.13, pair: 0.6, need: 9, extra: true, speed: 42, pay: 0.55,
+    tunnels: [[330, 393], [2700, 2778], [3120, 3207], [4560, 4668, 'galeria']],
+    intro: 'Paret a una banda i timba a l\'altra. No miris avall!', goals: [['lost', 2], ['time', 118]] },
   { id: 'tor', name: 'Contrabandistes', sub: 'Port de Cabús > Tor', theme: 'nit', finish: 'tor', dest: 'TOR', length: 2900, seed: 2302, hard: 0.75, R: 42, swing: 1.05, ease: 0.25, gap: 57, deadly: 0.15, pair: 0.9, need: 10, mode: 'fuga', fords: [0.3, 0.68], guards: [[0.2, -1], [0.5, 1], [0.84, -1]],
     intro: 'De nit, carregat de fardells i amb la patrulla al darrere. No afluixis.', goals: [['bales', 8], ['lost', 1]] },
   { id: 'picnegre', name: 'Pic Negre', sub: 'Andorra · només per a valents', theme: 'pic', finish: 'pic', dest: 'PIC NEGRE', length: 2500, seed: 26420, hard: 0.95, R: 26, swing: 1.2, ease: 0.15, gap: 44, deadly: 0.16, pair: 0.7, speed: 38, need: 14,

@@ -50,7 +50,12 @@ const D = {
   "Masmolets > Lilla · N-240": ["Masmolets > Lilla · N-240", "Masmolets > Lilla · N-240"],
   "La N-240 de veritat, revolt a revolt. A fons!": ["La N-240 de verdad, curva a curva. ¡A fondo!", "The real N-240, bend by bend. Flat out!"],
   "CAMIÓ!": ["¡CAMIÓN!", "LORRY!"],
-  "Relleu i carretera de Lilla: ICGC (CC BY 4.0)": ["Relieve y carretera de Lilla: ICGC (CC BY 4.0)", "Lilla terrain and road: ICGC (CC BY 4.0)"],
+  "Relleu i traçat de Lilla i Llessui: ICGC (CC BY 4.0)": ["Relieve y trazado de Lilla y Llessui: ICGC (CC BY 4.0)", "Lilla and Llessui terrain and route: ICGC (CC BY 4.0)"],
+  // llessui
+  "Llessui": ["Llessui", "Llessui"],
+  "Llessui > Pas de la Mainera": ["Llessui > Pas de la Mainera", "Llessui > Pas de la Mainera"],
+  "Paret a una banda i timba a l'altra. No miris avall!": ["Pared a un lado y precipicio al otro. ¡No mires abajo!", "Rock wall on one side, sheer drop on the other. Don't look down!"],
+  "T'HAS MENJAT LA PARET!": ["¡TE HAS COMIDO LA PARED!", "YOU HIT THE ROCK WALL!"],
   // coll del bruc
   "Coll del Bruc": ["Coll del Bruc", "Coll del Bruc"],
   "Asfalt > pista > senderó": ["Asfalto > pista > sendero", "Tarmac > dirt road > trail"],
