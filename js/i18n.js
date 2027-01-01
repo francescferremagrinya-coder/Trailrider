@@ -52,6 +52,7 @@ const D = {
   "CAMIÓ!": ["¡CAMIÓN!", "LORRY!"],
   "Relleu i traçat de Lilla i Llessui: ICGC (CC BY 4.0)": ["Relieve y trazado de Lilla y Llessui: ICGC (CC BY 4.0)", "Lilla and Llessui terrain and route: ICGC (CC BY 4.0)"],
   // mode festa
+  "Entra a la cursa de Trailrider amb el mòbil:": ["Entra en la carrera de Trailrider con el móvil:", "Join the Trailrider race with your phone:"], "Copia aquest enllaç:": ["Copia este enlace:", "Copy this link:"], "ENLLAÇ COPIAT!": ["¡ENLACE COPIADO!", "LINK COPIED!"],
   "A PUNT!": ["¡LISTO!", "READY!"],
   "Triant moto...": ["Eligiendo moto...", "Picking a bike..."],
   "COMENÇA EN {0}": ["EMPIEZA EN {0}", "STARTING IN {0}"],

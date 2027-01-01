@@ -1,8 +1,8 @@
 // La sala de la festa: el PC amb el projector. Cada jugador té el seu tros de pantalla (un iframe amb el joc) i el mòbil fa de comandament
 import qrcode from '../vendor/qrcode.js';
-import { CASCS, JAQUETES, MOTOS, STAGES } from './stages.js?v=43';
-import { COMA, tr, trPage } from './i18n.js?v=43';
-import { Canal, COLORS, codiNou, respon } from './canal.js?v=43';
+import { CASCS, JAQUETES, MOTOS, STAGES } from './stages.js?v=44';
+import { COMA, tr, trPage } from './i18n.js?v=44';
+import { Canal, COLORS, codiNou, respon } from './canal.js?v=44';
 
 trPage();
 const $ = (id) => document.getElementById(id), MAX = 4, PUNTS = [10, 7, 5, 3];
@@ -79,7 +79,7 @@ function pinta() {
     const g = gent.find((q) => q.n === n), li = el('li', g ? 'hi' : ''); li.style.setProperty('--c', COLORS[n]);
     li.append(el('b', '', g ? g.nom.toUpperCase() : tr('Lliure')), el('span', '', g ? MOTOS.find((q) => q.id === g.moto).name : '')); if (g) li.append(el('u', g.ok ? 'ok' : '', tr(g.ok ? 'A PUNT!' : 'Triant moto...'))); if (g?.punts) li.append(el('i', '', tr('{0} punts', g.punts))); return li;
   }));
-  const s = STAGES[fase]; $('fPic').style.backgroundImage = `linear-gradient(transparent 35%,#000c),url(img/fase-${s.id}.jpg?v=43)`; $('fNom').textContent = fase + 1 + '. ' + s.name; $('fSub').textContent = s.sub;
+  const s = STAGES[fase]; $('fPic').style.backgroundImage = `linear-gradient(transparent 35%,#000c),url(img/fase-${s.id}.jpg?v=44)`; $('fNom').textContent = fase + 1 + '. ' + s.name; $('fSub').textContent = s.sub;
   $('igual').querySelector('b').textContent = tr(igual ? 'IGUALADES' : 'DE VERITAT'); $('som').disabled = !gent.length;
   const f = gent.filter((g) => !g.ok).map((g) => g.nom); $('pEstat').textContent = !f.length ? '' : tr('Falta que confirmin: {0}', f.join(', '));
 }
@@ -100,7 +100,7 @@ async function som() {
     for (let i = 0; i < qui.length; i++) {
       const f = el('iframe'), t = { f, joc: null }; f.allow = 'autoplay'; f.tabIndex = -1; f.title = qui[i].nom; trossos.push(t);
       const p = new Promise((a, b) => { t.llest = a; setTimeout(() => b(new Error('lent')), 45000); });
-      f.src = './index.html?festa=' + i + '&v=43' + (window.SALA ? '&debug' : ''); $('quadres').append(f);
+      f.src = './index.html?festa=' + i + '&v=44' + (window.SALA ? '&debug' : ''); $('quadres').append(f);
       try { await p; } catch { buida(); posa('sala'); return avis(tr('No s\'ha pogut carregar. Torna-ho a provar.'), 6000); }
     }
   }
@@ -149,6 +149,14 @@ function avis(t, ms) { $('avis').textContent = t; clearTimeout(avisT); avisT = s
 // ── PANTALLA ─────────────────────────────────────────
 const url = new URL('mando.html', location.href); url.search = ''; url.hash = ''; $('adr').textContent = (url.host + url.pathname).replace(/^www\./, ''); url.searchParams.set('f', codi);
 const q = qrcode(0, 'M'); q.addData(url.href); q.make(); $('qr').innerHTML = q.createSvgTag({ cellSize: 8, margin: 16, scalable: true }); $('codi').textContent = codi;
+// El mateix enllaç del QR, per enviar-lo: amb el menú de compartir si és un mòbil o tauleta; al PC, es copia
+$('envia').addEventListener('click', async () => {
+  const text = tr('Entra a la cursa de Trailrider amb el mòbil:');
+  if (navigator.share && matchMedia('(pointer: coarse)').matches) { try { await navigator.share({ text, url: url.href }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+  let ok = false; try { await navigator.clipboard.writeText(text + ' ' + url.href); ok = true; } catch { /* sense permís per copiar */ }
+  if (!ok) return void prompt(tr('Copia aquest enllaç:'), url.href);
+  $('envia').textContent = tr('ENLLAÇ COPIAT!'); setTimeout(() => { $('envia').textContent = tr("ENVIA L'ENLLAÇ"); }, 2500);
+});
 $('fPrev').addEventListener('click', () => mou(-1)); $('fNext').addEventListener('click', () => mou(1));
 $('igual').addEventListener('click', () => { igual = !igual; pinta(); avisa(); });
 $('som').addEventListener('click', inicia); $('revenja').addEventListener('click', inicia); $('altra').addEventListener('click', lobby);
