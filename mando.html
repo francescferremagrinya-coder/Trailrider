@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#111114">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="referrer" content="no-referrer">
+<title>Trailrider · Comandament</title>
+<link rel="icon" href="assets/logo.png">
+<link rel="stylesheet" href="css/style.css?v=41">
+<link rel="stylesheet" href="css/festa.css?v=41">
+</head>
+<body class="mando" data-estat="entra">
+<section class="pan" id="pEntra">
+  <img src="assets/logo.png" alt="Trailrider.cat">
+  <form id="fEntra">
+    <label>CODI DE LA PANTALLA<input id="inCodi" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
+    <label>EL TEU NOM<input id="inNom" maxlength="10" autocomplete="off" autocapitalize="words" spellcheck="false"></label>
+    <button class="go">ENTRA</button>
+  </form>
+  <p id="msg" role="status"></p>
+</section>
+<section class="pan" id="pSala">
+  <h1 id="soc"></h1>
+  <div class="tria" data-k="moto"><button class="alt" aria-label="Anterior">&#9664;</button><span></span><button class="alt" aria-label="Següent">&#9654;</button></div>
+  <div class="tria" data-k="casc"><button class="alt" aria-label="Anterior">&#9664;</button><span></span><button class="alt" aria-label="Següent">&#9654;</button></div>
+  <div class="tria" data-k="jaqueta"><button class="alt" aria-label="Anterior">&#9664;</button><span></span><button class="alt" aria-label="Següent">&#9654;</button></div>
+  <div id="amo" hidden>
+    <div class="tria" id="amoFase"><button class="alt" aria-label="Anterior">&#9664;</button><span></span><button class="alt" aria-label="Següent">&#9654;</button></div>
+    <button class="go" id="amoSom">COMENÇA!</button>
+  </div>
+  <p id="espera"></p>
+</section>
+<section id="pCursa">
+  <header><b id="mLloc"></b><span id="mNom"></span><i id="mFil"></i></header>
+  <div id="cE" class="tecla" data-b="l">&#9664;</div><div id="cD" class="tecla" data-b="r">&#9654;</div>
+  <div id="cT" class="tecla" data-b="t"><i></i><span>TURBO</span></div><div id="cW" class="tecla" data-b="w"><i></i><span>WHEELIE</span></div>
+</section>
+<script type="module" src="js/mando.js?v=41"></script>
+</body>
+</html>

@@ -1,6 +1,6 @@
 import * as THREE from '../vendor/three.min.js';
-import LILLA from './lilla.js?v=40';
-import LLESSUI from './llessui.js?v=40';
+import LILLA from './lilla.js?v=41';
+import LLESSUI from './llessui.js?v=41';
 
 export const ROAD = 4.6;       // mitja amplada de la calçada (m)
 const V = new THREE.Vector3(), STEP = 2, S0 = -120, NONE = {};

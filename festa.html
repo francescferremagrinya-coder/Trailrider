@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#111114">
+<title>Trailrider · Festa</title>
+<link rel="icon" href="assets/logo.png">
+<link rel="stylesheet" href="css/style.css?v=41">
+<link rel="stylesheet" href="css/festa.css?v=41">
+</head>
+<body class="sala" data-estat="sala">
+<div id="quadres"></div>
+<div id="avis" role="status"></div>
+
+<main id="lobby">
+  <section id="entrada">
+    <img id="lg" src="assets/logo.png" alt="Trailrider.cat">
+    <div id="qr" role="img" aria-label="Codi QR per entrar amb el mòbil"></div>
+    <p>ESCANEJA-HO AMB EL MÒBIL</p>
+    <p class="petit">O entra a <b id="adr"></b> amb el codi</p>
+    <strong id="codi"></strong>
+    <p class="petit" id="xarxa" role="status">Connectant...</p>
+  </section>
+  <section id="taula">
+    <h1>MODE FESTA</h1>
+    <ol id="gent"></ol>
+    <div id="triaFase"><button class="alt" id="fPrev" aria-label="Anterior">&#9664;</button><div id="fPic"><strong id="fNom"></strong><em id="fSub"></em></div><button class="alt" id="fNext" aria-label="Següent">&#9654;</button></div>
+    <button class="opt" id="igual"><span>Motos</span><b></b></button>
+    <button class="go" id="som" disabled>COMENÇA!</button>
+    <p class="petit">El primer jugador també pot triar la fase i començar des del mòbil.</p>
+    <a class="petit" href="./">Torna al joc normal</a>
+  </section>
+</main>
+
+<section id="podi" hidden>
+  <h1 id="pTitol"></h1>
+  <ol id="pLlista"></ol>
+  <div class="fila"><button class="go" id="revenja">REVENJA!</button><button class="alt" id="altra">CANVIA DE FASE</button></div>
+</section>
+<div id="carrega" hidden><b>CARREGANT LA PISTA...</b></div>
+<script type="module" src="js/festa.js?v=41"></script>
+</body>
+</html>

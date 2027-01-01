@@ -1,8 +1,8 @@
 // Rànquing públic: jugador, enviament de partides i consultes
-import { tr } from './i18n.js?v=40';
-import { ONLINE } from './config.js?v=40';
+import { tr } from './i18n.js?v=41';
+import { ONLINE } from './config.js?v=41';
 
-export const online = !!(ONLINE.url && ONLINE.key);
+export const online = !!(ONLINE.url && ONLINE.key) && !new URLSearchParams(location.search).has('festa'); // a la festa no es desa res
 const get = (k, d) => { try { return JSON.parse(localStorage.getItem('trailrider.' + k)) ?? d; } catch { return d; } };
 const set = (k, v) => { try { localStorage.setItem('trailrider.' + k, JSON.stringify(v)); } catch { /* mode privat */ } };
 
