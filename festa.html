@@ -7,8 +7,8 @@
 <meta name="theme-color" content="#111114">
 <title>Trailrider · Festa</title>
 <link rel="icon" href="assets/logo.png">
-<link rel="stylesheet" href="css/style.css?v=42">
-<link rel="stylesheet" href="css/festa.css?v=42">
+<link rel="stylesheet" href="css/style.css?v=43">
+<link rel="stylesheet" href="css/festa.css?v=43">
 </head>
 <body class="sala" data-estat="sala">
 <div id="quadres"></div>
@@ -30,7 +30,7 @@
     <div id="triaFase"><button class="alt" id="fPrev" aria-label="Anterior">&#9664;</button><div id="fPic"><strong id="fNom"></strong><em id="fSub"></em></div><button class="alt" id="fNext" aria-label="Següent">&#9654;</button></div>
     <button class="opt" id="igual"><span>Motos</span><b></b></button>
     <button class="go" id="som" disabled>COMENÇA!</button>
-    <p class="petit">El primer jugador també pot triar la fase i començar des del mòbil.</p>
+    <p class="petit">Comença sola quan tothom prem «A PUNT!» al mòbil. El primer jugador tria la fase.</p>
     <a class="petit" href="./">Torna al joc normal</a>
   </section>
 </main>
@@ -38,9 +38,10 @@
 <section id="podi" hidden>
   <h1 id="pTitol"></h1>
   <ol id="pLlista"></ol>
+  <p class="petit" id="pEstat" role="status"></p>
   <div class="fila"><button class="go" id="revenja">REVENJA!</button><button class="alt" id="altra">CANVIA DE FASE</button></div>
 </section>
 <div id="carrega" hidden><b>CARREGANT LA PISTA...</b></div>
-<script type="module" src="js/festa.js?v=42"></script>
+<script type="module" src="js/festa.js?v=43"></script>
 </body>
 </html>

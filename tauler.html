@@ -60,8 +60,8 @@ details{margin-top:12px;font-size:14px}summary{cursor:pointer;color:var(--soft)}
 </div>
 <div id="tip" hidden></div>
 <script type="module">
-import { ONLINE } from './js/config.js?v=42';
-import { CASCS, MOTOS } from './js/stages.js?v=42';
+import { ONLINE } from './js/config.js?v=43';
+import { CASCS, MOTOS } from './js/stages.js?v=43';
 const $ = (id) => document.getElementById(id), KEY = 'trailrider.tauler', base = ONLINE.url.replace(/\/$/, '');
 const nf = (n) => Number(n || 0).toLocaleString('ca'), pct = (a, b) => (b ? Math.round(a / b * 100) : 0);
 const el = (tag, txt, cls) => { const e = document.createElement(tag); if (txt !== undefined) e.textContent = txt; if (cls) e.className = cls; return e; };

@@ -8,8 +8,8 @@
 <meta name="referrer" content="no-referrer">
 <title>Trailrider · Comandament</title>
 <link rel="icon" href="assets/logo.png">
-<link rel="stylesheet" href="css/style.css?v=42">
-<link rel="stylesheet" href="css/festa.css?v=42">
+<link rel="stylesheet" href="css/style.css?v=43">
+<link rel="stylesheet" href="css/festa.css?v=43">
 </head>
 <body class="mando" data-estat="entra">
 <section class="pan" id="pEntra">
@@ -26,17 +26,18 @@
   <div class="tria" data-k="moto"><button class="alt" aria-label="Anterior">&#9664;</button><span></span><button class="alt" aria-label="Següent">&#9654;</button></div>
   <div class="tria" data-k="casc"><button class="alt" aria-label="Anterior">&#9664;</button><span></span><button class="alt" aria-label="Següent">&#9654;</button></div>
   <div class="tria" data-k="jaqueta"><button class="alt" aria-label="Anterior">&#9664;</button><span></span><button class="alt" aria-label="Següent">&#9654;</button></div>
+  <button class="go" id="llest"></button>
   <div id="amo" hidden>
     <div class="tria" id="amoFase"><button class="alt" aria-label="Anterior">&#9664;</button><span></span><button class="alt" aria-label="Següent">&#9654;</button></div>
-    <button class="go" id="amoSom">COMENÇA!</button>
+    <button class="alt" id="amoSom">NO ESPERIS MÉS</button>
   </div>
   <p id="espera"></p>
 </section>
 <section id="pCursa">
   <header><b id="mLloc"></b><span id="mNom"></span><i id="mFil"></i></header>
-  <div id="cE" class="tecla" data-b="l">&#9664;</div><div id="cD" class="tecla" data-b="r">&#9654;</div>
+  <div id="barra" class="tecla" data-b="x" aria-label="Direcció"><span>&#9664;</span><em></em><i id="pom"></i><span>&#9654;</span></div>
   <div id="cT" class="tecla" data-b="t"><i></i><span>TURBO</span></div><div id="cW" class="tecla" data-b="w"><i></i><span>WHEELIE</span></div>
 </section>
-<script type="module" src="js/mando.js?v=42"></script>
+<script type="module" src="js/mando.js?v=43"></script>
 </body>
 </html>
