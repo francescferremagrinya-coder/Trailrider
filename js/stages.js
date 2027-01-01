@@ -1,4 +1,4 @@
-import { LOCALE, tr, trList } from './i18n.js?v=41';
+import { LOCALE, tr, trList } from './i18n.js?v=42';
 
 // Fases de la carrera, de menys a més difícils. Les pistes s'inspiren en llocs reals; el traçat no és el real.
 // La velocitat és la mateixa a totes; la dificultat puja amb les corbes, els obstacles i l'ajuda al manillar.

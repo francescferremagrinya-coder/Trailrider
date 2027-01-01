@@ -1,7 +1,7 @@
 // El mòbil fet comandament: entra a la sala amb el codi, tria moto i envia els botons
-import { CASCS, JAQUETES, MOTOS, STAGES } from './stages.js?v=41';
-import { tr, trPage } from './i18n.js?v=41';
-import { Canal, COLORS, Directe, codiNet, idNou } from './canal.js?v=41';
+import { CASCS, JAQUETES, MOTOS, STAGES } from './stages.js?v=42';
+import { tr, trPage } from './i18n.js?v=42';
+import { Canal, COLORS, Directe, codiNet, idNou } from './canal.js?v=42';
 
 trPage();
 const $ = (id) => document.getElementById(id);

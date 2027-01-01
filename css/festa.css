@@ -53,3 +53,12 @@ body.cop{animation:cop .35s}@keyframes cop{0%{background:#ff2a14}}
 @media (max-height:430px){.pan{justify-content:flex-start;gap:8px}#pSala{display:none;flex-wrap:nowrap}#pEntra img{width:110px}.tria button{padding:8px 14px}#amo{gap:8px;margin:0}}
 @media (max-width:760px){#lobby{grid-template-columns:1fr}#lg{width:60vw}#qr{width:60vw}}
 @media (hover:hover) and (pointer:fine) and (orientation:landscape) and (max-height:960px){#menu{gap:2vh}#menu #logo{width:min(36vw,50vh)}#menu nav{gap:8px}#menu .go,#menu .alt{padding:1.5vh 14px}}
+/* tauleta o mòbil fent de pantalla */
+#surt{display:none;position:absolute;left:50%;bottom:max(8px,env(safe-area-inset-bottom));margin-left:-21px;width:42px;height:42px;z-index:5;background:#111114b0;border:3px solid #fff5;font-size:14px}
+@media (pointer:coarse){[data-estat=cursa] #surt{display:block}}
+@media (orientation:portrait){#quadres[data-n="2"],#quadres[data-n="3"]{grid-template-columns:1fr!important}#lobby{grid-template-columns:1fr;align-content:start;gap:3vh}#lg{width:34vw}#qr{width:min(52vw,34vh)}#taula{max-width:none}#pLlista li{grid-template-columns:2.6em 1fr auto;gap:10px}#pLlista i{grid-column:2/4}}
+@media (orientation:landscape) and (max-height:500px){#lobby{grid-template-columns:36vw 1fr;gap:3vw;padding:10px max(14px,env(safe-area-inset-right)) 10px max(14px,env(safe-area-inset-left));align-items:start}#lg,#entrada p:not(#xarxa):not(.petit){display:none}#qr{width:min(56vh,32vw)}#codi{font-size:22px}#taula{gap:8px}#taula h1{display:none}#gent{gap:6px}#gent li{min-height:0;padding:6px 10px;gap:3px}#fPic{height:76px;min-height:0;padding:8px}#taula .go{padding:9px}#taula .opt{padding:7px 12px}#podi{gap:10px}#podi h1{font-size:20px}#pLlista{gap:5px}#pLlista li{padding:7px 12px}
+  #menu #festaBtn small{display:none}}
+@media (pointer:coarse) and (orientation:landscape) and (max-height:430px){#menu{gap:4px}#menu nav{gap:5px}#menu .go,#menu .alt{padding:6px 12px!important}}
+#lobby{touch-action:pan-y}
+@media (max-width:520px){body.festa #hearts{gap:2px}body.festa #hearts svg{width:13px;height:11px}body.festa #score{top:calc(var(--t) + 18px);font-size:10px}body.festa #progTxt{display:none}body.festa #prog{left:54%}body.festa #padR{transform:scale(.6)}body.festa #speed{bottom:calc(var(--b) + 96px)}}

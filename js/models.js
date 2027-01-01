@@ -1,5 +1,5 @@
 import * as THREE from '../vendor/three.min.js';
-import { Vox } from './voxel.js?v=41';
+import { Vox } from './voxel.js?v=42';
 
 export const voxMat = new THREE.MeshLambertMaterial({ vertexColors: true });
 // de lluny, la suavització pot donar colors fora de rang: sense això surten puntets negres

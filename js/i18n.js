@@ -52,6 +52,7 @@ const D = {
   "CAMIÓ!": ["¡CAMIÓN!", "LORRY!"],
   "Relleu i traçat de Lilla i Llessui: ICGC (CC BY 4.0)": ["Relieve y trazado de Lilla y Llessui: ICGC (CC BY 4.0)", "Lilla and Llessui terrain and route: ICGC (CC BY 4.0)"],
   // mode festa
+  "Torna a tocar per sortir": ["Toca otra vez para salir", "Tap again to leave"], "Sortir de la cursa": ["Salir de la carrera", "Leave the race"],
   "FESTA": ["FIESTA", "PARTY"],
   "els mòbils fan de comandament": ["los móviles hacen de mando", "phones as controllers"],
   "ESCANEJA-HO AMB EL MÒBIL": ["ESCANÉALO CON EL MÓVIL", "SCAN IT WITH YOUR PHONE"],

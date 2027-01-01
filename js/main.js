@@ -1,14 +1,14 @@
 import * as THREE from '../vendor/three.min.js';
-import { ROAD, Track, clamp, lerp, rng, smooth } from './track.js?v=41';
-import { World } from './world.js?v=41';
-import { makeBike, obstacleGeometries, sceneryGeometry, voxMat } from './models.js?v=41';
-import { Particles } from './fx.js?v=41';
-import { audio, sfx } from './audio.js?v=41';
-import { Post } from './post.js?v=41';
-import { COMA, LOCALE, lang, missing, tr, trPage } from './i18n.js?v=41';
-import { CASCS, JAQUETES, MOTOS, PANTALONS, SPEED, STAGES, goalText } from './stages.js?v=41';
-import { THEMES } from './track.js?v=41';
-import { answerDare, flush, forget, loadProg, makeDare, myRun, online, openDare, player, ranking, send, openGhost, putProg, rename, saveGhost, topGhosts, why } from './online.js?v=41';
+import { ROAD, Track, clamp, lerp, rng, smooth } from './track.js?v=42';
+import { World } from './world.js?v=42';
+import { makeBike, obstacleGeometries, sceneryGeometry, voxMat } from './models.js?v=42';
+import { Particles } from './fx.js?v=42';
+import { audio, sfx } from './audio.js?v=42';
+import { Post } from './post.js?v=42';
+import { COMA, LOCALE, lang, missing, tr, trPage } from './i18n.js?v=42';
+import { CASCS, JAQUETES, MOTOS, PANTALONS, SPEED, STAGES, goalText } from './stages.js?v=42';
+import { THEMES } from './track.js?v=42';
+import { answerDare, flush, forget, loadProg, makeDare, myRun, online, openDare, player, ranking, send, openGhost, putProg, rename, saveGhost, topGhosts, why } from './online.js?v=42';
 
 trPage();
 
@@ -21,7 +21,7 @@ const store = {
   get(k, d) { try { return JSON.parse(localStorage.getItem('trailrider.' + k)) ?? d; } catch { return d; } },
   set(k, v) { if (hall) return; try { localStorage.setItem('trailrider.' + k, JSON.stringify(v)); } catch { /* mode privat */ } },
 };
-const VERSIO = 41;
+const VERSIO = 42;
 const opts = { quality: 'auto', pixel: false, tilt: false, motor: true, muted: false, ...store.get('opts', {}), tilt: false };
 const saveOpts = () => store.set('opts', opts);
 
@@ -86,7 +86,7 @@ Object.assign(sun.shadow.camera, { left: -26, right: 26, top: 26, bottom: -26, n
 sun.shadow.normalBias = 0.05; sun.shadow.bias = -0.0006;
 scene.add(sun, sun.target, hemi, fill, fill.target);
 
-let autoLevel = hall?.n > 2 ? 0.75 : 1;               // 1 = alta, 0.5 = baixa (només en mode automàtic)
+let autoLevel = hall && (hall.n > 2 || matchMedia('(pointer: coarse)').matches) ? 0.75 : 1;               // 1 = alta, 0.5 = baixa (només en mode automàtic)
 const touch = matchMedia('(pointer: coarse)').matches;
 const isHigh = () => opts.quality === 'alta' || (opts.quality === 'auto' && autoLevel > 0.6);
 function resize() {
@@ -1250,7 +1250,7 @@ const dareUrl = (codi) => location.origin + location.pathname + '?repte=' + codi
 // Pinta la pantalla: títol, text, fase, taula, formulari del nom i botons. Tot el que no es passa s'amaga
 function duelView({ title, text = '', st = null, table = null, go = null, share = null, name = null, alt = null, msg = '' }) {
   $('duTitle').textContent = title; $('duText').textContent = text; $('duText').hidden = !text; $('duMsg').textContent = msg;
-  $('duPic').hidden = !st; if (st) { $('duPic').style.backgroundImage = `url(img/fase-${st.id}.jpg?v=41)`; $('duPic').textContent = st.name; }
+  $('duPic').hidden = !st; if (st) { $('duPic').style.backgroundImage = `url(img/fase-${st.id}.jpg?v=42)`; $('duPic').textContent = st.name; }
   $('duList').hidden = !table; if (table) $('duList').replaceChildren(...table.map((r, i) => {
     const li = document.createElement('li'); if (r.jo) li.className = 'jo'; if (!i) li.dataset.top = '1';
     const who = cell('span', r.nom); if (r.autor) who.append(cell('small', tr('ha llançat el repte')));
@@ -1360,7 +1360,7 @@ function openMap(fresh = true) {
   let focus = null;
   $('stages').replaceChildren(...STAGES.map((st, i) => {
     const open = unlocked(i), t = THEMES[st.theme], c = el('button', 'stage' + (open ? '' : ' locked')), pic = el('span', 'pic');
-    pic.style.background = `url(img/fase-${st.id}.jpg?v=41) center/cover, linear-gradient(${css(t.sky.top)},${css(t.sky.low)} 60%,${css(t.grass[2])} 60%)`;
+    pic.style.background = `url(img/fase-${st.id}.jpg?v=42) center/cover, linear-gradient(${css(t.sky.top)},${css(t.sky.low)} 60%,${css(t.grass[2])} 60%)`;
     pic.append(el('i', '', String(i + 1)));
     c.append(pic, el('strong', '', st.name), el('em', '', st.sub));
     if (open) {
@@ -1407,7 +1407,7 @@ $('itBuy').addEventListener('click', () => {
 });
 $('mapBtn').addEventListener('click', () => { audio.unlock(); openMap(); });
 $('garBtn').addEventListener('click', () => { audio.unlock(); openGarage(); });
-$('festaBtn').hidden = touch || !online; $('festaBtn').addEventListener('click', () => { location.href = 'festa.html'; });
+$('festaBtn').hidden = !online; $('festaBtn').addEventListener('click', () => { location.href = 'festa.html'; });
 $('pauseBtn').addEventListener('click', pause);
 $('resumeBtn').addEventListener('click', resume);
 $('snd').addEventListener('click', () => { opts.muted = !opts.muted; audio.setMuted(opts.muted); if (!opts.muted && state !== 'pause') audio.resume(); saveOpts(); showOpts(); });

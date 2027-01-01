@@ -1,8 +1,8 @@
 // La sala de la festa: el PC amb el projector. Cada jugador té el seu tros de pantalla (un iframe amb el joc) i el mòbil fa de comandament
 import qrcode from '../vendor/qrcode.js';
-import { CASCS, JAQUETES, MOTOS, STAGES } from './stages.js?v=41';
-import { COMA, tr, trPage } from './i18n.js?v=41';
-import { Canal, COLORS, codiNou, respon } from './canal.js?v=41';
+import { CASCS, JAQUETES, MOTOS, STAGES } from './stages.js?v=42';
+import { COMA, tr, trPage } from './i18n.js?v=42';
+import { Canal, COLORS, codiNou, respon } from './canal.js?v=42';
 
 trPage();
 const $ = (id) => document.getElementById(id), MAX = 4, PUNTS = [10, 7, 5, 3];
@@ -64,7 +64,7 @@ function pinta() {
     const g = gent.find((q) => q.n === n), li = el('li', g ? 'hi' : ''); li.style.setProperty('--c', COLORS[n]);
     li.append(el('b', '', g ? g.nom.toUpperCase() : tr('Lliure')), el('span', '', g ? MOTOS.find((q) => q.id === g.moto).name : '')); if (g?.punts) li.append(el('i', '', tr('{0} punts', g.punts))); return li;
   }));
-  const s = STAGES[fase]; $('fPic').style.backgroundImage = `linear-gradient(transparent 35%,#000c),url(img/fase-${s.id}.jpg?v=41)`; $('fNom').textContent = fase + 1 + '. ' + s.name; $('fSub').textContent = s.sub;
+  const s = STAGES[fase]; $('fPic').style.backgroundImage = `linear-gradient(transparent 35%,#000c),url(img/fase-${s.id}.jpg?v=42)`; $('fNom').textContent = fase + 1 + '. ' + s.name; $('fSub').textContent = s.sub;
   $('igual').querySelector('b').textContent = tr(igual ? 'IGUALADES' : 'DE VERITAT'); $('som').disabled = !gent.length;
 }
 const posa = (e) => { estat = e; document.body.dataset.estat = e; $('lobby').hidden = e !== 'sala'; $('podi').hidden = e !== 'podi'; $('carrega').hidden = e !== 'carrega'; avisa(); };
@@ -83,7 +83,7 @@ async function som() {
     for (let i = 0; i < qui.length; i++) {
       const f = el('iframe'), t = { f, joc: null }; f.allow = 'autoplay'; f.tabIndex = -1; f.title = qui[i].nom; trossos.push(t);
       const p = new Promise((a, b) => { t.llest = a; setTimeout(() => b(new Error('lent')), 45000); });
-      f.src = './index.html?festa=' + i + '&v=41' + (window.SALA ? '&debug' : ''); $('quadres').append(f);
+      f.src = './index.html?festa=' + i + '&v=42' + (window.SALA ? '&debug' : ''); $('quadres').append(f);
       try { await p; } catch { buida(); posa('sala'); return avis(tr('No s\'ha pogut carregar. Torna-ho a provar.'), 6000); }
     }
   }
@@ -135,7 +135,10 @@ const q = qrcode(0, 'M'); q.addData(url.href); q.make(); $('qr').innerHTML = q.c
 $('fPrev').addEventListener('click', () => mou(-1)); $('fNext').addEventListener('click', () => mou(1));
 $('igual').addEventListener('click', () => { igual = !igual; pinta(); avisa(); });
 $('som').addEventListener('click', som); $('revenja').addEventListener('click', som); $('altra').addEventListener('click', lobby);
-addEventListener('keydown', (e) => { if (e.key === 'Escape' && estat !== 'sala') { F.acaba = false; $('avis').textContent = ''; lobby(); } });
+const surt = () => { if (estat === 'sala' || estat === 'carrega') return; F.acaba = false; $('avis').textContent = ''; lobby(); };
+addEventListener('keydown', (e) => { if (e.key === 'Escape') surt(); });
+// Sense teclat (tauleta o mòbil): cal tocar-la dues vegades, per no sortir sense voler
+let segur = 0; $('surt').addEventListener('click', () => { if (performance.now() - segur < 2500) { segur = 0; surt(); } else { segur = performance.now(); avis(tr('Torna a tocar per sortir'), 2400); } });
 const desvetlla = () => navigator.wakeLock?.request('screen').catch(() => {});
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { desvetlla(); canal.desperta(); } }); desvetlla();
 addEventListener('pagehide', () => canal.envia({ t: 'tancat' }));
