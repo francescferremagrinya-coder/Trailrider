@@ -1,6 +1,6 @@
 // El fil entre el PC de la festa i els mòbils. Es troben per Supabase Realtime (un canal per codi de sala) i,
 // si el wifi ho permet, es parlen directament per WebRTC, que és molt més ràpid. Si no, tot continua passant pel canal.
-import { ONLINE } from './config.js?v=44';
+import { ONLINE } from './config.js?v=45';
 
 export const COLORS = ['#ff8a1e', '#3fa9ff', '#5fe06a', '#ff5fb0'];
 const LLETRES = 'ABCDEFGHJKLMNPQRSTUVWXYZ';

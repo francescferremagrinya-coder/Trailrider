@@ -73,3 +73,18 @@ body.cop{animation:cop .35s}@keyframes cop{0%{background:#ff2a14}}
 @media (max-height:430px){#llest{padding:9px}#amo{flex-direction:column}#pSala{gap:6px}#amoSom{padding:7px}}
 #envia{font-size:clamp(10px,1.1vw,17px)!important;padding:10px 18px}#entrada{gap:1.6vh}#qr{width:min(42vh,30vw)}@media (orientation:portrait){#qr{width:min(52vw,32vh)}}@media (orientation:landscape) and (max-height:500px){#entrada{gap:6px}#entrada p.petit:not(#xarxa){display:none}#qr{width:min(50vh,32vw)}#envia{padding:7px 12px}}
 @media (orientation:landscape) and (min-height:501px){#qr{width:min(37vh,28vw)}#lg{width:min(22vw,38vh)}#codi{font-size:clamp(22px,5.6vh,56px)}#entrada{gap:1.3vh}}
+/* comandament amb palanca, fre i gas */
+#palanca,#cF,#cG,[data-cmd=palanca] #barra{display:none}
+[data-cmd=palanca] #pCursa{background:repeating-linear-gradient(#2c2c2f 0 4px,#232326 4px 8px);grid-template:auto 1fr 1.9fr/1.35fr .55fr .62fr .62fr;grid-template-areas:"h h h h" "p . t w" "p . f g";gap:10px 12px}
+[data-cmd=palanca] #palanca,[data-cmd=palanca] #cF,[data-cmd=palanca] #cG{display:grid}
+#palanca{grid-area:p;background:none!important;border:0;box-shadow:none;overflow:visible}
+#base{position:relative;width:min(100%,62vh,300px);aspect-ratio:1;border-radius:50%;background:radial-gradient(#1c1c1e 45%,#060607);border:5px solid #4a4a4d;display:grid;place-items:center;pointer-events:none}
+#base u{position:absolute;top:50%;width:12px;height:44px;margin-top:-22px;background:#8d888f;border-radius:3px;left:8%}#base u+u{left:auto;right:8%}
+#bola{--x:0;width:50%;aspect-ratio:1;border-radius:50%;background:radial-gradient(#3b3a3d 34%,#1b1b1c 35% 62%,#57525a 63%);border:5px solid var(--c);box-shadow:0 8px 0 #0009;transform:translateX(calc(var(--x)*48%))}
+[data-cmd=palanca] #cT,[data-cmd=palanca] #cW{place-self:center;height:100%;max-width:100%;aspect-ratio:1;border-radius:50%;border:6px solid #0a0a0b;outline:4px solid #4a4a4d;box-shadow:inset 0 -9px 0 #0005,inset 0 6px 14px #ffffff66}
+[data-cmd=palanca] #cT{background:#8a6d1e}[data-cmd=palanca] #cW{background:#2f5f94}[data-cmd=palanca] #cT.ple{background:#f7cc4a;border-color:#0a0a0b;color:#111}[data-cmd=palanca] #cW i{background:#66b2fa}
+[data-cmd=palanca] #cT span,[data-cmd=palanca] #cW span{font-size:clamp(8px,1.25vw,12px)}
+#cF,#cG{background:#09090a;border:5px solid #4a4a4d;border-radius:26px;box-shadow:none}#cF{grid-area:f;background:#09090a repeating-linear-gradient(-45deg,#d2792f 0 12px,#09090a 12px 24px) 0 100%/100% 16% no-repeat}#cG{grid-area:g}
+#cF.on{background:#d2792f}#cG.on{background:#3fae4c}#cF span,#cG span{font-size:clamp(13px,2.4vw,22px)}[data-cmd=palanca] .tecla.on:not(#palanca){transform:translateY(4px)}
+@media (orientation:portrait){[data-cmd=palanca] #pCursa{grid-template:auto 1fr auto 2.2fr 1fr/1.3fr .8fr .8fr;grid-template-areas:"h h h" ". . ." ". t w" "p f g" ". . ."}[data-cmd=palanca] #cT,[data-cmd=palanca] #cW{height:auto;width:100%}[data-cmd=palanca] #cT span,[data-cmd=palanca] #cW span{font-size:8px}#base{width:min(100%,300px)}}
+@media (max-height:430px) and (orientation:landscape){[data-estat=sala] #pSala{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px;align-content:center;justify-items:stretch}#pSala .tria,#pSala #llest,#pSala #amoSom{width:100%}#soc,#espera,#pSala #llest,#pSala #amo{grid-column:1/3}#pSala #amo{display:grid;grid-template-columns:1fr 1fr;gap:14px}#espera{max-width:none}}

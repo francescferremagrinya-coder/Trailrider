@@ -1,15 +1,15 @@
 // El mòbil fet comandament: entra a la sala amb el codi, tria moto i envia els botons
-import { CASCS, JAQUETES, MOTOS, STAGES } from './stages.js?v=44';
-import { tr, trPage } from './i18n.js?v=44';
-import { Canal, COLORS, Directe, codiNet, idNou } from './canal.js?v=44';
+import { CASCS, JAQUETES, MOTOS, STAGES } from './stages.js?v=45';
+import { tr, trPage } from './i18n.js?v=45';
+import { Canal, COLORS, Directe, codiNet, idNou } from './canal.js?v=45';
 
 trPage();
 const $ = (id) => document.getElementById(id);
 const mem = { get(k) { try { return JSON.parse(localStorage.getItem('trailrider.' + k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem('trailrider.' + k, JSON.stringify(v)); } catch { /* mode privat */ } } };
-const LLISTES = { moto: MOTOS, casc: CASCS, jaqueta: JAQUETES };
+const LLISTES = { moto: MOTOS, casc: CASCS, jaqueta: JAQUETES, cmd: [{ id: 'palanca', name: tr('Palanca, gas i fre') }, { id: 'barra', name: tr('Barra, gas automàtic') }] };
 let id = null; try { id = sessionStorage.getItem('trailrider.mando'); if (!id) { id = idNou(); sessionStorage.setItem('trailrider.mando', id); } } catch { id ||= idNou(); }
 
-const jo = { nom: '', moto: 'tenere', casc: 'teu', jaqueta: null, ...mem.get('festa') };
+const jo = { nom: '', moto: 'tenere', casc: 'teu', jaqueta: null, cmd: 'palanca', ...mem.get('festa') };
 let canal = null, fil = null, sala = null, estat = 'entra', vist = 0, lloc = 0, llest = false;
 const posa = (e) => { if (estat === e) return; estat = e; document.body.dataset.estat = e; if (e !== 'cursa') amunt(); };
 
@@ -44,7 +44,7 @@ function rep(m) {
 }
 const ordinal = (n) => tr(['1r', '2n', '3r', '4t'][n - 1]);
 function pinta() {
-  const c = COLORS[sala.n], amo = sala.amo === id, podi = sala.estat === 'podi'; document.body.style.setProperty('--c', c);
+  const c = COLORS[sala.n], amo = sala.amo === id, podi = sala.estat === 'podi'; document.body.style.setProperty('--c', c); document.body.dataset.cmd = jo.cmd;
   const p = podi && sala.fi?.find((g) => g.id === id)?.lloc; $('soc').textContent = (p ? ordinal(p) + ' · ' : '') + jo.nom.toUpperCase(); $('mNom').textContent = jo.nom.toUpperCase();
   for (const d of document.querySelectorAll('.tria[data-k]')) d.querySelector('span').textContent = (LLISTES[d.dataset.k].find((x) => x.id === jo[d.dataset.k]) || LLISTES[d.dataset.k][0]).name;
   $('amo').hidden = !amo; $('amoFase').querySelector('span').textContent = sala.fase + 1 + '. ' + STAGES[sala.fase].name; 
@@ -56,7 +56,7 @@ function pintaHud(m) {
   $('cT').querySelector('i').style.width = m.boost * 100 + '%'; $('cT').classList.toggle('ple', m.boost >= 0.3 && !m.nitro); $('cT').querySelector('span').textContent = tr(m.nitro ? 'PARAR' : 'TURBO'); $('cW').querySelector('i').style.height = m.alen * 100 + '%';
 }
 document.querySelectorAll('.tria[data-k]').forEach((d) => d.querySelectorAll('button').forEach((b, i) => b.addEventListener('click', () => {
-  const k = d.dataset.k, l = LLISTES[k], n = l.findIndex((x) => x.id === jo[k]); jo[k] = l[(Math.max(0, n) + (i ? 1 : -1) + l.length) % l.length].id; mem.set('festa', jo); llest = false; pinta(); hola();
+  const k = d.dataset.k, l = LLISTES[k], n = l.findIndex((x) => x.id === jo[k]); jo[k] = l[(Math.max(0, n) + (i ? 1 : -1) + l.length) % l.length].id; mem.set('festa', jo); if (k !== 'cmd') llest = false; pinta(); hola();
 })));
 $('amoFase').querySelectorAll('button').forEach((b, i) => b.addEventListener('click', () => { if (sala?.estat === 'podi') canal.envia({ t: 'altra', de: id }); canal.envia({ t: 'fase', d: i ? 1 : -1, de: id }); }));
 $('llest').addEventListener('click', () => { llest = !llest; canal.envia({ t: 'llest', v: llest, de: id }); pinta(); desvetlla(); });
@@ -64,12 +64,12 @@ $('amoSom').addEventListener('click', () => { canal.envia({ t: 'som', de: id });
 
 // ── BOTONS ───────────────────────────────────────────
 // Sempre es llegeixen tots els dits que hi ha a la pantalla: cap botó es pot quedar enganxat
-const B = { x: 0, w: false, b: 0 }; let n = 0, enviat = 0, turbo = false;
-function envia() { n = Math.max(n + 1, Date.now()); enviat = performance.now(); brut = false; mana({ t: 'i', x: B.x, w: B.w, b: B.b, n }); }
+const B = { x: 0, w: false, g: false, f: false, b: 0 }; let n = 0, enviat = 0, turbo = false;
+function envia() { n = Math.max(n + 1, Date.now()); enviat = performance.now(); brut = false; mana({ t: 'i', x: B.x, w: B.w, g: B.g, f: B.f, m: jo.cmd === 'palanca', b: B.b, n }); }
 let brut = false, orig = 0;
 function aplica(on, x = 0) {
-  const t = on.has('t'), nou = on.has('w') !== B.w || (t && !turbo); x = Math.abs(x) < 0.07 ? 0 : Math.round(x * 25) / 25;
-  if (t && !turbo) B.b++; turbo = t; B.w = on.has('w'); if (x !== B.x) { B.x = x; brut = true; $('pom').style.setProperty('--x', x); }
+  const t = on.has('t'), nou = on.has('w') !== B.w || on.has('g') !== B.g || on.has('f') !== B.f || (t && !turbo); x = Math.abs(x) < 0.07 ? 0 : Math.round(x * 25) / 25;
+  if (t && !turbo) B.b++; turbo = t; B.w = on.has('w'); B.g = on.has('g'); B.f = on.has('f'); if (x !== B.x) { B.x = x; brut = true; $('pom').style.setProperty('--x', x); $('bola').style.setProperty('--x', x); }
   for (const e of document.querySelectorAll('.tecla')) e.classList.toggle('on', on.has(e.dataset.b)); if (nou || (brut && !x)) envia(); else regula();
 }
 // La barra pot canviar a cada instant: s'envia seguit, però sense ofegar el fil (menys sovint si anem per internet)
@@ -77,15 +77,18 @@ function regula() { if (brut && performance.now() - enviat > (fil?.obert ? 14 : 
 setInterval(regula, 15);
 const amunt = () => aplica(new Set());
 // On poses el dit és el centre, així no cal mirar el mòbil. Si toques prop d'una punta, ja gira cap allà
-const abast = () => Math.min(95, $('barra').clientWidth * 0.3);
-function agafa(x) { const r = $('barra').getBoundingClientRect(), c = r.left + r.width / 2, m = r.width * 0.2; orig = Math.max(c - m, Math.min(c + m, x)); }
+const zona = () => $(jo.cmd === 'palanca' ? 'palanca' : 'barra');
+const abast = () => (jo.cmd === 'palanca' ? $('base').clientWidth * 0.3 : Math.min(95, zona().clientWidth * 0.3));
+function agafa(x) { const r = zona().getBoundingClientRect(), c = r.left + r.width / 2, m = jo.cmd === 'palanca' ? $('base').clientWidth * 0.16 : r.width * 0.2; orig = Math.max(c - m, Math.min(c + m, x)); }
 function gir(x) { const a = abast(), d = x - orig; if (d > a) orig = x - a; else if (d < -a) orig = x + a; const v = Math.max(-1, Math.min(1, d / a)); return Math.sign(v) * Math.abs(v) ** 1.25; }
 let ditX = null, ratoli = null;
 function dits(e) {
   if (estat !== 'cursa') return; const on = new Set(); let x = 0, hi = false;
   for (const t of e.touches) {
     const o = t.target.closest?.('.tecla')?.dataset.b; if (!o) continue;
-    if (o === 'x') { if (hi) continue; hi = true; if (ditX !== t.identifier) { ditX = t.identifier; agafa(t.clientX); } x = gir(t.clientX); } on.add(o);
+    if (o === 'x') { if (hi) continue; hi = true; if (ditX !== t.identifier) { ditX = t.identifier; agafa(t.clientX); } x = gir(t.clientX); on.add(o); continue; }
+    // el polze de la dreta pot anar de gas a fre, turbo o wheelie sense aixecar-se
+    const s = document.elementFromPoint(t.clientX, t.clientY)?.closest?.('.tecla')?.dataset.b; on.add(s && s !== 'x' ? s : o);
   }
   if (!hi) ditX = null; aplica(on, x); if (e.cancelable) e.preventDefault();
 }

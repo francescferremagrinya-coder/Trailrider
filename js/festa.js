@@ -1,8 +1,8 @@
 // La sala de la festa: el PC amb el projector. Cada jugador té el seu tros de pantalla (un iframe amb el joc) i el mòbil fa de comandament
 import qrcode from '../vendor/qrcode.js';
-import { CASCS, JAQUETES, MOTOS, STAGES } from './stages.js?v=44';
-import { COMA, tr, trPage } from './i18n.js?v=44';
-import { Canal, COLORS, codiNou, respon } from './canal.js?v=44';
+import { CASCS, JAQUETES, MOTOS, STAGES } from './stages.js?v=45';
+import { COMA, tr, trPage } from './i18n.js?v=45';
+import { Canal, COLORS, codiNou, respon } from './canal.js?v=45';
 
 trPage();
 const $ = (id) => document.getElementById(id), MAX = 4, PUNTS = [10, 7, 5, 3];
@@ -34,7 +34,7 @@ function rep(m) {
     if (!g) {
       if (gent.length >= MAX) return canal.envia({ t: 'ple', per: m.de });
       const n = [0, 1, 2, 3].find((i) => !gent.some((q) => q.n === i));
-      g = { id: m.de, n, punts: 0, ok: false, inp: { x: 0, w: false, b: 0, n: 0, q: 0 }, fil: null }; gent.push(g);
+      g = { id: m.de, n, punts: 0, ok: false, inp: { x: 0, g: false, f: false, m: false, w: false, b: 0, n: 0, q: 0 }, fil: null }; gent.push(g);
     }
     g.nom = (String(m.nom || '').replace(/[^\p{L}\p{N} .'-]/gu, '').trim().slice(0, 10)) || tr('Jugador') + ' ' + (g.n + 1);
     g.ok = !!m.ok; g.moto = te(MOTOS, m.moto); g.casc = te(CASCS, m.casc); g.jaqueta = te(JAQUETES, m.jaqueta); g.pantalo = 'teus'; g.vist = performance.now();
@@ -44,7 +44,7 @@ function rep(m) {
   g.vist = performance.now();
   if (m.t === 'i') {
     if (!(m.n > g.inp.n)) return; // ha arribat tard
-    Object.assign(g.inp, { x: Math.max(-1, Math.min(1, +m.x || 0)), w: !!m.w, b: m.b | 0, n: +m.n, q: g.vist });
+    Object.assign(g.inp, { x: Math.max(-1, Math.min(1, +m.x || 0)), g: !!m.g, f: !!m.f, m: !!m.m, w: !!m.w, b: m.b | 0, n: +m.n, q: g.vist });
   } else if (m.t === 'oferta' && typeof m.sdp === 'string' && window.RTCPeerConnection) {
     g.fil?.pc.close(); g.fil = null;
     respon(m.sdp, (x) => rep({ ...x, de: g.id }), (x) => canal.envia({ ...x, per: g.id })).then((f) => { g.fil = f; }).catch(() => { /* seguirem pel canal */ });
@@ -79,7 +79,7 @@ function pinta() {
     const g = gent.find((q) => q.n === n), li = el('li', g ? 'hi' : ''); li.style.setProperty('--c', COLORS[n]);
     li.append(el('b', '', g ? g.nom.toUpperCase() : tr('Lliure')), el('span', '', g ? MOTOS.find((q) => q.id === g.moto).name : '')); if (g) li.append(el('u', g.ok ? 'ok' : '', tr(g.ok ? 'A PUNT!' : 'Triant moto...'))); if (g?.punts) li.append(el('i', '', tr('{0} punts', g.punts))); return li;
   }));
-  const s = STAGES[fase]; $('fPic').style.backgroundImage = `linear-gradient(transparent 35%,#000c),url(img/fase-${s.id}.jpg?v=44)`; $('fNom').textContent = fase + 1 + '. ' + s.name; $('fSub').textContent = s.sub;
+  const s = STAGES[fase]; $('fPic').style.backgroundImage = `linear-gradient(transparent 35%,#000c),url(img/fase-${s.id}.jpg?v=45)`; $('fNom').textContent = fase + 1 + '. ' + s.name; $('fSub').textContent = s.sub;
   $('igual').querySelector('b').textContent = tr(igual ? 'IGUALADES' : 'DE VERITAT'); $('som').disabled = !gent.length;
   const f = gent.filter((g) => !g.ok).map((g) => g.nom); $('pEstat').textContent = !f.length ? '' : tr('Falta que confirmin: {0}', f.join(', '));
 }
@@ -100,7 +100,7 @@ async function som() {
     for (let i = 0; i < qui.length; i++) {
       const f = el('iframe'), t = { f, joc: null }; f.allow = 'autoplay'; f.tabIndex = -1; f.title = qui[i].nom; trossos.push(t);
       const p = new Promise((a, b) => { t.llest = a; setTimeout(() => b(new Error('lent')), 45000); });
-      f.src = './index.html?festa=' + i + '&v=44' + (window.SALA ? '&debug' : ''); $('quadres').append(f);
+      f.src = './index.html?festa=' + i + '&v=45' + (window.SALA ? '&debug' : ''); $('quadres').append(f);
       try { await p; } catch { buida(); posa('sala'); return avis(tr('No s\'ha pogut carregar. Torna-ho a provar.'), 6000); }
     }
   }
@@ -123,7 +123,7 @@ function bucle(now) {
 function pas(real, now) {
   ara = now;
   // un mòbil que calla deixa anar els botons
-  F.inp.forEach((p) => { if (now - p.q > 1500) { p.x = 0; p.w = false; } });
+  F.inp.forEach((p) => { if (now - p.q > 1500) { p.x = 0; p.w = p.g = p.f = false; } });
   for (const t of trossos) t.joc.tick(real);
   if (estat === 'cursa') ordena();
   for (const t of trossos) t.joc.draw();

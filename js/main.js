@@ -1,14 +1,14 @@
 import * as THREE from '../vendor/three.min.js';
-import { ROAD, Track, clamp, lerp, rng, smooth } from './track.js?v=44';
-import { World } from './world.js?v=44';
-import { makeBike, obstacleGeometries, sceneryGeometry, voxMat } from './models.js?v=44';
-import { Particles } from './fx.js?v=44';
-import { audio, sfx } from './audio.js?v=44';
-import { Post } from './post.js?v=44';
-import { COMA, LOCALE, lang, missing, tr, trPage } from './i18n.js?v=44';
-import { CASCS, JAQUETES, MOTOS, PANTALONS, SPEED, STAGES, goalText } from './stages.js?v=44';
-import { THEMES } from './track.js?v=44';
-import { answerDare, flush, forget, loadProg, makeDare, myRun, online, openDare, player, ranking, send, openGhost, putProg, rename, saveGhost, topGhosts, why } from './online.js?v=44';
+import { ROAD, Track, clamp, lerp, rng, smooth } from './track.js?v=45';
+import { World } from './world.js?v=45';
+import { makeBike, obstacleGeometries, sceneryGeometry, voxMat } from './models.js?v=45';
+import { Particles } from './fx.js?v=45';
+import { audio, sfx } from './audio.js?v=45';
+import { Post } from './post.js?v=45';
+import { COMA, LOCALE, lang, missing, tr, trPage } from './i18n.js?v=45';
+import { CASCS, JAQUETES, MOTOS, PANTALONS, SPEED, STAGES, goalText } from './stages.js?v=45';
+import { THEMES } from './track.js?v=45';
+import { answerDare, flush, forget, loadProg, makeDare, myRun, online, openDare, player, ranking, send, openGhost, putProg, rename, saveGhost, topGhosts, why } from './online.js?v=45';
 
 trPage();
 
@@ -21,7 +21,7 @@ const store = {
   get(k, d) { try { return JSON.parse(localStorage.getItem('trailrider.' + k)) ?? d; } catch { return d; } },
   set(k, v) { if (hall) return; try { localStorage.setItem('trailrider.' + k, JSON.stringify(v)); } catch { /* mode privat */ } },
 };
-const VERSIO = 44;
+const VERSIO = 45;
 const opts = { quality: 'auto', pixel: false, tilt: false, motor: true, muted: false, ...store.get('opts', {}), tilt: false };
 const saveOpts = () => store.set('opts', opts);
 
@@ -588,7 +588,7 @@ function step(dt) {
   const L = track.length;
   let steer = (IN.right ? 1 : 0) - (IN.left ? 1 : 0);
   if (!steer && opts.tilt && Math.abs(tiltValue) > 0.08) steer = tiltValue;
-  if (hall) steer = hall.inp[slot].x; // barra del mòbil: de -1 a 1
+  if (hall) steer = hall.inp[slot].x * Math.min(1, G.v / 7); // palanca o barra del mòbil: de -1 a 1
 
   // wheelie amb resistència: cal fer-lo servir en el moment just
   const want = IN.wheelie && !G.tired && !G.air;
@@ -610,7 +610,10 @@ function step(dt) {
   // als revolts tancats de Llessui la moto afluixa sola una mica
   if (track.side) top = Math.min(top, Math.sqrt(34 / Math.max(0.004, Math.abs(track.curvature(G.s + 16)), Math.abs(track.curvature(G.s + 4)))));
   if (turbo) top += 13 * moto.turbo ** 1.4; if (G.off) top *= 0.72;
-  G.v += clamp(top - G.v, -(turbo ? 10 : 20) * dt, moto.acc * (turbo ? 2.6 : 1) * dt);
+  const ma = hall?.inp[slot].m ? hall.inp[slot] : null; // comandament amb gas i fre: sense gas la moto es va aturant
+  if (ma?.f) { const v = G.v; G.v = Math.max(0, G.v - 30 * dt); if (!G.air && v > 14 && Math.random() < dt * 40) dust(1, true); }
+  else if (ma && !ma.g && !ma.w && !turbo) G.v = Math.max(0, G.v - (G.off ? 11 : 6) * dt);
+  else G.v += clamp(top - G.v, -(turbo ? 10 : 20) * dt, moto.acc * (turbo ? 2.6 : 1) * dt);
   // La moto té direcció pròpia (psi = angle respecte al camí). Mentre gires, el manillar t'ajuda a
   // seguir la corba; si no toques res, manté el rumb i va en línia recta, surti on surti.
   const L2 = track.length, guided = G.s < 45 || G.s > L2 - 230;
@@ -1251,7 +1254,7 @@ const dareUrl = (codi) => location.origin + location.pathname + '?repte=' + codi
 // Pinta la pantalla: títol, text, fase, taula, formulari del nom i botons. Tot el que no es passa s'amaga
 function duelView({ title, text = '', st = null, table = null, go = null, share = null, name = null, alt = null, msg = '' }) {
   $('duTitle').textContent = title; $('duText').textContent = text; $('duText').hidden = !text; $('duMsg').textContent = msg;
-  $('duPic').hidden = !st; if (st) { $('duPic').style.backgroundImage = `url(img/fase-${st.id}.jpg?v=44)`; $('duPic').textContent = st.name; }
+  $('duPic').hidden = !st; if (st) { $('duPic').style.backgroundImage = `url(img/fase-${st.id}.jpg?v=45)`; $('duPic').textContent = st.name; }
   $('duList').hidden = !table; if (table) $('duList').replaceChildren(...table.map((r, i) => {
     const li = document.createElement('li'); if (r.jo) li.className = 'jo'; if (!i) li.dataset.top = '1';
     const who = cell('span', r.nom); if (r.autor) who.append(cell('small', tr('ha llançat el repte')));
@@ -1361,7 +1364,7 @@ function openMap(fresh = true) {
   let focus = null;
   $('stages').replaceChildren(...STAGES.map((st, i) => {
     const open = unlocked(i), t = THEMES[st.theme], c = el('button', 'stage' + (open ? '' : ' locked')), pic = el('span', 'pic');
-    pic.style.background = `url(img/fase-${st.id}.jpg?v=44) center/cover, linear-gradient(${css(t.sky.top)},${css(t.sky.low)} 60%,${css(t.grass[2])} 60%)`;
+    pic.style.background = `url(img/fase-${st.id}.jpg?v=45) center/cover, linear-gradient(${css(t.sky.top)},${css(t.sky.low)} 60%,${css(t.grass[2])} 60%)`;
     pic.append(el('i', '', String(i + 1)));
     c.append(pic, el('strong', '', st.name), el('em', '', st.sub));
     if (open) {
